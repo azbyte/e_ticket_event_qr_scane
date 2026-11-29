@@ -66,9 +66,10 @@ const ensureOrderTokenHashes = async (orderId) => {
      WHERE oi.order_id = $1`,
     [orderId]
   );
-  for (const row of rows) {
-    await ensureTokenHash(row);
-  }
+  // Tiket pada order yang sama independen satu sama lain; backfill paralel
+  // menghindari latensi linear terhadap jumlah tiket (tiap tiket bisa menulis
+  // satu UPDATE untuk tiket lama).
+  await Promise.all(rows.map((row) => ensureTokenHash(row)));
   return rows.length;
 };
 

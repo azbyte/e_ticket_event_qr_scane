@@ -81,8 +81,15 @@ class ApiClient {
       ...?headers,
     };
     if (body != null) requestHeaders['Content-Type'] = 'application/json';
-    final token = await _session.readToken();
-    final staffToken = await _staffSession.readToken();
+    // Kedua pembacaan sesi independen; jalankan bersamaan agar request pertama
+    // tidak menunggu dua kali platform channel. Setelah pemanasan, keduanya
+    // dilayani dari memori (lihat `SessionService`/`StaffSessionStore`).
+    final tokens = await Future.wait<String?>([
+      _session.readToken(),
+      _staffSession.readToken(),
+    ]);
+    final token = tokens[0];
+    final staffToken = tokens[1];
     final hasStaffToken = staffToken != null && staffToken.isNotEmpty;
 
     if (staffChannel) {

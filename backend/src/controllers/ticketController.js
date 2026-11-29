@@ -115,8 +115,12 @@ const getMyTickets = asyncHandler(async (req, res) => {
        WHERE t.user_id=$1 ORDER BY t.purchased_at DESC`, [req.user.id]
     );
   }
-  const tickets = [];
-  for (const row of rows) tickets.push(await presentTicketForClient(row, { includeToken: true }));
+  // Setiap baris tiket independen; penyajian token (HMAC + kemungkinan UPDATE
+  // `token_hash` untuk tiket lama) tidak perlu dijalankan berurutan. Sebelumnya
+  // loop `await` membuat waktu respons bertambah linear terhadap jumlah tiket.
+  const tickets = await Promise.all(
+    rows.map((row) => presentTicketForClient(row, { includeToken: true })),
+  );
   res.json({ success: true, count: tickets.length, tickets });
 });
 

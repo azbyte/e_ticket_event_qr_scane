@@ -105,17 +105,19 @@ const listOrderTickets = (orderId) => query(
 /**
  * Jadwalkan pengiriman semua tiket pada satu order TANPA menunggu SMTP.
  * Pemanggilan berulang idempoten (yang sudah SENT tidak dikirim lagi).
+ *
+ * Penjadwalan tiap tiket dijalankan paralel: sebelumnya loop `await` membuat
+ * respons pembayaran menunggu satu round-trip database per tiket (satu order
+ * dengan 10 tiket = 10 round-trip berurutan). Urutan hasil tetap sesuai urutan
+ * query karena `Promise.all` mempertahankan urutan.
  */
 const enqueueOrder = async (orderId) => {
   const rows = await listOrderTickets(orderId);
-  const results = [];
-  for (const row of rows) {
-    const outcome = await enqueueTicket(row.id, {
+  return Promise.all(
+    rows.map((row) => enqueueTicket(row.id, {
       recipient: row.attendee_email || undefined,
-    });
-    results.push(outcome);
-  }
-  return results;
+    })),
+  );
 };
 
 /** Tunggu seluruh pekerjaan antrean selesai (dipakai test/script/verifikasi). */
@@ -137,11 +139,11 @@ const retryPending = async (limit = 20) => {
       ORDER BY created_at ASC LIMIT $1`,
     [limit],
   );
-  const results = [];
-  for (const row of rows) {
-    results.push(await enqueueTicket(row.ticket_id, { recipient: row.recipient }));
-  }
-  return results;
+  // Baris retry independen; jalankan paralel agar worker tidak menghabiskan
+  // waktu pada round-trip berurutan (limit default 20 baris).
+  return Promise.all(
+    rows.map((row) => enqueueTicket(row.ticket_id, { recipient: row.recipient })),
+  );
 };
 
 /**

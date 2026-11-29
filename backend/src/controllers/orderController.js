@@ -404,18 +404,22 @@ const listMyOrders = asyncHandler(async (req, res) => {
     return res.json({ success: true, orders: [] });
   }
   const orderIds = orderRows.map((o) => o.id);
-  const itemRows = await query(
-    `SELECT oi.id, oi.order_id, oi.ticket_type_id, oi.quantity, oi.unit_price, oi.subtotal,
-            tt.name AS ticket_type_name
-     FROM order_items oi
-     JOIN ticket_types tt ON tt.id = oi.ticket_type_id
-     WHERE oi.order_id = ANY($1::uuid[])`,
-    [orderIds]
-  );
-  const paymentRows = await query(
-    'SELECT * FROM order_payments WHERE order_id = ANY($1::uuid[])',
-    [orderIds]
-  );
+  // Dua query ini independen (keduanya hanya butuh daftar order id); menjalankan
+  // paralel menghemat satu round-trip database per permintaan daftar order.
+  const [itemRows, paymentRows] = await Promise.all([
+    query(
+      `SELECT oi.id, oi.order_id, oi.ticket_type_id, oi.quantity, oi.unit_price, oi.subtotal,
+              tt.name AS ticket_type_name
+       FROM order_items oi
+       JOIN ticket_types tt ON tt.id = oi.ticket_type_id
+       WHERE oi.order_id = ANY($1::uuid[])`,
+      [orderIds]
+    ),
+    query(
+      'SELECT * FROM order_payments WHERE order_id = ANY($1::uuid[])',
+      [orderIds]
+    ),
+  ]);
   const itemsByOrder = {};
   for (const i of itemRows) {
     if (!itemsByOrder[i.order_id]) itemsByOrder[i.order_id] = [];

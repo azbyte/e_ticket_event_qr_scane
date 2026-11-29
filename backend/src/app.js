@@ -1,8 +1,10 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const compression = require('compression');
 const path = require('node:path');
 const config = require('./config/env');
+const { compressionOptions } = require('./config/compression');
 const { pool } = require('./config/db');
 const logger = require('./utils/logger');
 
@@ -24,6 +26,10 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+// Kompresi respons berbasis `Accept-Encoding`. Opsi (termasuk pengecualian
+// `/media` dan PDF) ada di `config/compression.js`.
+app.use(compression(compressionOptions));
 
 const allowedOrigins = Array.isArray(config.corsOrigin)
   ? config.corsOrigin
