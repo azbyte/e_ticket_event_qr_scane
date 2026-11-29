@@ -18,6 +18,19 @@ function collectFiles(directory) {
   }
 }
 
+function checkPath(target) {
+  const fullPath = path.resolve(root, target);
+  if (!fs.existsSync(fullPath)) {
+    failures.push(`${target}: path not found`);
+    return;
+  }
+  if (fs.statSync(fullPath).isDirectory()) {
+    collectFiles(fullPath);
+    return;
+  }
+  if (extensions.has(path.extname(fullPath))) checkFile(fullPath);
+}
+
 function checkFile(file) {
   const relative = path.relative(root, file);
   const content = fs.readFileSync(file, 'utf8');
@@ -35,11 +48,21 @@ function checkFile(file) {
   }
 }
 
-collectFiles(root);
+// Mode targeted: `node scripts/check-format.js src/controllers/authController.js`
+// hanya memeriksa path yang diberikan. Tanpa argumen, seluruh `backend/` diperiksa
+// seperti di CI.
+const targets = process.argv.slice(2).filter((argument) => !argument.startsWith('-'));
+
+if (targets.length) for (const target of targets) checkPath(target);
+else collectFiles(root);
 
 if (failures.length) {
   console.error(failures.map((failure) => `- ${failure}`).join('\n'));
   process.exit(1);
 }
 
-console.log('Formatting check passed (trailing whitespace and JSON syntax).');
+console.log(
+  targets.length
+    ? `Formatting check passed for ${targets.length} path(s).`
+    : 'Formatting check passed (trailing whitespace and JSON syntax).',
+);

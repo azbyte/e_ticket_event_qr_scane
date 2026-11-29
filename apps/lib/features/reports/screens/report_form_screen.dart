@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../../core/validators/input_validator.dart';
 import '../../../providers/report_provider.dart';
 import 'report_status_screen.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class ReportFormScreen extends StatefulWidget {
   const ReportFormScreen({
@@ -63,7 +64,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
 
     if (!mounted || created == null) return;
 
-    showDialog(
+    showAppDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(

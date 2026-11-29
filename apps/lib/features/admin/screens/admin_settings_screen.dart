@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../models/admin/admin_settings_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_settings_service.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class AdminSettingsScreen extends StatefulWidget {
   const AdminSettingsScreen({super.key});
@@ -97,7 +98,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     if (isFeeChanged) {
       // Prompt for mandatory reason when fee changes (FR-103)
       final reasonCtrl = TextEditingController();
-      final shouldProceed = await showDialog<bool>(
+      final shouldProceed = await showAppDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Konfirmasi Perubahan Tarif Komisi'),
@@ -193,13 +194,6 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pengaturan Platform'),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadSettings,
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

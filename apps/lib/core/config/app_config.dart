@@ -61,6 +61,17 @@ class AppConfig {
     defaultValue: false,
   );
 
+  /// Password demo untuk mode `MOCK_MODE=true`.
+  ///
+  /// Persona demo tidak memakai akun database, sehingga tidak ada hash password
+  /// sungguhan. Nilai ini **bukan** kredensial produksi dan hanya dipakai untuk
+  /// memverifikasi alur "password salah" saat mode demo dijalankan. Dapat
+  /// diganti saat build: `--dart-define=DEMO_PASSWORD=...`.
+  static const String demoPassword = String.fromEnvironment(
+    'DEMO_PASSWORD',
+    defaultValue: 'demo1234',
+  );
+
   /// Override origin aplikasi publik, mis.
   /// `--dart-define=APP_PUBLIC_URL=https://tiket.example.com`.
   static const String _publicAppUrlOverride = String.fromEnvironment(
@@ -103,6 +114,32 @@ class AppConfig {
     return (fallback == null || fallback.isEmpty) ? null : fallback;
   }
 
+  /// Origin aplikasi contoh pada mode demo (`MOCK_MODE=true`).
+  ///
+  /// Dipakai tautan yang dibuat tanpa server agar tetap dapat ditampilkan dan
+  /// disalin. Sama dengan origin yang dipakai fixture event demo.
+  static const String demoAppOrigin = 'https://demo.eticket.local';
+
+  /// Tautan undangan staf yang benar-benar dapat dibuka.
+  ///
+  /// [serverUrl] adalah `invite_url` dari backend, yang dibangun dari
+  /// `APP_PUBLIC_URL` milik server. Backend **tidak** melayani halaman Flutter
+  /// (hanya `/storage`), sehingga nilai itu sering menunjuk host API dan tidak
+  /// dapat dibuka staf. Karena itu origin aplikasi yang sedang berjalan
+  /// diutamakan, dan tautan server hanya dipakai sebagai fallback ketika origin
+  /// aplikasi tidak dapat ditentukan (mis. Android tanpa `APP_PUBLIC_URL`).
+  static String? publicStaffAccessUrl(
+    String invitationId, {
+    String? serverUrl,
+  }) {
+    final id = invitationId.trim();
+    if (id.isEmpty) return null;
+    final origin = publicAppOrigin;
+    if (origin != null) return '$origin/staff-access/$id';
+    final fallback = serverUrl?.trim();
+    return (fallback == null || fallback.isEmpty) ? null : fallback;
+  }
+
   /// Origin backend (tanpa `/api`) untuk memuat media seperti desain tiket.
   static String get apiOrigin {
     var base = apiBaseUrl;
@@ -125,4 +162,3 @@ class AppConfig {
     return value.startsWith('/') ? '$apiOrigin$value' : '$apiOrigin/$value';
   }
 }
-

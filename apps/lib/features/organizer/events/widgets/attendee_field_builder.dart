@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../../models/event/attendee_field_definition.dart';
+import '../../../../core/navigation/app_dialogs.dart';
 
 class AttendeeFieldBuilder extends StatefulWidget {
   const AttendeeFieldBuilder({
@@ -64,7 +65,7 @@ class _AttendeeFieldBuilderState extends State<AttendeeFieldBuilder> {
   }
 
   Future<void> _editField({AttendeeFieldDefinition? existing}) async {
-    final result = await showDialog<AttendeeFieldDefinition>(
+    final result = await showAppDialog<AttendeeFieldDefinition>(
       context: context,
       builder: (_) => AttendeeFieldDialog(
         existing: existing,

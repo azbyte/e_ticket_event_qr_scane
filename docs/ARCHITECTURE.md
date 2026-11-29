@@ -28,6 +28,95 @@ Mode demo dan API tetap terpisah. Tidak semua modul saat ini sudah memiliki
 endpoint backend; API mode harus menampilkan error, bukan memakai data mock
 sebagai fallback.
 
+### Autentikasi dan pesan error login
+
+- `POST /api/auth/login` menerima `email` **atau** `username` plus `password`.
+  Kegagalan kredensial mengembalikan HTTP 401 dengan bentuk
+  `{ success: false, code, message }`:
+  - `ACCOUNT_NOT_FOUND` — email/username tidak terdaftar,
+  - `INVALID_PASSWORD` — akun ada tetapi password tidak cocok,
+  - `ACCOUNT_DISABLED` — akun dinonaktifkan (`profiles.disabled_at` terisi).
+- `ApiClient` meneruskan `code` ke `AuthException.code`; `AuthProvider`
+  memetakannya menjadi `AuthErrorField` (`identity`, `password`, `form`) beserta
+  pesan Indonesia (`Akun tidak ditemukan.`, `Password salah.`).
+- `LoginScreen` menampilkan kegagalan login pada **dua jalur sekaligus** agar
+  tidak pernah "tidak terjadi apa-apa":
+  1. `AuthTextField.forceErrorText` → teks merah langsung di bawah field yang
+     salah. Properti ini dirender `FormField` tanpa bergantung pada
+     `Form.validate()`/`autovalidateMode`, sehingga pesan tetap muncul walau
+     isian diisi lewat autofill/paste (yang tidak menandai interaksi Form).
+  2. `AuthErrorBanner` di atas tombol `Masuk` untuk **setiap** kegagalan
+     (field maupun umum).
+- Validasi isian login memakai `AutovalidateMode.disabled` sampai tombol `Masuk`
+  ditekan; setelah percobaan pertama pesan diperbarui saat isian diubah, dan
+  pesan error server pada satu field dihapus begitu field itu diedit.
+- Pesan backend lama (`Invalid credentials`) dipetakan ke
+  `Email/username atau password salah.` karena field yang salah tidak dapat
+  dipastikan.
+
+### Penyederhanaan UI: tanpa tombol refresh manual & tanpa kotak info statis
+
+- Seluruh tombol refresh manual pada AppBar dihapus (Dashboard, Event Saya,
+  Scan QR, Profil-adjacent screens, detail publik, notifikasi, check-in, seluruh
+  layar Admin, dan Dashboard Staf). Tombol notifikasi serta aksinya tetap ada.
+- Pembaruan data tetap berjalan lewat pemuatan otomatis saat halaman dibuka,
+  pemanggilan ulang setelah aksi pengguna berhasil, dan pull-to-refresh
+  (`RefreshIndicator`) pada layar yang memang memilikinya.
+- Tombol retry pada state error/empty ("Coba lagi"/"Muat ulang") **tidak**
+  dihapus karena merupakan jalur pemulihan kegagalan, bukan tombol refresh
+  manual pada AppBar.
+- Kotak informasi statis pada Detail Event dihapus: banner Ringkasan (catatan
+  mode demo/validasi status), banner "Perubahan penting pada event yang sudah
+  tayang", catatan "Batas waktu pembayaran ... prototipe", dan banner aturan
+  harga/kuota pada tab Tiket. Peringatan yang wajib diketahui pengguna (event
+  tidak dapat diubah, catatan validasi/moderator), pesan error, serta empty
+  state tetap dipertahankan. Logika tiket gratis/berbayar dan validasinya tidak
+  berubah.
+- Baris chip status + aksi pada tab Ringkasan memakai `Wrap`
+  (`WrapAlignment.spaceBetween`) agar tidak overflow pada layar sempit atau saat
+  ukuran teks diperbesar.
+
+### Animasi navigasi
+
+- Navigasi tetap memakai `Navigator` + named routes (`AppRouter.generateRoute`).
+  Tidak ada perubahan mekanisme, guard peran, maupun parameter route.
+- Seluruh durasi/kurva didefinisikan di `core/navigation/app_motion.dart`
+  (`AppMotion`): halaman 280 ms masuk / 240 ms kembali, tab 260 ms, dialog
+  200 ms, fade tab `IndexedStack` 180 ms; kurva `easeOutCubic` (masuk),
+  `easeInCubic` (keluar), `easeInOutCubic` untuk gerakan dua arah.
+- `AppPageTransitionsBuilder` dipasang lewat `ThemeData.pageTransitionsTheme`
+  sehingga **semua** `MaterialPageRoute` yang sudah ada (detail event, formulir,
+  halaman admin) memakai transisi yang sama: slide 6 % dari kanan + fade, dengan
+  halaman lama bergeser 3 % ke kiri. iOS/macOS tetap memakai
+  `CupertinoPageTransitionsBuilder` agar gestur geser-untuk-kembali tidak hilang.
+- Tab Organizer (`/organizer`, `/organizer/scan`, `/organizer/profile`) memakai
+  `appTabRoute` **tanpa transisi level halaman** karena transisi tersebut
+  membungkus `Scaffold` beserta `bottomNavigationBar` sehingga bidang hitam
+  navigasi ikut bergeser/memudar (terlihat seperti bergetar). Animasi masuk
+  dipasang pada isi halaman saja lewat `_TabContentTransition` di
+  `OrganizerShell` (fade + geser vertikal 1,5 %, `AppMotion.tabSwitch` 260 ms).
+  `OrganizerShell` tetap memanggil `pushReplacementNamed`, sehingga route, guard,
+  dan hak akses tidak berubah.
+- **Jebakan penting:** `WidgetsApp` memeriksa `MaterialApp.routes` **sebelum**
+  `onGenerateRoute`. Route yang terdaftar di `routes` dipaksa memakai
+  `MaterialPageRoute` bawaan, sehingga `appTabRoute` tidak pernah dipakai dan
+  transisi tema (slide 6 % + fade 280 ms) berlaku untuk **seluruh halaman**,
+  termasuk `bottomNavigationBar`. Gejalanya asimetris dan mudah salah didiagnosis:
+  hanya arah **menuju** tab yang terdaftar di `routes` yang terlihat bergetar
+  (dulu `/organizer` → Dashboard), sedangkan arah sebaliknya normal. Karena itu
+  `MyApp.buildStaticRoutes()` hanya boleh berisi `'/'` dan `/admin`; ketiga route
+  tab Organizer wajib jatuh ke `AppRouter`. Dijaga oleh
+  `test/features/organizer/shell/organizer_tab_route_test.dart` (peta route +
+  tipe/durasi route hasil resolusi `MaterialApp`) dan
+  `organizer_tab_navigation_test.dart` (rect `NavigationBar` identik di setiap
+  frame untuk Scan QR → Dashboard dan Profil → Dashboard).
+- Tab Admin tetap memakai `IndexedStack` (state tiap tab dipertahankan); hanya
+  pembungkusnya diberi `FadeTransition` yang dipicu `AnimationController` saat
+  indeks berubah.
+- Dialog memakai `showAppDialog` (`core/navigation/app_dialogs.dart`) yang
+  signature-nya identik dengan `showDialog` (fade + scale 0.96→1.0, 200 ms) dan
+  tetap mewarisi perilaku `DialogRoute` (barrier, safe area, penangkapan tema).
+
 ### Lifecycle event dan tautan publik (Tahap 2, Developer 1)
 
 - Publikasi event tidak lagi menunggu approval Admin. `POST /api/events/:id/publish`
@@ -58,7 +147,7 @@ sebagai fallback.
 ### Integrasi Tahap 3 (Developer 1 – FASE 2)
 
 Bagian ini merangkum hasil integrasi lintas modul yang sudah diverifikasi
-terhadap API + PostgreSQL nyata (`cd backend; npm run test:e2e`, 80 pemeriksaan).
+terhadap API + PostgreSQL nyata.
 
 **Routing dan guard Flutter (`apps/lib/app_router.dart`)**
 
@@ -76,8 +165,39 @@ terhadap API + PostgreSQL nyata (`cd backend; npm run test:e2e`, 80 pemeriksaan)
 
 - Navigasi utama tepat tiga tujuan: Dashboard (`/organizer`), Scan QR
   (`/organizer/scan`), dan Profil (`/organizer/profile`). Mobile memakai
-  `NavigationBar`; Web/desktop memakai sidebar dengan tujuan yang sama. Drawer
-  dan avatar profil pada AppBar dihapus, ikon notifikasi dipertahankan.
+  `NavigationBar` yang dibungkus `ClipPath` (`_CurvedTopNavClipper`): tepi atas
+  datar dengan sudut kiri/kanan melengkung (radius 20, tinggi area menu 66 dp,
+  ikon 26 dp, label 13 sp, indikator oranye berbentuk stadium) sesuai referensi
+  desain — bukan tonjolan kurva di tengah. Bidang navigasi ini berada di luar
+  animasi perpindahan tab sehingga posisinya tetap diam; yang berubah hanya
+  indikator, ikon, dan label menu aktif. Web/desktop memakai sidebar dengan
+  tujuan yang sama. Drawer dan avatar profil pada AppBar dihapus, ikon
+  notifikasi dipertahankan.
+- Dashboard memakai AppBar bergaya identitas: wordmark `E Ticket.`
+  (`core/widgets/brand_wordmark.dart`, dipakai juga oleh header autentikasi)
+  di kiri, aksi notifikasi di kanan **tanpa background** (ikon langsung di atas
+  latar halaman, area sentuh tetap 44 dp), tinggi 44 dp tanpa divider, dan
+  AppBar **transparan** di atas satu dekorasi latar halaman sehingga header
+  menyatu dengan konten di bawahnya (tidak ada bidang background terpisah).
+  Garis bawah 1 dp dari `AppBarTheme` ditimpa `Border()` pada header ini.
+  Tombol refresh manual tidak ditampilkan; data dimuat otomatis dan lewat
+  pull-to-refresh.
+- Kartu acara dashboard: header gradasi 92 dp berisi badge kategori
+  (kiri-atas), badge mode acara (kanan-atas), serta ikon tiket + nama acara
+  (kiri-bawah); badan kartu berisi tanggal & lokasi di kiri dengan badge status
+  publikasi sejajar di kanan, lalu divider dan baris jumlah tiket/peserta +
+  pill `Kelola`. Radius kartu 16, tanpa garis tepi (hanya shadow lembut).
+  Pill `Kelola` tingginya 30 dp (teks 13 sp, chevron 15 dp) dan dipusatkan di
+  dalam area sentuh 44 dp yang mengisi penuh jarak divider → tepi bawah kartu,
+  sehingga jarak atas dan bawah tombol sama tanpa mengubah ukuran kartu.
+- Ornamen latar dashboard: `DashboardBackground` memasang
+  `DashboardBackgroundPainter` (CustomPainter, `IgnorePointer`) **di belakang
+  Scaffold** lewat `OrganizerShell.background`, sehingga glow peach kanan-atas
+  (di belakang wordmark dan ikon notifikasi) dan glow hangat kiri-bawah (di
+  belakang FAB) menyambung tanpa terpotong batas AppBar. Setiap glow disertai
+  ornamen lingkaran samar (tepi tipis) agar karakter bentuk bulat desain asli
+  tetap ada; semua opacity rendah sehingga tidak mengganggu keterbacaan maupun
+  interaksi.
 - `/organizer/scan` menampilkan daftar event milik Organizer dari repository
   backend sebagai titik masuk kamera pemindai; validasi tiket tetap dilakukan
   per event di server (`POST /api/tickets/validate`, `POST /api/check-ins`).
@@ -101,6 +221,79 @@ terhadap API + PostgreSQL nyata (`cd backend; npm run test:e2e`, 80 pemeriksaan)
   `OrganizerAttendeeDefaults` menyertakan `name` + `email`.
 - Form publik (`public_registration_screen.dart`) merender semua tipe dan
   server mengulang validasi wajib/tipe/opsi sebelum order dibuat.
+
+**Konfirmasi data peserta dan penutupan alur setelah pembayaran**
+
+- Formulir pendaftaran publik **tidak** langsung membuat pesanan. Setelah
+  validasi, peserta diarahkan ke halaman konfirmasi
+  (`public_registration_confirm_screen.dart`) yang menampilkan nama, alamat
+  email, nomor telepon (bila diisi), isian tambahan, serta kategori tiket dan
+  harganya. Pertanyaannya eksplisit ("Apakah nama dan email ini sudah benar?")
+  karena e-ticket hanya dikirim ke alamat tersebut.
+- Tombol **Kembali & Perbaiki Data** menutup halaman konfirmasi sehingga
+  formulir tampil lagi dengan seluruh isian utuh dan **tanpa** pesanan yang
+  dibuat. Tombol **Ya, Lanjut…** baru memanggil `OrderProvider.createOrder`
+  memakai email yang sudah dilihat peserta.
+- Kunci idempotensi pesanan dibuat ulang ketika isian berubah (nama/email/
+  telepon/isian tambahan). Tanpa ini, memperbaiki email lalu mengirim ulang
+  akan mengembalikan pesanan lama dari server — tepat kasus tiket terkirim ke
+  email yang salah.
+- Setelah pembayaran berhasil (dan juga pada pendaftaran gratis), peserta
+  melihat `PaymentStatusScreen` berisi pemberitahuan keberhasilan + status
+  pengiriman email nyata. Halaman tiket **tidak** ditawarkan lagi: e-ticket
+  hanya lewat email. Setelah hitung mundur 5 detik (dapat ditutup lebih cepat
+  lewat tombol), aplikasi memanggil
+  `pushNamedAndRemoveUntil('/e/{eventId}')` sehingga riwayat navigasi bersih
+  dan peserta kembali ke halaman pendaftaran pertama dari tautan panitia.
+- Bila `eventId` tidak diketahui (mis. layar dibuka langsung dari ID pesanan),
+  pengalihan otomatis dilewati dan peserta mendapat tombol **Selesai** agar
+  tidak terjebak.
+- Seluruh layar alur publik memakai `core/widgets/responsive_layout.dart`
+  (`ResponsivePage`, `ResponsiveActions`, `ResponsiveLayout.pagePadding`):
+  konten dibatasi 760 dp dan dipusatkan di desktop, jarak tepi mengikuti lebar
+  layar, tombol aksi dibatasi 420 dp di desktop namun tetap penuh di ponsel,
+  dan baris nilai + tombol salin (nomor VA/nominal) turun ke baris sendiri pada
+  layar sempit. Status pembayaran dan penerbitan tiket di database tidak
+  berubah oleh perubahan tata letak ini.
+
+**Peserta berhasil mendaftar (Detail Event Organizer)**
+
+- Endpoint khusus halaman Detail Event, **terpisah** dari endpoint peserta
+  operasional (`/events/:id/attendees`) yang dipakai scanner/daftar peserta:
+  - `GET /api/events/:id/registrations?search=&limit=&order=latest|registration`
+  - `GET /api/events/:id/registrations/export` (CSV)
+- Definisi "berhasil mendaftar" ditentukan server
+  (`backend/src/services/eventRegistrationService.js`) dari status yang tercatat:
+  event berbayar → hanya `order_payments.status = 'PAID'` (atau pesanan `PAID`);
+  event gratis (tidak ada kategori tiket `price > 0`) → pesanan `PAID` atau
+  `PENDING_PAYMENT` dengan total 0. Pesanan `EXPIRED`/`CANCELLED` serta
+  pembayaran `PENDING`/`FAILED` tidak pernah dihitung.
+- Otorisasi di server (`findOwnedEvent`): Organizer hanya boleh membaca event
+  miliknya (`403` untuk event orang lain, `401` tanpa token, `404` bila tidak
+  ada); Admin boleh membaca semua event. Frontend tidak menyembunyikan data
+  sebagai pengganti otorisasi.
+- Pencarian (`search`) dijalankan di database atas **seluruh** peserta event
+  (nama atau email, tanpa membedakan huruf besar/kecil), bukan filter lokal
+  atas baris yang sedang tampil. Respons memuat `count` (total yang cocok) dan
+  `returned` (baris pada respons); layar memakai `limit=3` untuk ringkasan dan
+  `limit=50` saat mencari.
+- CSV disusun server dari database: kolom `No, Nama Peserta, Email, Nomor
+  Telepon, Kategori Tiket, Harga Tiket, Status Pembayaran, Waktu Pendaftaran,
+  Waktu Pembayaran Berhasil`; urutan mengikuti **nomor urut pendaftaran asli**
+  (`event_orders.order_number`) sehingga tidak berubah karena urutan pembayaran;
+  waktu ditulis `YYYY-MM-DD HH:mm` (WIB) agar terbaca sebagai tanggal di Excel;
+  berkas diawali BOM UTF-8; nama berkas `data_peserta_<nama-event>.csv`.
+  Ekspor selalu memuat seluruh peserta berhasil, bukan hasil pencarian.
+- CORS mengekspos `Content-Disposition` dan `X-Registration-Count`
+  (`backend/src/app.js`) agar Flutter Web dapat memakai nama berkas dari server
+  dan menampilkan jumlah baris.
+- UI: `OrganizerRegisteredAttendeesSection` pada tab **Ringkasan**, tepat di
+  bawah *Staf Panitia* dan sebelum kartu ringkasan lainnya. Menampilkan maksimal
+  3 peserta terbaru (nama, email, kategori tiket, waktu pendaftaran), kolom
+  pencarian, tombol **Unduh Data Peserta** (nonaktif bila tidak ada peserta),
+  indikator muat, empty state, serta banner kegagalan dengan tombol coba lagi.
+  Pada `MOCK_MODE=true` bagian ini hanya menampilkan keterangan bahwa data
+  berasal dari database — tidak ada data contoh yang ditampilkan.
 
 **Pengiriman e-ticket (PDF) melalui email**
 
@@ -170,7 +363,7 @@ terhadap API + PostgreSQL nyata (`cd backend; npm run test:e2e`, 80 pemeriksaan)
 | Role | Alur |
 |---|---|
 | Organizer | register/login → event → kategori tiket → publish otomatis → tautan publik/QR → peserta → export CSV → order per event → revenue → staff/membership |
-| Guest | `/e/:eventId` → daftar (field dinamis) → order 1 tiket → bayar simulasi/gratis → tiket + QR |
+| Guest | `/e/:eventId` → daftar (field dinamis) → konfirmasi nama+email → order 1 tiket → bayar simulasi/gratis → pemberitahuan berhasil + status email → kembali ke `/e/:eventId` (tiket hanya lewat email) |
 | Staff | undang oleh Organizer (nama) → kode akses unik → buka tautan undangan → masukkan kode akses → scanner event itu → check-in → riwayat |
 | Admin | login hasil provisioning → akun/suspend + audit → settings + history → overview/revenue/paket/langganan → moderasi event |
 
@@ -247,6 +440,51 @@ yang terlihat benar di editor juga benar di PDF.
 - `event_invitations.staff_name` menyimpan nama staf; `email` menjadi nullable
   karena staf tidak wajib punya akun. Undangan lama (email-based) tetap valid,
   dan dapat dimigrasikan dengan menekan "Buat Kode Baru" (regenerate).
+- **Alur UI Organizer (tab Ringkasan detail event).** Bagian *Staf Panitia*
+  (`OrganizerStaffSection`) memuat daftar staf + kode akses milik event. Bila
+  belum ada staf, bagian ini tidak menampilkan baris apa pun (kosong) dan hanya
+  menyediakan tombol **Tambah Staf** serta **Unduh CSV**. Dialog tambah staf
+  hanya meminta **nama** — Organizer tidak mengatur izin staf karena staf hanya
+  melakukan registrasi/pemindaian; izin bawaan ditetapkan backend
+  (`VIEW_EVENT`, `SCAN_TICKET`, `CHECK_IN_TICKET`). Setelah berhasil, kode akses
+  langsung muncul pada daftar.
+- **Mode demo (`MOCK_MODE=true`).** `StaffInvitationService` dan
+  `StaffAccessService` memakai `DemoStaffInvitationStore` (in-memory) seperti
+  layanan lain di proyek, sehingga tombol *Tambah Staf* tidak lagi gagal
+  jaringan saat aplikasi didemokan tanpa backend: undangan yang dibuat tetap
+  ada pada pemuatan daftar berikutnya, dan kode aksesnya dapat dipakai pada
+  halaman `/staff-access/{invitationId}`. Aturan penolakan demo mengikuti
+  backend (404 tidak dikenal, 403 dicabut, 409 belum punya kode, 410
+  kedaluwarsa, 401 kode salah). Mode API tetap default dan tetap menjadi
+  satu-satunya jalur otorisasi nyata.
+- **Tautan undangan yang dapat dibuka.** `invite_url` dari backend dibangun dari
+  `APP_PUBLIC_URL` server; karena backend hanya melayani `/storage` (bukan
+  halaman Flutter), nilai itu sering menunjuk host API. Klien karena itu
+  meresolusikan tautan lewat `AppConfig.publicStaffAccessUrl` — origin aplikasi
+  yang sedang berjalan diutamakan, tautan server hanya fallback (pola yang sama
+  dengan `publicRegistrationUrl`). Pada mode demo dipakai
+  `AppConfig.demoAppOrigin`.
+- **Prasyarat database (sudah terpenuhi).** Fitur ini membutuhkan migration
+  `20261201000000_staff_access_codes`, yang sudah diterapkan ke database
+  (lihat `docs/DATABASE.md`). Backend tetap memeriksa kesiapan skema di awal
+  request (`assertStaffSchemaReady`); bila kolom belum ada (mis. database lain
+  yang belum dimigrasikan), backend membalas **424** dengan pesan yang dapat
+  ditindaklanjuti dan bagian *Staf Panitia* menampilkannya sebagai banner
+  kegagalan (bukan "belum ada staf").
+- **CORS wajib mengizinkan `X-Staff-Session`.** Header sesi staf adalah header
+  kustom, sehingga browser mengirim preflight `OPTIONS` lebih dulu. Tanpa entri
+  tersebut pada `allowedHeaders` (`backend/src/app.js`), SEMUA request staf pada
+  Flutter Web diblokir (pemulihan sesi, validasi tiket, check-in, logout) —
+  gejalanya halaman scanner menampilkan "Periksa ulang sesi" walaupun kode akses
+  benar. `Content-Disposition` dan `X-Registration-Count` juga diekspos untuk
+  unduhan CSV.
+- **Ekspor CSV daftar staf** (`staff_invitation_csv.dart`) memakai kolom
+  `No, Nama, Kode Akses`, mengutip nilai berkoma, mengamankan formula injection,
+  dan mengawali berkas dengan BOM agar rapi di Excel. Hanya staf dengan kode
+  aktif yang diekspor (bukan yang dicabut/kedaluwarsa). Unduhan berkas nyata
+  tersedia di Flutter Web (`staff_csv_download_web.dart` via `package:web`);
+  platform lain menampilkan aksi salin CSV karena belum ada penulis berkas tanpa
+  plugin tambahan.
 - Tautan `/staff-access/{invitationId}` hanya membuka halaman autentikasi.
   `POST /api/staff-access/validate` memeriksa hash kode, status undangan
   (`PENDING`/`ACCEPTED`, bukan `REVOKED`), masa berlaku, dan event undangan,
@@ -275,20 +513,22 @@ yang terlihat benar di editor juga benar di PDF.
 
 ## Alur kerja
 
-1. Baca `AGENTS.md`, PRD, README dan modul terdampak. Periksa status/diff Git.
+Alur kerja kanonik ada di [`AGENTS.md`](../AGENTS.md) (kelas tugas §1, protokol
+otonom §2, verifikasi bertingkat §7). Ringkasnya:
+
+1. Tentukan kelas tugas (S/M/L) lalu baca hanya konteks yang diperlukan; jangan
+   membaca seluruh PRD/arsitektur untuk perubahan kecil.
 2. Hindari perubahan bisnis, database dan dependency saat tugas hanya tooling.
-   Developer 1–3 tidak mengubah atau menjalankan perubahan DB; proposal kebutuhan
-   database diserahkan kepada FINISHING sesuai aturan di `AGENTS.md` (folder `task/`
-   bersifat arsip, tidak dibaca default).
-3. Gunakan fixtures sintetis; jalankan test demo dengan
-   `flutter test --dart-define=MOCK_MODE=true`. Tes API tanpa fallback dijalankan
-   dengan `flutter test test/services/api_mode_no_fallback_test.dart
-   --dart-define=MOCK_MODE=false`. Tidak perlu Supabase untuk unit/widget test.
-4. Frontend, dari `apps/`: `flutter pub get`, `flutter analyze`, `flutter test`.
-5. Backend, dari `backend/`: `npm ci`, `npm test`,
-   `npm run test:sync-config`,
-   `npm run check`, `npm run format:check`, `npm run validate:skills`.
-6. Tinjau diff, periksa secret dan dokumentasi, catat hasil/batasan.
+   Developer 1–3 tidak mengubah atau menjalankan perubahan DB; proposal diserahkan
+   kepada FINISHING. Folder `task/` bersifat arsip dan tidak dibaca default.
+3. Gunakan fixtures sintetis; jangan mengarahkan pengujian ke data produksi.
+4. Verifikasi targeted saat iterasi: `flutter analyze <path>` (dari `apps/`) atau
+   `node scripts/check-syntax.js <path>` (dari `backend/`).
+5. Sebelum PR, jalankan suite penuh: `flutter pub get` + `flutter analyze
+   --no-fatal-infos` (dari `apps/`), `npm run check` + `npm run format:check` +
+   `npm run validate:skills` (dari `backend/`).
+6. Tinjau diff ter-scope, periksa secret dan dokumentasi, catat hasil/batasan.
+
 
 Git hook `.githooks/pre-push` dapat diaktifkan per clone dengan
 `git config core.hooksPath .githooks`. Hook menjalankan seluruh pemeriksaan kode
@@ -298,10 +538,12 @@ menjadikan status `PR Quality Gate` required melalui branch protection/ruleset
 agar kegagalan memblokir merge. Konflik sinkronisasi branch dilaporkan dengan
 daftar file dan instruksi resolusi pada ringkasan job.
 
-`npm run lint` adalah alias kompatibilitas untuk `npm run check` dan tidak
-dijalankan terpisah oleh CI. `npm run format:check` memeriksa trailing
-whitespace dan JSON, bukan formatter penuh. `npm run validate:skills` memeriksa
-frontmatter, nama skill unik, dan target link relatif pada katalog/skill.
+`npm run format:check` memeriksa trailing whitespace dan JSON, bukan formatter
+penuh. `npm run validate:skills` memeriksa frontmatter, nama skill unik, dan target
+link relatif pada katalog, seluruh skill, serta `AGENTS.md`, `README.md`,
+`CONTRIBUTING.md`, dan `PR_QUALITY_GATE.md`. `check-syntax.js` dan
+`check-format.js` menerima argumen path untuk pemeriksaan targeted; tanpa argumen
+keduanya memeriksa seluruh `backend/` seperti di CI.
 ESLint/Prettier belum dipasang: instalasi dicoba tetapi registry npm tidak
 tersedia pada sesi audit.
 
@@ -315,6 +557,6 @@ visual regression runner atau audit accessibility otomatis yang dikonfigurasi.
 ## Batas integrasi dan keamanan
 
 Supabase, kamera scanner, payment, autentikasi provider, API end-to-end dan
-deployment memerlukan konfigurasi/layanan yang tidak disediakan untuk test lokal.
+deployment memerlukan konfigurasi/layanan yang tidak disediakan untuk pengujian lokal.
 Jangan mengekspos `SUPABASE_SERVICE_ROLE_KEY` atau `JWT_SECRET` ke Flutter.
 Otorisasi harus ditegakkan di server; role UI bukan boundary keamanan.

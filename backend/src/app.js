@@ -51,7 +51,22 @@ app.use(cors({
   },
   credentials: false,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Order-Access-Token', 'Idempotency-Key'],
+  // `X-Staff-Session` membawa sesi staf undangan (nama + kode akses). Tanpa
+  // header ini di allow-list, browser memblokir SEMUA request staf pada Flutter
+  // Web (pemulihan sesi, validasi tiket, check-in, logout) karena preflight
+  // menolak header kustom tersebut — gejalanya "Periksa ulang sesi" setelah kode
+  // akses yang benar diterima.
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Order-Access-Token',
+    'X-Staff-Session',
+    'Idempotency-Key',
+  ],
+  // Header berkas CSV perlu dibaca klien Flutter Web agar nama berkas unduhan
+  // informatif (`data_peserta_<event>.csv`) dan jumlah baris dapat ditampilkan.
+  // Keduanya bukan data sensitif; tanpa ini browser menyembunyikannya.
+  exposedHeaders: ['Content-Disposition', 'X-Registration-Count'],
   maxAge: 600,
 }));
 app.use(requestLogger);

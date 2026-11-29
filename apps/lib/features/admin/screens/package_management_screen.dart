@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../models/admin/admin_package_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_package_service.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class PackageManagementScreen extends StatefulWidget {
   const PackageManagementScreen({super.key});
@@ -70,7 +71,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
     bool hasBranding = existing?.hasCustomBranding ?? false;
     bool hasAnalytics = existing?.hasAnalytics ?? false;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -292,7 +293,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
 
   void _showArchiveConfirmDialog(AdminPackageModel pkg) {
     final reasonCtrl = TextEditingController();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Arsipkan Paket Layanan'),
@@ -350,13 +351,6 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Paket Layanan'),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadPackages,
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),

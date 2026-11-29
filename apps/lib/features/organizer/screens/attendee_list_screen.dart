@@ -15,6 +15,7 @@ import '../operations/organizer_activity_log_screen.dart';
 import '../operations/organizer_attendee_detail_screen.dart';
 import '../operations/organizer_report_screen.dart';
 import '../operations/organizer_scanner_screen.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class AttendeeListScreen extends StatefulWidget {
   const AttendeeListScreen({
@@ -121,7 +122,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
       return;
     }
 
-    showDialog(
+    showAppDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => const Center(
@@ -153,7 +154,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
       final previewLines = lines.take(5).join('\n');
 
       if (!mounted) return;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Row(
@@ -241,7 +242,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
   }
 
   void _showAccessDeniedDialog(String permissionName) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.gpp_bad, color: Colors.red, size: 48),

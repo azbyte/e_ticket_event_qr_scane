@@ -58,6 +58,16 @@ for (const file of files) {
   validateLinks(file);
 }
 
+// Dokumen instruksi lain yang dibaca AI/developer juga diperiksa link relatifnya
+// agar perampingan instruksi tidak meninggalkan tautan rusak.
+for (const doc of ['AGENTS.md', 'README.md', 'CONTRIBUTING.md', 'PR_QUALITY_GATE.md']) {
+  const fullPath = path.join(root, doc);
+  if (fs.existsSync(fullPath)) {
+    files.push(fullPath);
+    validateLinks(fullPath);
+  }
+}
+
 if (errors.length) {
   console.error(errors.map((error) => `- ${error}`).join('\n'));
   process.exit(1);

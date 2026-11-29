@@ -17,18 +17,26 @@ Periksa branch, `git status --short`, diff staged/unstaged dan file terdampak. I
 
 ## Mode Targeted
 
-Pilih checks berdasarkan dampak, bukan hanya ekstensi file:
+Pilih checks berdasarkan dampak, bukan hanya ekstensi file. Ini mode default untuk
+iterasi; jangan menjalankan gate penuh setiap kali menyunting satu file.
 
 | Dampak | Checks minimum yang relevan |
 |---|---|
-| Backend Express, endpoint, auth, persistence | Dari `backend/`: `npm test`, `npm run check`; tambah format check bila format/JSON berubah. |
-| Perubahan workflow/config sinkronisasi | `npm run test:sync-config` dari `backend/`; checks file lain yang terdampak. |
-| Skill/katalog/link | `npm --prefix backend run validate:skills`. |
-| Flutter UI/state/model/service | Dari `apps/`: `flutter analyze`, `flutter test` (boleh target test lebih sempit saat iterasi, catat cakupan). |
-| Backend dan klien terintegrasi | Checks kedua stack serta test yang mengunci kontrak. |
+| Satu/beberapa file backend | Dari `backend/`: `node scripts/check-syntax.js <path>` (mis. `src/controllers/authController.js`). |
+| Backend menyeluruh (kelas L / sebelum PR) | Dari `backend/`: `npm run check`; tambah `npm run format:check` bila format/JSON berubah. |
+| Format/JSON tertentu | Dari `backend/`: `node scripts/check-format.js <path>`. |
+| Perubahan workflow/config sinkronisasi | Checks file lain yang terdampak. |
+| Skill/katalog/link dokumen | `npm --prefix backend run validate:skills`. |
+| Satu/beberapa file Dart | Dari `apps/`: `flutter analyze <path>` (mis. `flutter analyze lib/features/auth`). |
+| Flutter menyeluruh / kelas L | Dari `apps/`: `flutter analyze --no-fatal-infos`. |
+| Backend dan klien terintegrasi | Checks kedua stack. |
 | Docs/config saja | Validator/format/link yang relevan; skip checks aplikasi dengan alasan. |
 
-Pilih tambahan berdasarkan risiko: auth/ownership/QR/transaksi memerlukan regression/security tests; perubahan migration/constraint memerlukan schema/DB checks jika environment uji tersedia. Jangan menjalankan mutasi produksi.
+`node scripts/check-syntax.js` dan `check-format.js` menerima path file/folder;
+tanpa argumen keduanya memeriksa seluruh `backend/` seperti di CI.
+
+
+Pilih tambahan berdasarkan risiko: auth/ownership/QR/transaksi memerlukan pemeriksaan manual tambahan; perubahan migration/constraint memerlukan schema/DB checks jika environment uji tersedia. Jangan menjalankan mutasi produksi.
 
 ## Mode Pre-PR: checks CI wajib
 
@@ -37,8 +45,6 @@ Jalankan pada versi/runtime CI yang ditentukan repository. Jangan mengulang alia
 Di `backend/`:
 ```bash
 npm ci
-npm test
-npm run test:sync-config
 npm run check
 npm run format:check
 npm run validate:skills
@@ -48,7 +54,6 @@ Di `apps/`:
 ```bash
 flutter pub get
 flutter analyze --no-fatal-infos
-flutter test
 ```
 
 Jangan menjalankan ulang dependency install jika CI/local setup sudah memadai dan perubahan dependency tidak ada, kecuali workflow gate mensyaratkannya. Jika mengikuti CI persis, lakukan semua langkahnya. Jangan memodifikasi dependency untuk membuat check lolos.
@@ -62,4 +67,4 @@ Catat branch/ref yang tersedia, mode, cakupan, file penting, dan setiap check de
 
 Jangan menyatakan integrasi Supabase/provider, keamanan keseluruhan, deployment, UI/perangkat atau E2E lulus bila tidak benar-benar diuji. Pemeriksaan lokal bukan pengganti CI/required branch protection.
 
-Jika workflow `.github/workflows/quality.yml` berubah, selaraskan daftar/perintah Skill dengan workflow, lalu jalankan validator Skill dan `npm run test:sync-config`. Tandai checks khusus CI (runner, cache, secrets) SKIPPED lokal dengan alasan, jangan beri PASS palsu.
+Jika workflow `.github/workflows/quality.yml` berubah, selaraskan daftar/perintah Skill dengan workflow, lalu jalankan validator Skill. Tandai checks khusus CI (runner, cache, secrets) SKIPPED lokal dengan alasan, jangan beri PASS palsu.

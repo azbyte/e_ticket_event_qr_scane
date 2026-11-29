@@ -544,6 +544,8 @@ model ScanLog {
   @@index([eventId, scannedAt])
   @@index([ticketId, scannedAt])
   @@index([result, scannedAt])
+  // Jejak audit staf undangan (migration 20261201000000_staff_access_codes).
+  @@index([staffInvitationId])
   @@map("scan_logs")
 }
 
@@ -569,6 +571,8 @@ model CheckIn {
 
   @@unique([eventId, clientScanId])
   @@index([eventId, checkedInAt])
+  // Jejak audit staf undangan (migration 20261201000000_staff_access_codes).
+  @@index([staffInvitationId])
   @@map("check_ins")
 }
 

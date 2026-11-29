@@ -4,16 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
+import '../../../core/widgets/responsive_layout.dart';
 import '../../../models/event/attendee_field_definition.dart';
 import '../../../models/event/event_model.dart';
 import '../../../models/event/ticket_type_model.dart';
 import '../../../providers/order_provider.dart';
 import '../../../services/public_event/public_event_service.dart';
 import '../../organizer/events/widgets/organizer_summary_widgets.dart';
-import '../../payments/screens/payment_screen.dart';
-import '../../tickets/screens/ticket_list_screen.dart';
+import 'public_registration_confirm_screen.dart';
 
 /// Registrasi guest satu tiket tanpa akun (PRD §7, AC-04; D1-4).
+///
+/// Formulir ini **tidak** langsung membuat pesanan: setelah data tervalidasi,
+/// peserta diarahkan ke halaman konfirmasi nama + email agar e-ticket tidak
+/// terkirim ke alamat yang salah.
 class PublicRegistrationScreen extends StatefulWidget {
   const PublicRegistrationScreen({
     super.key,
@@ -48,7 +52,11 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
       <String, TextEditingController>{};
   final Map<String, bool> _checkboxValues = <String, bool>{};
   final Map<String, String> _selectValues = <String, String>{};
-  final String _idempotencyKey = _newIdempotencyKey();
+
+  /// Kunci idempotensi pesanan. Dibuat ulang bila isian berubah agar server
+  /// tidak mengembalikan pesanan lama (mis. setelah email diperbaiki).
+  String _idempotencyKey = _newIdempotencyKey();
+  String? _lastSubmittedSignature;
 
   _RegistrationStatus _status = _RegistrationStatus.loading;
   PublicEventData? _data;
@@ -178,55 +186,46 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
 
     final event = data.event;
     final answers = _collectAnswers(event);
-    final name = (answers['name'] ?? '').toString();
-    final email = (answers['email'] ?? '').toString();
-    final phone = (answers['phone'] ?? '').toString();
+    final name = (answers['name'] ?? '').toString().trim();
+    final email = (answers['email'] ?? '').toString().trim();
+    final phone = (answers['phone'] ?? '').toString().trim();
     final customFields = <String, dynamic>{
       for (final entry in answers.entries)
         if (entry.key != 'name' && entry.key != 'email' && entry.key != 'phone')
           entry.key: entry.value,
     };
 
+    PublicRegistrationDraft buildDraft(String key) => PublicRegistrationDraft(
+      event: event,
+      ticketType: ticketType,
+      name: name,
+      email: email,
+      phone: phone,
+      customFields: customFields,
+      idempotencyKey: key,
+    );
+
+    var draft = buildDraft(_idempotencyKey);
+    // Isian berubah sejak percobaan sebelumnya (mis. email diperbaiki): pakai
+    // kunci baru supaya server tidak mengembalikan pesanan dengan data lama.
+    if (_lastSubmittedSignature != null &&
+        _lastSubmittedSignature != draft.signature) {
+      _idempotencyKey = _newIdempotencyKey();
+      draft = buildDraft(_idempotencyKey);
+    }
+    _lastSubmittedSignature = draft.signature;
+
     setState(() => _isSubmitting = true);
-    final order = await _orderProvider.createOrder(
-      eventId: event.id,
-      selectedTicketQuantities: <String, int>{ticketType.id: 1},
-      attendees: <Map<String, dynamic>>[
-        <String, dynamic>{
-          'ticket_type_id': ticketType.id,
-          'name': name,
-          'email': email,
-          if (phone.isNotEmpty) 'phone': phone,
-          if (customFields.isNotEmpty) 'custom_fields': customFields,
-        },
-      ],
-      idempotencyKey: _idempotencyKey,
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PublicRegistrationConfirmScreen(
+          draft: draft,
+          orderProvider: _orderProvider,
+        ),
+      ),
     );
     if (!mounted) return;
     setState(() => _isSubmitting = false);
-
-    if (order == null) {
-      _showMessage(
-        _orderProvider.error ?? 'Gagal membuat pesanan. Silakan coba lagi.',
-      );
-      return;
-    }
-
-    // Order gratis sudah PAID dan tiketnya terbit langsung (PRD §8).
-    if (order.isPaid || order.grandTotal <= 0) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => TicketListScreen(
-            orderId: order.id,
-            emailDelivery: _orderProvider.emailDelivery,
-          ),
-        ),
-      );
-      return;
-    }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => PaymentScreen(orderId: order.id)),
-    );
   }
 
   void _showMessage(String message) {
@@ -310,125 +309,128 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
     ),
   );
 
-
   Widget _buildForm(PublicEventData data) {
     final event = data.event;
     final now = DateTime.now();
     final selected = _selectedTicketType;
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-            children: <Widget>[
-              _eventHeader(event),
-              const SizedBox(height: 20),
-              _sectionTitle('1. Pilih kategori tiket'),
-              const SizedBox(height: 6),
-              Text(
-                'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 12),
-              if (data.ticketTypes.isEmpty)
-                Container(
-                  key: const Key('public-registration-empty-tickets'),
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'Belum ada kategori tiket yang dapat dipesan.',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                )
-              else
-                ...data.ticketTypes.map((type) => _ticketOption(type, now)),
-              const SizedBox(height: 20),
-              _sectionTitle('2. Data peserta'),
-              const SizedBox(height: 6),
-              Text(
-                'Tidak perlu akun. E-ticket dikirim ke email yang diisi.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 14),
-              ...event.resolvedAttendeeFields.map(_buildField),
-              const SizedBox(height: 20),
-              _sectionTitle('3. Ringkasan biaya'),
-              const SizedBox(height: 10),
+    final keyboard = ResponsiveLayout.keyboardInset(context);
+
+    return ResponsivePage(
+      child: Form(
+        key: _formKey,
+        child: ListView(
+          padding: ResponsiveLayout.pagePadding(context, bottom: 32 + keyboard),
+          children: <Widget>[
+            _eventHeader(event),
+            const SizedBox(height: 20),
+            _sectionTitle('1. Pilih kategori tiket'),
+            const SizedBox(height: 6),
+            Text(
+              'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 12),
+            if (data.ticketTypes.isEmpty)
               Container(
-                padding: const EdgeInsets.all(16),
+                key: const Key('public-registration-empty-tickets'),
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Column(
-                  children: <Widget>[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: <Widget>[
-                        Text(
+                child: const Text(
+                  'Belum ada kategori tiket yang dapat dipesan.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              )
+            else
+              ...data.ticketTypes.map((type) => _ticketOption(type, now)),
+            const SizedBox(height: 20),
+            _sectionTitle('2. Data peserta'),
+            const SizedBox(height: 6),
+            Text(
+              'Tidak perlu akun. E-ticket dikirim ke email yang diisi.',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 14),
+            ...event.resolvedAttendeeFields.map(_buildField),
+            const SizedBox(height: 20),
+            _sectionTitle('3. Ringkasan biaya'),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      // Nama kategori dibiarkan menyusut agar harga tidak
+                      // terdorong keluar layar pada ponsel sempit.
+                      Expanded(
+                        child: Text(
                           selected?.name ?? 'Belum memilih tiket',
                           style: TextStyle(color: Colors.grey.shade700),
                         ),
-                        Text(_priceLabel(selected?.price ?? 0)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Biaya layanan dan total final dihitung oleh server pada '
-                      'langkah pembayaran.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.grey.shade600,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  key: const Key('public-registration-submit'),
-                  onPressed: _isSubmitting ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      const SizedBox(width: 12),
+                      Text(
+                        _priceLabel(selected?.price ?? 0),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Biaya layanan dan total final dihitung oleh server pada '
+                    'langkah pembayaran.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
                     ),
                   ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          selected != null && selected.price <= 0
-                              ? 'Daftar Sekarang (Gratis)'
-                              : 'Lanjut ke Pembayaran',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            ResponsiveActions(
+              children: <Widget>[
+                SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    key: const Key('public-registration-submit'),
+                    onPressed: _isSubmitting ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    // Tidak ada indikator berputar di sini: tombol hanya membuka
+                    // halaman konfirmasi (tanpa menunggu jaringan), sedangkan
+                    // proses pesanan berjalan di halaman konfirmasi.
+                    child: Text(
+                      selected != null && selected.price <= 0
+                          ? 'Daftar Sekarang (Gratis)'
+                          : 'Lanjut ke Konfirmasi Data',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
-
 
   Widget _eventHeader(EventModel event) => Container(
     padding: const EdgeInsets.all(16),
@@ -500,9 +502,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 selected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                color: available
-                    ? AppTheme.primaryColor
-                    : Colors.grey.shade400,
+                color: available ? AppTheme.primaryColor : Colors.grey.shade400,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -610,4 +610,3 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
     );
   }
 }
-

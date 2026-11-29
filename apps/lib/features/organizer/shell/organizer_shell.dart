@@ -1,10 +1,14 @@
 /// Kerangka halaman Organizer (FR-66).
 ///
-/// Menyediakan AppBar ringkas (judul halaman + ikon notifikasi) serta navigasi
-/// utama yang konsisten:
+/// Menyediakan AppBar ringkas (identitas `E Ticket.` pada dashboard, judul
+/// halaman pada tab lain) serta navigasi utama yang konsisten:
 /// - Mobile: [NavigationBar] dengan tepat tiga tujuan (Dashboard, Scan QR,
-///   Profil).
+///   Profil), dibingkai bentuk lengkung di tepi atas.
 /// - Web/desktop: sidebar dengan tiga tujuan yang sama.
+///
+/// AppBar dan bottom navigation selalu berada pada posisi tetap; saat berpindah
+/// tab hanya isi halaman yang memudar masuk (lihat [_TabContentTransition])
+/// sehingga bidang hitam navigasi tidak ikut bergeser.
 ///
 /// Drawer (ikon hamburger) dan avatar profil pada AppBar tidak disediakan agar
 /// header tetap ringkas dan tidak ada dua pintu masuk menuju halaman yang sama.
@@ -13,8 +17,13 @@
 /// pengguna kembali melalui tombol kembali pada AppBar.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_motion.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/brand_wordmark.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_notifications/organizer_notifications_service.dart';
 import '../../notifications/screens/notification_list_screen.dart';
@@ -42,6 +51,9 @@ class OrganizerShell extends StatelessWidget {
     this.title = 'Dashboard',
     this.actions,
     this.floatingActionButton,
+    this.brandHeader = false,
+    this.backgroundColor,
+    this.background,
   });
 
   final String currentRoute;
@@ -51,6 +63,22 @@ class OrganizerShell extends StatelessWidget {
   /// Aksi tambahan AppBar, ditampilkan sebelum ikon notifikasi.
   final List<Widget>? actions;
   final Widget? floatingActionButton;
+
+  /// Menampilkan wordmark `E Ticket.` di kiri AppBar (dipakai Dashboard) alih-
+  /// alih judul halaman. Identitas aplikasi jadi menyatu dengan dashboard tanpa
+  /// menyerupai header halaman login.
+  final bool brandHeader;
+
+  /// Warna latar halaman; default mengikuti permukaan aplikasi.
+  final Color? backgroundColor;
+
+  /// Dekorasi latar satu kesatuan untuk seluruh halaman.
+  ///
+  /// Digambar **di belakang Scaffold** (termasuk di belakang AppBar) sehingga
+  /// gradasi/ornamen halaman tidak terpotong pada batas AppBar dan tidak
+  /// terlihat sebagai bidang background terpisah. AppBar otomatis dibuat
+  /// transparan saat dekorasi ini diberikan.
+  final Widget? background;
 
   /// Tepat tiga menu utama. Fitur lain (Event Saya, Tim & Staf, Paket,
   /// Bantuan) dibuka dari halaman yang relevan, bukan dari bottom navigation.
@@ -78,6 +106,38 @@ class OrganizerShell extends StatelessWidget {
 
   static const double _desktopBreakpoint = 900;
 
+  /// Tombol ikon AppBar tanpa background.
+  ///
+  /// Ikon tampil langsung di atas latar halaman (tanpa lingkaran putih, shadow,
+  /// atau bidang tersendiri) sesuai desain header dashboard yang menyatu dengan
+  /// kanvas. Area sentuh tetap 44 dp agar tetap nyaman di perangkat mobile.
+  static Widget iconAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Key? key,
+  }) {
+    return IconButton(
+      key: key,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 22),
+      style: IconButton.styleFrom(
+        foregroundColor: AppTheme.offBlack,
+        // Tanpa bidang background: hanya ikon di atas latar halaman.
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
+        elevation: 0,
+        minimumSize: const Size(44, 44),
+        fixedSize: const Size(44, 44),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        shape: const CircleBorder(),
+      ),
+    );
+  }
+
   /// Indeks tab aktif; `null` bila halaman ini bukan salah satu tab utama.
   int? get _selectedIndex {
     final index = _destinations.indexWhere(
@@ -90,39 +150,78 @@ class OrganizerShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.sizeOf(context).width >= _desktopBreakpoint;
     final selectedIndex = _selectedIndex;
+    // Latar halaman tunggal: AppBar dan isi halaman memakai bidang yang sama.
+    final hasPageBackground = background != null;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F6),
+    final scaffold = Scaffold(
+      backgroundColor: hasPageBackground
+          ? Colors.transparent
+          : backgroundColor ?? const Color(0xFFF6F6F6),
       appBar: AppBar(
-        title: Text(
-          title,
-          style: const TextStyle(
-            color: Color(0xFF181818),
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        backgroundColor: const Color(0xFFFFFFFF),
+        // Tinggi ringkas agar daftar acara tetap menjadi fokus halaman.
+        // Untuk header brand, referensi memakai area ringkas tanpa divider
+        // sehingga wordmark duduk dekat dengan kartu sapaan.
+        toolbarHeight: brandHeader ? 44 : 60,
+        centerTitle: brandHeader ? false : null,
+        titleSpacing: brandHeader ? 20 : null,
+        title: brandHeader
+            ? const BrandWordmark(
+                key: Key('dashboard-brand-wordmark'),
+                fontSize: 22,
+              )
+            : Text(
+                title,
+                style: const TextStyle(
+                  color: Color(0xFF181818),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                ),
+              ),
+        // Tanpa `flexibleSpace` bergradasi: seluruh warna/ornamen latar berasal
+        // dari satu painter halaman di belakang Scaffold, sehingga tidak ada
+        // sambungan yang terlihat di bawah AppBar.
+        backgroundColor: hasPageBackground
+            ? Colors.transparent
+            : brandHeader
+            ? AppTheme.warmCanvas
+            : const Color(0xFFFFFFFF),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        // Tema global memberi garis bawah 1 dp pada setiap AppBar. Header yang
+        // menyatu dengan kanvas (brand `E Ticket.` dan latar halaman satu
+        // bidang) menimpanya agar tidak ada garis yang memisahkan header dari
+        // isi halaman di bawahnya.
+        shape: hasPageBackground || brandHeader ? const Border() : null,
         iconTheme: const IconThemeData(color: Color(0xFF181818)),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1.0),
-          child: Divider(
-            height: 1.0,
-            thickness: 1.0,
-            color: Color(0xFFE2E2E2),
-          ),
-        ),
+        bottom: brandHeader
+            ? null
+            : const PreferredSize(
+                preferredSize: Size.fromHeight(1.0),
+                child: Divider(
+                  height: 1.0,
+                  thickness: 1.0,
+                  color: Color(0xFFE2E2E2),
+                ),
+              ),
         actions: <Widget>[
           ...?actions,
           _buildNotificationAction(context),
-          const SizedBox(width: 4),
+          const SizedBox(width: 12),
         ],
       ),
       body: Row(
         children: <Widget>[
           if (isDesktop) _buildSidebar(context, selectedIndex),
-          Expanded(child: child),
+          Expanded(
+            // Hanya *isi halaman* yang dianimasikan saat berpindah tab. AppBar
+            // dan bottom navigation berada di luar animasi ini sehingga bidang
+            // hitam navigasi tidak ikut bergeser, membesar, mengecil, atau
+            // memudar (penyebab efek bergetar saat transisi).
+            child: selectedIndex == null
+                ? child
+                : _TabContentTransition(child: child),
+          ),
         ],
       ),
       bottomNavigationBar: isDesktop || selectedIndex == null
@@ -130,92 +229,148 @@ class OrganizerShell extends StatelessWidget {
           : _buildBottomNav(context, selectedIndex),
       floatingActionButton: floatingActionButton,
     );
-  }
 
-  Widget _buildNotificationAction(BuildContext context) {
-    final unreadCount = OrganizerNotificationService.instance.unreadCount;
+    if (!hasPageBackground) return scaffold;
+    // Dekorasi latar menutupi seluruh layar (termasuk area AppBar) dan tidak
+    // menangkap sentuhan, sehingga AppBar, banner, dan konten terbaca sebagai
+    // satu bidang.
     return Stack(
-      alignment: Alignment.center,
+      fit: StackFit.expand,
       children: <Widget>[
-        IconButton(
-          tooltip: 'Notifikasi',
-          icon: const Icon(Icons.notifications_outlined, color: Color(0xFF181818)),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => const NotificationListScreen(),
-            ),
-          ),
-        ),
-        if (unreadCount > 0)
-          Positioned(
-            top: 10,
-            right: 10,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE03E3E),
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '$unreadCount',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFFFFFFFF),
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ),
+        IgnorePointer(child: background!),
+        scaffold,
       ],
     );
   }
 
-  Widget _buildBottomNav(BuildContext context, int selectedIndex) {
-    return NavigationBarTheme(
-      data: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF1E1E1E),
-        indicatorColor: const Color(0xFFC94426),
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
-          if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: Color(0xFFFFFFFF));
-          }
-          return const IconThemeData(color: Color(0xFFA8A8A8));
-        }),
-        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
-          if (states.contains(WidgetState.selected)) {
-            return const TextStyle(
-              color: Color(0xFFFFFFFF),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            );
-          }
-          return const TextStyle(
-            color: Color(0xFFA8A8A8),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          );
-        }),
-      ),
-      child: NavigationBar(
-        selectedIndex: selectedIndex,
-        backgroundColor: const Color(0xFF1E1E1E),
-        indicatorColor: const Color(0xFFC94426),
-        onDestinationSelected: (index) =>
-            _openDestination(context, _destinations[index].route),
-        destinations: _destinations
-            .map(
-              (destination) => NavigationDestination(
-                icon: Icon(destination.icon),
-                selectedIcon: Icon(destination.selectedIcon),
-                label: destination.label,
+  Widget _buildNotificationAction(BuildContext context) {
+    final unreadCount = OrganizerNotificationService.instance.unreadCount;
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          iconAction(
+            icon: Icons.notifications_outlined,
+            tooltip: 'Notifikasi',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationListScreen(),
               ),
-            )
-            .toList(growable: false),
+            ),
+          ),
+          if (unreadCount > 0)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppTheme.errorColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.pureWhite, width: 1.5),
+                  ),
+                  child: Text(
+                    unreadCount > 9 ? '9+' : '$unreadCount',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFFFFFFFF),
+                      fontSize: 10,
+                      height: 1,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Latar bottom navigation (identitas gelap aplikasi).
+  static const Color _navBackground = Color(0xFF1D1C1C);
+
+  /// Tinggi area menu; safe area bawah ditangani `NavigationBar` sendiri.
+  ///
+  /// 66 dp memberi ruang ikon 26 + indikator + label 13 sp tanpa terpotong,
+  /// dengan proporsi indikator ± 52 dp tinggi seperti referensi.
+  static const double _navHeight = 66;
+
+  /// Radius sudut atas kiri/kanan area navigasi (lengkung sesuai referensi).
+  static const double _navCornerRadius = 20;
+
+  Widget _buildBottomNav(BuildContext context, int selectedIndex) {
+    // Bentuk lengkung dibuat lewat [ClipPath] (bukan border-radius kotak):
+    // tepi atas datar dengan sudut kiri/kanan melengkung besar, sesuai
+    // referensi. NavigationBar tetap dipakai apa adanya agar indikator, label,
+    // tooltip, dan perilaku navigasi tidak berubah.
+    return ClipPath(
+      clipper: const _CurvedTopNavClipper(cornerRadius: _navCornerRadius),
+      child: ColoredBox(
+        color: _navBackground,
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            elevation: 0,
+            indicatorColor: const Color(0xFFE9480F),
+            indicatorShape: const StadiumBorder(),
+            iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
+              if (states.contains(WidgetState.selected)) {
+                return const IconThemeData(color: Color(0xFFFFFFFF), size: 26);
+              }
+              return const IconThemeData(color: Color(0xFFA8A8A8), size: 26);
+            }),
+            labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((
+              states,
+            ) {
+              if (states.contains(WidgetState.selected)) {
+                return const TextStyle(
+                  color: Color(0xFFFFFFFF),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                );
+              }
+              return const TextStyle(
+                color: Color(0xFFA8A8A8),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              );
+            }),
+          ),
+          child: NavigationBar(
+            selectedIndex: selectedIndex,
+            height: _navHeight,
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            indicatorColor: const Color(0xFFE9480F),
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (index) =>
+                _openDestination(context, _destinations[index].route),
+            destinations: _destinations
+                .map(
+                  (destination) => NavigationDestination(
+                    icon: Icon(destination.icon),
+                    selectedIcon: Icon(destination.selectedIcon),
+                    label: destination.label,
+                    tooltip: destination.label,
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        ),
       ),
     );
   }
@@ -298,4 +453,88 @@ class OrganizerShell extends StatelessWidget {
     if (route == currentRoute) return;
     Navigator.pushReplacementNamed(context, route);
   }
+}
+
+/// Animasi masuk isi halaman saat berpindah tab.
+///
+/// Hanya area isi (di bawah AppBar dan di atas bottom navigation) yang memudar
+/// masuk. Bottom navigation sengaja **tidak** dibungkus animasi apa pun agar
+/// bidang hitamnya tetap diam di posisi yang sama selama navigasi; yang berubah
+/// hanya indikator oranye serta warna ikon/label menu aktif di dalamnya.
+class _TabContentTransition extends StatefulWidget {
+  const _TabContentTransition({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_TabContentTransition> createState() => _TabContentTransitionState();
+}
+
+class _TabContentTransitionState extends State<_TabContentTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.tabSwitch,
+  )..forward();
+
+  late final Animation<double> _opacity = CurvedAnimation(
+    parent: _controller,
+    curve: AppMotion.enter,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _opacity,
+    child: SlideTransition(
+      // Geser vertikal sangat kecil (1,5 % tinggi area isi) hanya pada konten;
+      // AppBar dan bottom navigation tidak ikut bergeser.
+      position: Tween<Offset>(
+        begin: const Offset(0, AppMotion.tabSlideOffset),
+        end: Offset.zero,
+      ).animate(_opacity),
+      child: widget.child,
+    ),
+  );
+}
+
+/// Pemotong bentuk bottom navigation.
+///
+/// Sesuai referensi desain: tepi atas **datar** dan hanya sudut kiri/kanan atas
+/// yang melengkung besar, sehingga area gelap menyatu dengan halaman tanpa
+/// membuat tonjolan di tengah. Bagian bawah tetap persegi agar menempel penuh
+/// ke tepi layar.
+class _CurvedTopNavClipper extends CustomClipper<Path> {
+  const _CurvedTopNavClipper({required this.cornerRadius});
+
+  /// Radius sudut atas kiri/kanan.
+  final double cornerRadius;
+
+  @override
+  Path getClip(Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    // Radius tidak boleh melebihi setengah lebar/tinggi (layar sangat sempit).
+    final double r = math.min(cornerRadius, math.min(w / 2, h / 2));
+    return Path()
+      ..moveTo(0, h)
+      ..lineTo(0, r)
+      // Sudut atas kiri melengkung.
+      ..quadraticBezierTo(0, 0, r, 0)
+      // Tepi atas datar.
+      ..lineTo(w - r, 0)
+      // Sudut atas kanan melengkung.
+      ..quadraticBezierTo(w, 0, w, r)
+      ..lineTo(w, h)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_CurvedTopNavClipper oldClipper) =>
+      oldClipper.cornerRadius != cornerRadius;
 }

@@ -12,6 +12,7 @@ import '../../../services/check_in/check_in_service.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
 import '../../../services/scanner/scanner_service.dart';
 import '../../scanner/screens/scanner_screen.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class OrganizerScannerScreen extends StatefulWidget {
   const OrganizerScannerScreen({
@@ -82,7 +83,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
         final attendeeName = ticketData['attendee_name'] as String? ?? 'peserta ini';
 
         if (!mounted) return;
-        final shouldCheckIn = await showDialog<bool>(
+        final shouldCheckIn = await showAppDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Konfirmasi check-in'),

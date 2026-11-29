@@ -35,6 +35,7 @@ const {
 } = require('../controllers/eventInvitationController');
 const ticketDesign = require('../controllers/ticketDesignController');
 const staffInvitations = require('../controllers/staffInvitationController');
+const eventRegistrations = require('../controllers/eventRegistrationController');
 const { staffAuthMiddleware, staffOrUserAuth } = require('../middleware/staffAuthMiddleware');
 const { authLimiter } = require('../middleware/rateLimitMiddleware');
 
@@ -63,6 +64,10 @@ eventRouter.delete('/:eventId/ticket-design', authMiddleware, allowRoles('organi
 // undangan (kode akses) juga diterima agar scanner web dapat memuat ringkasan
 // peserta event undangannya saja.
 eventRouter.get('/:eventId/attendees', staffOrUserAuth, allowRoles('organizer', 'admin', 'staff'), listEventAttendees);
+// Peserta yang berhasil mendaftar (halaman Detail Event). Hanya Organizer pemilik
+// event/Admin; kepemilikan divalidasi di controller, bukan di klien.
+eventRouter.get('/:eventId/registrations', authMiddleware, allowRoles('organizer', 'admin'), eventRegistrations.listEventRegistrations);
+eventRouter.get('/:eventId/registrations/export', authMiddleware, allowRoles('organizer', 'admin'), eventRegistrations.exportEventRegistrationsCsv);
 eventRouter.get('/:eventId/invitations', authMiddleware, allowRoles('organizer', 'admin'), listInvitations);
 eventRouter.post('/:eventId/invitations', authMiddleware, allowRoles('organizer', 'admin'), createInvitation);
 eventRouter.delete('/:eventId/invitations/:invitationId', authMiddleware, allowRoles('organizer', 'admin'), revokeInvitation);

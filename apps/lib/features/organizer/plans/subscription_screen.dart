@@ -10,6 +10,7 @@ import '../../../routes/app_routes.dart';
 import '../../../services/organizer_plans/organizer_plans_service.dart';
 import '../events/widgets/organizer_feedback_view.dart';
 import '../shell/organizer_shell.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key, this.initialTab = 0});
@@ -72,7 +73,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   void _showUpgradeDialog(OrganizerPlanModel plan) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Row(

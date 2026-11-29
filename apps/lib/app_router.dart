@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
+import 'core/navigation/app_page_transitions.dart';
+import 'features/auth/screens/forgot_password_screen.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/profile_edit_screen.dart';
 import 'features/auth/screens/register_screen.dart';
@@ -68,6 +70,9 @@ class AppRouter {
         break;
       case AppRoutes.profileEdit:
         page = const ProfileEditScreen();
+        break;
+      case AppRoutes.forgotPassword:
+        page = const ForgotPasswordScreen();
         break;
       case AppRoutes.home:
       case AppRoutes.organizerDashboard:
@@ -331,6 +336,50 @@ class AppRouter {
       return MaterialPageRoute<bool>(
         settings: settings,
         builder: guardedBuilder,
+      );
+    }
+
+    // Tab bottom navigation Organizer: Dashboard, Scan QR, dan Profil bukan
+    // halaman bertingkat, jadi tidak memakai slide dari kanan. Konten memudar
+    // masuk dengan geser vertikal sangat kecil (260 ms). Nama route, guard
+    // peran, dan pemanggilan `pushReplacementNamed` tidak berubah.
+    if (path == AppRoutes.organizerDashboard ||
+        path == AppRoutes.organizerScan ||
+        path == AppRoutes.organizerProfile) {
+      return appTabRoute<void>(
+        settings: settings,
+        builder: guardedBuilder,
+      );
+    }
+
+    // Transisi halus (fade + geser tipis) hanya untuk halaman autentikasi agar
+    // perpindahan Login ↔ Register ↔ Lupa Password terasa menyatu tanpa
+    // mengubah animasi navigasi halaman lain.
+    if (path == AppRoutes.login ||
+        path == AppRoutes.register ||
+        path == AppRoutes.forgotPassword) {
+      return PageRouteBuilder<void>(
+        settings: settings,
+        transitionDuration: const Duration(milliseconds: 260),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            guardedBuilder(context),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.02),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
       );
     }
 

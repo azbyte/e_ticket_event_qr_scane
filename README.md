@@ -2,74 +2,54 @@
 
 ## Panduan developer dan AI
 
-- Instruksi AI utama: [`AGENTS.md`](AGENTS.md). Instruksi singkat yang didukung:
-  “Kerjakan Developer 1/2/3 Tahap 1/2/3”, “Lanjutkan tugas Developer N”, “Perbaiki
-  bug tahap sebelumnya”. Perintah pemilik proyek adalah otorisasi implementasi: AI
-  mengerjakan task secara autonomous sampai selesai (context → analisis → keputusan
-  teknis → implementasi → test → self-repair → audit → laporan) tanpa approval
-  tambahan. Developer 1 Tahap 1 dikecualikan dan berstatus FROZEN.
-- **Folder `task/` adalah arsip historis dan tidak dibaca AI secara default.** Aturan
-  yang masih berlaku sudah diringkas di [`AGENTS.md`](AGENTS.md); buka `task/` hanya
-  bila pemilik proyek menyebut nama file tertentu.
-- Satu-satunya PRD aktif: [`PRD.md`](PRD.md). Keputusan produk yang ditandai
-  OPEN DECISION tidak menghentikan pekerjaan: AI memilih interpretasi paling aman
-  dan konsisten PRD, mengimplementasikannya, lalu mencatatnya sebagai asumsi pada
-  laporan developer untuk koreksi pemilik.
-- Database authority dan proses FINISHING diringkas di [`AGENTS.md`](AGENTS.md)
-  bagian “Batas perubahan”: hanya penanggung jawab FINISHING yang ditetapkan setelah
-  gate FINISHING dibuka boleh mengimplementasikan perubahan DB.
-- Seluruh dokumen di `task/` (matriks PRD, status technical gate, proposal database,
-  register Fase 1C/1D/1E, laporan developer) adalah **arsip historis NON-BLOCKING**.
-  Bukan syarat mulai bekerja dan tidak dibaca AI kecuali diminta eksplisit; aturan
-  yang masih berlaku ada di [`AGENTS.md`](AGENTS.md).
-- Katalog skill: [`SKILL.md`](SKILL.md). Arsitektur dan workflow lokal:
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-- Kontribusi dan pemeriksaan sebelum PR: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- Status kerja terkini dan riwayat pengerjaan tersimpan di `task/` sebagai arsip;
-  bukan referensi aktif kecuali penelusuran sejarah memang diperlukan.
-- GitHub Actions menjalankan pemeriksaan backend dan Flutter pada setiap push
-  dan pull request, lalu menerbitkan status `PR Quality Gate` sebagai satu
-  pemeriksaan yang dapat diwajibkan sebelum merge.
-- Hook pre-push tersedia di `.githooks/pre-push`. Aktifkan satu kali per clone
-  dengan `git config core.hooksPath .githooks`; siapkan dependency lokal sesuai
-  petunjuk di [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- Agar merge benar-benar diblokir ketika pemeriksaan gagal, maintainer perlu
-  mewajibkan status `PR Quality Gate` pada branch protection/ruleset GitHub.
+- Instruksi AI dan aturan wajib: [`AGENTS.md`](AGENTS.md) — termasuk kelas tugas
+  (S/M/L), anggaran konteks, verifikasi bertingkat, dan batas perubahan.
+  Perintah seperti "Kerjakan Developer N Tahap M" adalah otorisasi implementasi;
+  AI bekerja autonomous sampai selesai tanpa approval tambahan. Developer 1
+  Tahap 1 dikecualikan dan berstatus FROZEN.
+- Folder `task/` adalah arsip historis dan **tidak** dibaca AI secara default;
+  aturan yang masih berlaku sudah ada di `AGENTS.md`.
+- Satu-satunya PRD aktif: [`PRD.md`](PRD.md). OPEN DECISION tidak menghentikan
+  pekerjaan: AI memilih interpretasi paling aman dan konsisten PRD, lalu
+  mencatatnya sebagai asumsi pada laporan.
+- Katalog skill: [`SKILL.md`](SKILL.md). Arsitektur: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+  Database: [`docs/DATABASE.md`](docs/DATABASE.md). Sistem kerja AI dan hasil
+  pengukurannya: [`docs/AI_WORKFLOW.md`](docs/AI_WORKFLOW.md).
+- Kontribusi, hook pre-push, dan PR Quality Gate: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+  dan [`PR_QUALITY_GATE.md`](PR_QUALITY_GATE.md). CI menjalankan pemeriksaan
+  backend dan Flutter pada setiap push/PR lalu menerbitkan status `PR Quality Gate`.
 
-Versi tool yang dipakai CI: Node.js 22 dan Flutter 3.47.9 stable. Gunakan versi
-tersebut untuk hasil lokal yang konsisten.
+Versi tool yang dipakai CI: Node.js 22 dan Flutter 3.47.9 stable.
 
-Backend checks:
+Pemeriksaan cepat (targeted, cukup untuk iterasi):
 
 ```bash
 cd backend
-npm test
-npm run test:sync-config
-npm run check
-npm run format:check
+node scripts/check-syntax.js src/controllers/authController.js   # file yang berubah
+node scripts/check-format.js src/controllers/authController.js   # bila format/JSON berubah
 ```
 
-Validate skills and their relative Markdown links from repository root:
+Pemeriksaan penuh (sebelum PR, sama dengan CI):
 
 ```bash
+cd backend
+npm run check
+npm run format:check
+
+cd apps
+flutter pub get
+flutter analyze --no-fatal-infos
+
+# dari root repository
 npm --prefix backend run validate:skills
 ```
 
-Flutter checks:
-
-```bash
-cd apps
-flutter pub get
-flutter analyze
-flutter test --dart-define=MOCK_MODE=true
-flutter test test/services/api_mode_no_fallback_test.dart --dart-define=MOCK_MODE=false
-```
-
 `flutter analyze` lokal saat ini mengeluarkan temuan info yang sudah ada di
-kode; CI menggunakan `--no-fatal-infos`, tetapi tetap gagal untuk error/warning.
-`npm run lint` tetap tersedia sebagai alias kompatibilitas untuk `npm run check`
-dan tidak dijalankan terpisah oleh CI. `npm run format:check` memeriksa trailing
-whitespace dan validitas JSON—belum setara dengan formatter penuh.
+kode; CI memakai `--no-fatal-infos` tetapi tetap gagal untuk error/warning.
+`npm run format:check` memeriksa trailing whitespace dan validitas JSON —
+belum setara dengan formatter penuh. Detail tambahan ada di
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) bagian “Alur kerja”.
+
 
 ## Mode aplikasi
 
@@ -92,36 +72,36 @@ diisi pada `backend/.env` (lihat `backend/README.md`).
 Login Admin pada mode API memakai nilai `ADMIN_EMAIL` (atau `ADMIN_USERNAME`)
 dan `ADMIN_PASSWORD` dari `backend/.env`. Alamat `admin@event.com` hanya persona
 demo dan **tidak** ada di database. Sebelum mencoba masuk, pastikan backend
-berjalan; layar login menyediakan tombol **Cek koneksi server** yang memanggil
-`GET /health` dan menampilkan status `database: connected` bila aplikasi benar
-menerima data dari PostgreSQL.
+berjalan; bila koneksi gagal, layar login menampilkan pesan error dari backend
+apa adanya (halaman autentikasi tidak lagi memuat tombol diagnostik
+**Cek koneksi server**).
 
-### Status integrasi (Tahap 3, terverifikasi)
+### Fitur autentikasi yang belum tersedia
+
+- **Lupa Password**: backend belum memiliki endpoint pemulihan kata sandi.
+  Tautan `Lupa Password?` membuka halaman `/forgot-password` yang menjelaskan
+  keterbatasan ini beserta langkah manual yang dapat ditempuh; tidak ada
+  formulir reset semu.
+- **Google Sign-In**: belum ada paket `google_sign_in` maupun endpoint
+  verifikasi token Google di backend. Pemisah `atau lanjut dengan` dan tombol
+  Google hanya dirender bila `AuthCapabilities.googleSignIn` di
+  `apps/lib/features/auth/widgets/auth_visuals.dart` diaktifkan bersama handler
+  autentikasi yang nyata.
+- **Tetap masuk**: didukung. Bila tidak dicentang, token hanya disimpan di
+  memori sehingga sesi berakhir saat aplikasi ditutup.
+
+### Status integrasi (Tahap 3)
 
 Pada mode API (default), seluruh alur PRD sudah memakai API + PostgreSQL:
 auth/role, event & kategori tiket, auto-publish, form peserta dinamis, order
 guest, pembayaran simulasi, tiket QR + check-in, undangan/membership staf,
 peserta & export CSV, order per event, revenue Organizer, serta konsol Admin
 (akun, audit, settings, overview, paket, langganan, transaksi, moderasi,
-laporan). Bukti dapat direproduksi dengan `cd backend; npm run test:e2e`
-(lihat bagian berikut).
+laporan).
 
 Order memakai biaya layanan Rp5.000 dan snapshot komisi platform 5%; hasil
 simulasi pembayaran hanya dapat diaktifkan eksplisit di backend non-produksi
 melalui `SIMULATED_PAYMENTS_ENABLED=true`.
-
-### Uji end-to-end terhadap API + database nyata
-
-```bash
-cd backend
-npm start                # terminal 1
-npm run test:e2e         # terminal 2 — 80 pemeriksaan alur PRD
-```
-
-`npm run test:e2e` menulis data uji ke database yang ditunjuk `DATABASE_URL`
-(tidak menghapus data) dan memeriksa auth, event, order, pembayaran, tiket,
-scan/check-in, peserta, export CSV, hingga konsol Admin, termasuk skenario
-negatif keamanan. Jalankan hanya pada database pengembangan/uji.
 
 ### Demo web
 

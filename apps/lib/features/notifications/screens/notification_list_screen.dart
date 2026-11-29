@@ -79,11 +79,6 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
                   },
                   child: const Text('Tandai Semua Dibaca'),
                 ),
-              IconButton(
-                tooltip: 'Segarkan',
-                icon: const Icon(Icons.refresh),
-                onPressed: () => _provider.loadNotifications(),
-              ),
             ],
           ),
           body: RefreshIndicator(

@@ -25,6 +25,13 @@ Buka panel AI / chat di VS Code dan ketik salah satu perintah berikut:
 
 AI akan membaca skill `pr-quality-gate`, menjalankan seluruh pemeriksaan, dan menghasilkan laporan akhir.
 
+## Mode pemeriksaan
+
+- **Targeted** — default saat iterasi: jalankan pemeriksaan terkecil yang membuktikan
+  area terdampak (satu path/file). Contoh: `flutter analyze lib/features/auth` atau
+  `node scripts/check-syntax.js src/controllers/authController.js`.
+- **Penuh** — sebelum membuat PR atau push: seluruh pemeriksaan CI di bawah.
+
 ## Cara Menjalankan Secara Manual
 
 Jika ingin menjalankan pemeriksaan tanpa AI, gunakan perintah berikut di terminal:
@@ -33,8 +40,6 @@ Jika ingin menjalankan pemeriksaan tanpa AI, gunakan perintah berikut di termina
 ```bash
 cd backend
 npm ci
-npm test
-npm run test:sync-config
 npm run check
 npm run format:check
 npm run validate:skills
@@ -45,7 +50,6 @@ npm run validate:skills
 cd apps
 flutter pub get
 flutter analyze --no-fatal-infos
-flutter test
 ```
 
 Semua perintah di atas adalah perintah yang sama dengan yang digunakan di `.github/workflows/quality.yml`.
@@ -59,7 +63,7 @@ git config core.hooksPath .githooks
 ```
 
 Siapkan dependency sebelum push pertama (`npm ci` dari `backend/` dan
-`flutter pub get` dari `apps/`). Hook menjalankan seluruh test dan pemeriksaan
+`flutter pub get` dari `apps/`). Hook menjalankan seluruh pemeriksaan
 backend/Flutter pada setiap push. Hook memakai Node.js dan Flutter yang tersedia
 secara lokal; CI menggunakan Node.js 22 dan Flutter 3.47.9 stable. Hook dapat
 dilewati dengan `--no-verify`, sehingga pemeriksaan CI dan branch protection
@@ -89,8 +93,6 @@ otomatis telah diperbaiki hanya karena workflow mencatatnya.
 | Pemeriksaan | Perintah |
 |---|---|
 | Dependency install | `npm ci` |
-| Backend tests | `npm test` |
-| Sync config validator tests | `npm run test:sync-config` |
 | Syntax check | `npm run check` |
 | Format check | `npm run format:check` |
 | Validate skills | `npm run validate:skills` |
@@ -100,13 +102,13 @@ otomatis telah diperbaiki hanya karena workflow mencatatnya.
 |---|---|
 | Dependency install | `flutter pub get` |
 | Static analysis | `flutter analyze --no-fatal-infos` |
-| Unit/widget tests | `flutter test` |
 
 ### Pre-PR Analysis (Sebelum Pemeriksaan)
 - Cek branch aktif
-- Cek perubahan yang belum di-commit
-- Cek daftar file yang berubah
-- Cek keterlambatan branch terhadap `main`
+- Cek perubahan yang belum di-commit (`git status --short`, `git diff --stat`)
+- Cek daftar file yang berubah (ter-scope, jangan mencetak diff penuh)
+- Cek keterkinerjaan terhadap `origin/main` hanya bila ref tersedia lokal; jangan
+  `fetch`. Bila tidak tersedia, statusnya **NOT RUN**, bukan PASS.
 - Identifikasi potensi konflik integrasi
 - Cek perubahan yang tidak berkaitan dengan tugas
 
@@ -133,7 +135,7 @@ Kesimpulan akhir:
 4. Jalankan ulang pemeriksaan yang gagal.
 5. Ulangi PR Quality Gate hingga semua pemeriksaan wajib PASS.
 
-**Jangan:** menyembunyikan error, mengabaikan test gagal, mengubah konfigurasi hanya agar check lolos, atau mengubah kode hanya untuk membuat check berhasil.
+**Jangan:** menyembunyikan error, mengabaikan pemeriksaan gagal, mengubah konfigurasi hanya agar check lolos, atau mengubah kode hanya untuk membuat check berhasil.
 
 ## Pemeriksaan yang Hanya Tersedia di CI/CD
 

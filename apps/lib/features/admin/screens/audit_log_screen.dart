@@ -59,13 +59,6 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Audit Log Tindakan Admin'),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadLogs,
-          ),
-        ],
       ),
       body: Column(
         children: [

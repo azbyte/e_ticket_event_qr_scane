@@ -48,17 +48,26 @@
     diperlukan. Satu-satunya objek yang belum tercakup migration Prisma adalah
     unique index `lower(username)` (`profiles_username_lower_unique`); lihat
     proposal DP-05 pada `../task/DB_CHANGE_PROPOSAL.md` (arsip).
-- **MIGRATION TERTUNDA (verifikasi read-only 28 November 2026):** migration
-  `20261201000000_staff_access_codes` sudah ada di
-  `backend/prisma/migrations/` tetapi **belum diterapkan** ke database.
-  Pemeriksaan `information_schema`/`_prisma_migrations` menunjukkan
-  `event_invitations` belum memiliki kolom `staff_name`, `access_code_hash`,
-  `access_code_cipher`, dan `access_code_issued_at`, dan `email` masih
-  `NOT NULL`. Selama kondisi ini, "Tambahkan Staf" dan penerbitan kode akses
-  tidak dapat berhasil: backend membalas `424` dengan pesan bahwa skema
-  database belum dimigrasikan (bukan error 500 generik). Penerapan migration
-  adalah kewenangan penanggung jawab FINISHING setelah gate dibuka, dengan
-  `npx prisma migrate deploy` lalu `npx prisma migrate status`. Jangan memakai
+- **Migration undangan staf sudah diterapkan (29 November 2026):** migration
+  `20261201000000_staff_access_codes` diterapkan dengan
+  `npx prisma migrate deploy` dan `prisma migrate status` menyatakan
+  *Database schema is up to date!* (13 migration tercatat). Verifikasi
+  `information_schema` setelah penerapan:
+  - `event_invitations` memiliki `staff_name`, `access_code_hash`,
+    `access_code_cipher`, `access_code_issued_at`; `email` sudah `NULL`-able;
+    indeks `event_invitations_access_code_hash_key` (unik global) dan
+    `event_invitations_event_id_staff_name_idx` tersedia.
+  - `check_ins.actor_user_id` menjadi `NULL`-able; `check_ins.staff_invitation_id`
+    dan `scan_logs.staff_invitation_id` ditambahkan beserta FK ke
+    `event_invitations` dan indeksnya.
+  - Tidak ada data hilang: jumlah baris seluruh tabel tetap sama sebelum dan
+    sesudah penerapan (hanya `_prisma_migrations` bertambah satu baris).
+  - `prisma migrate diff --from-schema-datasource ... --to-schema-datamodel ...`
+    menghasilkan `-- This is an empty migration.` (tidak ada drift). Dua indeks
+    `staff_invitation_id` yang dibuat migration juga dideklarasikan pada
+    `schema.prisma` agar tidak dianggap drift.
+  Migration ini aditif dan tidak merusak data lama; undangan email lama tetap
+  valid dan dapat dimigrasikan lewat tombol "Buat kode baru". Jangan memakai
   `prisma migrate reset` atau `db push` pada database berisi data.
 - Kredensial DB dan `JWT_SECRET` telah dikonfirmasi dirotasi. Jangan menyalin
   nilainya ke log, issue, atau dokumentasi. Status RLS/grants aktual (verifikasi

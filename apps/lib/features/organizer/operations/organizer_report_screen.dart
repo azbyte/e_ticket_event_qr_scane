@@ -10,6 +10,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/organizer_operations/organizer_operations_repository.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class OrganizerReportScreen extends StatefulWidget {
   const OrganizerReportScreen({
@@ -95,7 +96,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
         widget.contextScope,
       );
       if (!mounted) return;
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Ekspor Laporan & Peserta Berhasil'),

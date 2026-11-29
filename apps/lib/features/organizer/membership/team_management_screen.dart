@@ -1,4 +1,4 @@
-/// Team and staff membership management screen (FR-60–65).
+﻿/// Team and staff membership management screen (FR-60â€“65).
 ///
 /// Manages Owner and Staff member listing, invite dispatch, 7-day expiration,
 /// acceptance, granular permission checkboxes, and access revocation per PRD.
@@ -13,6 +13,10 @@ import '../../../services/organizer_membership/organizer_membership_service.dart
 import '../../../services/organizer_membership/staff_invitation_service.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
 import '../shell/organizer_shell.dart';
+import 'add_staff_dialog.dart';
+import 'staff_csv_dialog.dart';
+import 'staff_invitation_csv.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class TeamManagementScreen extends StatefulWidget {
   const TeamManagementScreen({
@@ -101,190 +105,54 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
     }
   }
 
+  /// Tambah staf: Organizer hanya mengisi nama, tanpa mengatur izin.
+  ///
+  /// Izin staf ditetapkan backend (view event, scan, check-in) karena staf
+  /// hanya melakukan registrasi/pemindaian dengan kode aksesnya.
   Future<void> _showInviteStaffDialog() async {
-    final nameController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    // Status pengiriman disimpan di closure agar dialog tidak langsung tertutup
-    // saat gagal; Organizer dapat membaca penyebabnya dan mencoba lagi tanpa
-    // mengetik ulang nama staf.
-    bool isSubmitting = false;
-    String? submitError;
-
-    // Default permissions for new staff
-    final Set<OrganizerPermission> selectedPermissions = {
-      OrganizerPermission.viewEvent,
-      OrganizerPermission.scanTicket,
-      OrganizerPermission.checkInTicket,
-    };
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.person_add, color: Color(0xFFC94426)),
-              SizedBox(width: 8),
-              Expanded(child: Text('Tambahkan Staf')),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Masukkan nama staf. Sistem akan membuat kode akses unik dan '
-                    'tautan undangan untuk event "${widget.eventTitle}". Staf '
-                    'tidak perlu memiliki akun.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('staff-invitation-name'),
-                    controller: nameController,
-                    autofocus: true,
-                    enabled: !isSubmitting,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama Staf *',
-                      hintText: 'Contoh: Ahmad Dhani',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    validator: (value) {
-                      final name = (value ?? '').trim();
-                      if (name.length < 2) {
-                        return 'Nama staf minimal 2 karakter.';
-                      }
-                      if (name.length > 80) {
-                        return 'Nama staf maksimal 80 karakter.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Hak Akses & Izin (Granular Permissions PRD):',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  ...OrganizerPermission.values
-                      .where((p) => p != OrganizerPermission.assistRegistration)
-                      .map((perm) {
-                        final isChecked = selectedPermissions.contains(perm);
-                        return CheckboxListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            perm.code,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                          subtitle: Text(
-                            perm.label,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          value: isChecked,
-                          onChanged: (val) {
-                            setDialogState(() {
-                              if (val == true) {
-                                selectedPermissions.add(perm);
-                              } else {
-                                selectedPermissions.remove(perm);
-                              }
-                            });
-                          },
-                        );
-                      }),
-                  if (submitError != null) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      key: const Key('staff-invitation-submit-error'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.red.shade200),
-                      ),
-                      child: Text(
-                        submitError!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.red.shade900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              key: const Key('staff-invitation-submit'),
-              onPressed: isSubmitting
-                  ? null
-                  : () async {
-                      if (!formKey.currentState!.validate()) return;
-                      final messenger = ScaffoldMessenger.of(context);
-                      final name = nameController.text.trim();
-                      setDialogState(() {
-                        isSubmitting = true;
-                        submitError = null;
-                      });
-                      try {
-                        final invitation = await _invitationService.create(
-                          eventId: widget.eventId,
-                          name: name,
-                          permissions: selectedPermissions.map((p) => p.code),
-                        );
-                        if (!mounted) return;
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        await _loadMembers();
-                        if (!mounted) return;
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Staf $name berhasil ditambahkan.',
-                            ),
-                            backgroundColor: Colors.green.shade800,
-                            duration: const Duration(seconds: 3),
-                          ),
-                        );
-                        await _showInvitationResult(invitation);
-                      } on Exception catch (error) {
-                        if (!mounted || !ctx.mounted) return;
-                        setDialogState(() {
-                          isSubmitting = false;
-                          submitError = _describeStaffError(error);
-                        });
-                      }
-                    },
-              child: isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Tambahkan Staf'),
-            ),
-          ],
+    final invitation = await showAddStaffDialog(
+      context,
+      eventId: widget.eventId,
+      eventTitle: widget.eventTitle,
+      service: _invitationService,
+    );
+    if (invitation == null || !mounted) return;
+    await _loadMembers();
+    if (!mounted) return;
+    final code = invitation.accessCode;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          code == null
+              ? 'Staf ${invitation.staffName} berhasil ditambahkan.'
+              : 'Staf ${invitation.staffName} ditambahkan · Kode akses: $code',
         ),
+        backgroundColor: Colors.green.shade800,
+        duration: const Duration(seconds: 4),
       ),
     );
-    // Catatan: `nameController` tidak di-dispose di sini karena route dialog
-    // masih beranimasi keluar dan TextFormField-nya masih memakai controller.
+  }
+
+  /// Unduh daftar staf (No, Nama, Kode Akses) sebagai CSV.
+  Future<void> _exportStaffCsv() async {
+    final rows = distributableStaff(_invitations);
+    if (rows.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Belum ada staf dengan kode akses aktif untuk diekspor.',
+          ),
+        ),
+      );
+      return;
+    }
+    await showStaffCsvDialog(
+      context,
+      eventTitle: widget.eventTitle,
+      fileName: staffCsvFileName(widget.eventTitle),
+      csv: buildStaffCsv(rows),
+      rowCount: rows.length,
+    );
   }
 
   Future<void> _copyValue(String value, String label) async {
@@ -306,7 +174,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
   Future<void> _showInvitationResult(StaffInvitation invitation) async {
     final code = invitation.accessCode ?? '-';
     final link = invitation.inviteUrl ?? '-';
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         key: const Key('staff-invitation-result-dialog'),
@@ -394,7 +262,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
     final nameController = TextEditingController(
       text: invitation.staffName == 'Staf' ? '' : invitation.staffName,
     );
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Buat Kode Akses Baru?'),
@@ -464,7 +332,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
   }
 
   Future<void> _revokeInvitation(StaffInvitation invitation) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Cabut Akses Staf?'),
@@ -542,11 +410,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       member.permissions,
     );
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('Edit Izin • ${member.name}'),
+          title: Text('Edit Izin â€¢ ${member.name}'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -689,9 +557,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Segarkan',
-                  icon: const Icon(Icons.refresh),
-                  onPressed: _loadMembers,
+                  key: const Key('staff-csv-download'),
+                  tooltip: 'Unduh daftar staf (CSV)',
+                  icon: const Icon(Icons.download_outlined),
+                  onPressed: _exportStaffCsv,
                 ),
               ],
             ),
@@ -747,7 +616,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    '$activeInvitations staf aktif · staf masuk dengan kode '
+                    '$activeInvitations staf aktif Â· staf masuk dengan kode '
                     'akses pada tautan undangan.',
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
@@ -968,7 +837,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                         final messenger = ScaffoldMessenger.of(
                                           context,
                                         );
-                                        final confirm = await showDialog<bool>(
+                                        final confirm = await showAppDialog<bool>(
                                           context: context,
                                           builder: (c) => AlertDialog(
                                             title: const Text(
@@ -1080,7 +949,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                       ),
                       Text(
                         invitation.isActive
-                            ? 'Staf panitia · akses scanner'
+                            ? 'Staf panitia Â· akses scanner'
                             : 'Akses staf tidak aktif',
                         style: const TextStyle(
                           fontSize: 12,
@@ -1107,7 +976,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: SelectableText(
-                      code ?? 'Kode tidak tersedia — buat kode baru',
+                      code ?? 'Kode tidak tersedia â€” buat kode baru',
                       key: Key('staff-invitation-code-${invitation.id}'),
                       style: TextStyle(
                         fontSize: 15,

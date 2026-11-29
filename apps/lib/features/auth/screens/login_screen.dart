@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/config/app_config.dart';
-import '../../../core/errors/app_exception.dart';
-import '../../../core/network/api_client.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/validators/input_validator.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
+import '../widgets/auth_form_widgets.dart';
+import '../widgets/auth_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.redirectRoute});
@@ -25,7 +23,25 @@ class _LoginScreenState extends State<LoginScreen> {
   final _identity = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
-  bool _checkingConnection = false;
+
+  /// Penanda posisi banner error agar halaman dapat menggulir ke pesan
+  /// kegagalan login. Tanpa ini, pada layar pendek atau saat keyboard masih
+  /// terbuka pengguna bisa tidak melihat pesan sama sekali.
+  final _errorBannerKey = GlobalKey();
+
+  /// Validasi baru dijalankan setelah pengguna menekan `Masuk`; sebelum itu
+  /// tidak ada peringatan yang muncul saat halaman dibuka atau saat mengetik.
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
+
+  /// Pesan error dari backend untuk masing-masing field (mis. "Akun tidak
+  /// ditemukan." pada identitas dan "Password salah." pada password).
+  String? _identityError;
+  String? _passwordError;
+
+  /// Opsi `Tetap masuk`. Bila dicentang, token disimpan ke secure storage
+  /// sehingga sesi dipulihkan saat aplikasi dibuka kembali. Bila tidak,
+  /// token hanya berlaku selama aplikasi berjalan.
+  bool _rememberMe = true;
 
   @override
   void dispose() {
@@ -34,191 +50,200 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// Memeriksa `/health` backend agar pengguna dapat memastikan aplikasi
-  /// benar-benar terhubung ke backend dan database sebelum mencoba masuk.
-  Future<void> _checkConnection() async {
-    setState(() => _checkingConnection = true);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final health = await fetchServerHealth();
-      final database = health['database']?.toString() ?? 'unknown';
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            database == 'connected'
-                ? 'Terhubung ke ${AppConfig.apiBaseUrl} (database: connected).'
-                : 'Backend terjangkau, tetapi database: $database.',
-          ),
-        ),
-      );
-    } catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            error is AppException
-                ? error.message
-                : 'Tidak dapat terhubung ke ${AppConfig.apiBaseUrl}.',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _checkingConnection = false);
-    }
+  /// Menghapus pesan error server pada satu field begitu pengguna mengubahnya,
+  /// lalu memvalidasi ulang agar pesan yang tersisa selalu relevan.
+  void _clearFieldError({required bool identity}) {
+    final auth = context.read<AuthProvider>();
+    // Banner ikut dibersihkan agar pesan lama tidak tertinggal saat pengguna
+    // memperbaiki isian.
+    auth.clearError();
+    if (identity ? _identityError == null : _passwordError == null) return;
+    setState(() {
+      if (identity) {
+        _identityError = null;
+      } else {
+        _passwordError = null;
+      }
+    });
+    _formKey.currentState?.validate();
   }
 
   Future<void> _submit() async {
+    final auth = context.read<AuthProvider>();
+    // Cegah pengiriman berulang saat request masih berjalan.
+    if (auth.isLoading) return;
+    // Pesan error dari percobaan sebelumnya tidak ditampilkan lagi.
+    auth.clearError();
+    setState(() {
+      _identityError = null;
+      _passwordError = null;
+      // Setelah percobaan pertama, pesan validasi ikut diperbarui saat isian
+      // diperbaiki (bukan muncul sebelum tombol ditekan).
+      _autovalidateMode = AutovalidateMode.onUserInteraction;
+    });
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    final auth = context.read<AuthProvider>();
+    // Navigator/messenger diambil sebelum `await`: setelah login berhasil
+    // AuthGate mengganti LoginScreen dengan dashboard sehingga `context` layar
+    // ini tidak lagi terpasang.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     // Identitas dikirim apa adanya: backend menerima email ATAU username.
     final identity = _identity.text.trim();
-    final success = await auth.login(email: identity, password: _password.text);
-    if (!mounted) return;
+    final success = await auth.login(
+      email: identity,
+      password: _password.text,
+      persistSession: _rememberMe,
+    );
     if (!success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.error ?? 'Login gagal.')),
-      );
+      if (!mounted) return;
+      // Pesan ditempatkan pada field yang dilaporkan provider (identitas atau
+      // password) DAN tetap ditampilkan pada banner. Dua jalur ini sengaja
+      // dipakai bersama: `forceErrorText` menjamin teks merah tampil di field
+      // tanpa bergantung pada autovalidate, sedangkan banner menjamin pengguna
+      // melihat pesan walau field yang salah berada di luar area pandang.
+      final fieldError = auth.error;
+      if (fieldError != null) {
+        setState(() {
+          switch (auth.errorField) {
+            case AuthErrorField.identity:
+              _identityError = fieldError;
+            case AuthErrorField.password:
+              _passwordError = fieldError;
+            case AuthErrorField.form:
+            case null:
+              break;
+          }
+        });
+        _revealError();
+      }
       return;
+    }
+    if (!navigator.mounted) return;
+    if (messenger.mounted) {
+      messenger.showSnackBar(const SnackBar(content: Text('Berhasil masuk.')));
     }
     final redirect = widget.redirectRoute;
     // AuthGate (`/`) mengarahkan ke dashboard sesuai role pengguna; deep link
     // yang eksplisit tetap diprioritaskan.
-    Navigator.of(context).pushNamedAndRemoveUntil(
+    navigator.pushNamedAndRemoveUntil(
       redirect != null && redirect.isNotEmpty ? redirect : AppRoutes.initial,
       (_) => false,
     );
   }
 
+  /// Menggulir halaman ke banner error setelah kegagalan login.
+  ///
+  /// Dijalankan setelah frame agar tinggi banner (yang dianimasikan
+  /// [AuthErrorBanner]) sudah terukur, sehingga pesan dijamin berada di area
+  /// pandang — termasuk pada layar pendek atau saat keyboard masih terbuka.
+  void _revealError() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final bannerContext = _errorBannerKey.currentContext;
+      if (bannerContext == null) return;
+      Scrollable.ensureVisible(
+        bannerContext,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: 0.5,
+      );
+    });
+  }
+
+  void _openForgotPassword() {
+    Navigator.pushNamed(context, AppRoutes.forgotPassword);
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppTheme.surfaceColor,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppTheme.pureWhite,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.subtleGray),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: const BoxDecoration(
-                              color: AppTheme.softTerracottaBg,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.confirmation_number,
-                              size: 40,
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Masuk ke Event Ticket',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.offBlack,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Masuk sebagai Penyelenggara, Staf, atau Admin Platform',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppTheme.slateGray, fontSize: 13),
-                        ),
-                        const SizedBox(height: 24),
-                        TextFormField(
-                          controller: _identity,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Email atau username',
-                            prefixIcon: Icon(Icons.person_outline, color: AppTheme.primaryColor),
-                          ),
-                          validator: (value) =>
-                              InputValidator.required(value, field: 'Email atau username'),
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _password,
-                          obscureText: _obscure,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: 'Kata sandi',
-                            prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.primaryColor),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscure ? Icons.visibility : Icons.visibility_off,
-                                color: AppTheme.slateGray,
-                              ),
-                              onPressed: () => setState(() => _obscure = !_obscure),
-                            ),
-                          ),
-                          validator: (value) =>
-                              InputValidator.required(value, field: 'Kata sandi'),
-                        ),
-                        const SizedBox(height: 24),
-                        Consumer<AuthProvider>(
-                          builder: (_, auth, _) => FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppTheme.primaryColor,
-                              foregroundColor: AppTheme.pureWhite,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: auth.isLoading ? null : _submit,
-                            child: auth.isLoading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppTheme.pureWhite,
-                                    ),
-                                  )
-                                : const Text('Masuk', style: TextStyle(fontWeight: FontWeight.w600)),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          style: TextButton.styleFrom(foregroundColor: AppTheme.primaryColor),
-                          onPressed: () => Navigator.pushNamed(context, AppRoutes.register),
-                          child: const Text('Belum punya akun? Daftar sebagai penyelenggara'),
-                        ),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(foregroundColor: AppTheme.slateGray),
-                          onPressed: _checkingConnection ? null : _checkConnection,
-                          icon: _checkingConnection
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.wifi_tethering, size: 18),
-                          label: const Text('Cek koneksi server'),
-                        ),
-                      ],
-                    ),
-                  ),
+  Widget build(BuildContext context) {
+    return AuthShell(
+      headerSubtitle: 'Temukan dan akses e-tiket acara favoritmu.',
+      title: 'Selamat Datang',
+      description: 'Masuk sebagai Penyelenggara, Staf, atau Admin Platform.',
+      form: Form(
+        key: _formKey,
+        // `disabled` → tidak ada peringatan sebelum tombol Masuk ditekan.
+        autovalidateMode: _autovalidateMode,
+        child: Consumer<AuthProvider>(
+          builder: (context, auth, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AuthTextField(
+                fieldKey: const Key('login-identity-field'),
+                controller: _identity,
+                hintText: 'Email atau Username',
+                icon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const <String>[AutofillHints.username],
+                enabled: !auth.isLoading,
+                onChanged: (_) => _clearFieldError(identity: true),
+                // `forceErrorText` menampilkan pesan dari server secara
+                // deterministik (tanpa menunggu Form.validate()).
+                forceErrorText: _identityError,
+                validator: (value) => InputValidator.required(
+                  value,
+                  field: 'Email atau username',
                 ),
               ),
-            ),
+              const SizedBox(height: 14),
+              AuthTextField(
+                fieldKey: const Key('login-password-field'),
+                controller: _password,
+                hintText: 'Password',
+                icon: Icons.lock_outline,
+                obscureText: _obscure,
+                onToggleObscure: () => setState(() => _obscure = !_obscure),
+                visibilityToggleKey: const Key(
+                  'login-password-visibility-toggle',
+                ),
+                textInputAction: TextInputAction.done,
+                autofillHints: const <String>[AutofillHints.password],
+                enabled: !auth.isLoading,
+                onChanged: (_) => _clearFieldError(identity: false),
+                onFieldSubmitted: (_) => _submit(),
+                forceErrorText: _passwordError,
+                validator: (value) =>
+                    InputValidator.required(value, field: 'Password'),
+              ),
+              AuthRememberMeRow(
+                checkboxKey: const Key('login-remember-me-checkbox'),
+                forgotPasswordKey: const Key('login-forgot-password-link'),
+                value: _rememberMe,
+                onChanged: auth.isLoading
+                    ? null
+                    : (value) => setState(() => _rememberMe = value),
+                onForgotPassword: auth.isLoading ? null : _openForgotPassword,
+              ),
+              // Banner selalu menampilkan pesan kegagalan login apa pun, agar
+              // pengguna tidak pernah melihat "tidak terjadi apa-apa" ketika
+              // kredensial ditolak. Pesan yang sama juga ditandai merah pada
+              // field terkait (identitas/password).
+              KeyedSubtree(
+                key: _errorBannerKey,
+                child: AuthErrorBanner(message: auth.error),
+              ),
+              const SizedBox(height: 18),
+              AuthPrimaryButton(
+                buttonKey: const Key('login-submit-button'),
+                label: 'Masuk',
+                trailingIcon: Icons.arrow_forward,
+                isLoading: auth.isLoading,
+                onPressed: _submit,
+              ),
+              // `atau lanjut dengan` + tombol Google hanya dirender bila
+              // integrasi Google Sign-In benar-benar tersedia.
+              const AuthSocialSection(),
+            ],
           ),
         ),
-      );
+      ),
+      footer: AuthFooterLink(
+        question: 'Belum punya akun?',
+        action: 'Daftar Sekarang',
+        onPressed: () => Navigator.pushNamed(context, AppRoutes.register),
+      ),
+    );
+  }
 }

@@ -16,6 +16,7 @@ import '../../organizer/events/screens/organizer_event_preview_screen.dart';
 import '../../organizer/events/widgets/organizer_event_card.dart';
 import '../../organizer/events/widgets/organizer_feedback_view.dart';
 import 'event_form_screen.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 /// Halaman "Event Saya" milik Owner (PRD 5.3).
 ///
@@ -138,13 +139,6 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
     builder: (context, _) => Scaffold(
       appBar: AppBar(
         title: const Text('Event Saya'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'Muat ulang',
-            onPressed: () => _provider.loadEvents(),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('event-create-fab'),
@@ -279,7 +273,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
 
   Future<void> _submitForReview(EventModel event) async {
     final resubmit = event.canResubmit;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(resubmit ? 'Ajukan ulang moderasi?' : 'Ajukan moderasi?'),
@@ -320,7 +314,7 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
   }
 
   Future<void> _deleteEvent(EventModel event) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Hapus draft event?'),

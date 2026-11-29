@@ -27,9 +27,6 @@ Dibangun dengan **Node.js + Express + JavaScript** dan database **PostgreSQL via
   privilege. Pemilik tabel adalah `postgres` (juga role koneksi backend),
   sehingga RLS tidak memutus backend. Otorisasi aplikasi tetap ditegakkan di
   middleware/controller backend, bukan oleh RLS.
-- Verifikasi schema berlapis: `npm run verify:db-schema` (introspeksi `prisma db
-  pull` + `migrate diff` dua arah + perbandingan jumlah index). Hasil terakhir:
-  tidak ada perbedaan.
 - Audit read-only: `node scripts/audit-db.js`. Rekonsiliasi function PL/pgSQL
   pada database lama dilakukan lewat migration Prisma (`npx prisma migrate
   deploy`), bukan skrip terpisah.
@@ -40,7 +37,6 @@ Dibangun dengan **Node.js + Express + JavaScript** dan database **PostgreSQL via
 backend/
 ├── .env                    # Environment variables lokal (buat dari .env.example)
 ├── .env.example            # Contoh variabel environment
-├── .env.test.example       # Contoh variabel untuk environment uji
 ├── .gitignore
 ├── nodemon.json            # Konfigurasi watch untuk `npm run dev`
 ├── package.json
@@ -52,9 +48,7 @@ backend/
 │   ├── schema.prisma       # Sumber kebenaran schema
 │   ├── migrations/         # 9 migration aktif + migration_lock.toml
 │   └── legacy-migrations/  # SQL legacy; jangan dijalankan tanpa rekonsiliasi
-├── scripts/                # Tooling dev, audit, verifikasi, backup, dan E2E
-│   └── integration/        # Harness integrasi destruktif (opt-in)
-├── test/                   # 29 file `*.test.js` untuk `npm test`
+├── scripts/                # Tooling dev, audit, backup, dan render tiket
 └── src/
     ├── app.js              # Setup Express + mount 5 router domain pada `/api`
     ├── config/
@@ -114,7 +108,7 @@ backend/
     │   ├── eventValidation.js# Validasi kelayakan publikasi
     │   ├── logger.js         # Logger terstruktur
     │   ├── orderResponse.js  # Serializer order/payment
-    │   ├── response.js       # Helper response standar (dipakai test)
+    │   ├── response.js       # Helper response standar (utilitas lama)
     │   └── validators.js     # Validator sederhana
     └── validators/
         └── index.js             # Validasi register/login & verifikasi tiket
@@ -126,7 +120,7 @@ backend/
 > Keduanya dipertahankan sementara karena berada di area konfigurasi database yang
 > wewenangnya ada pada FINISHING; lihat proposal di laporan audit struktur.
 > `src/utils/response.js` juga tidak dipakai controller, tetapi tetap dipertahankan
-> karena diuji oleh `test/utils.test.js`.
+> sebagai utilitas lama.
 
 Daftar di atas adalah kondisi aktual `backend/`. Setiap modul, route, atau script
 baru wajib ditambahkan ke daftar ini pada perubahan yang sama agar dokumentasi
@@ -139,7 +133,7 @@ tidak menyimpang dari kode.
 `paymentRoutes`, `planRoutes`, `subscriptionRoutes`, `revenueRoutes`) digabung
 menjadi **5 router domain** di atas. Setiap router di-mount pada `/api` dan
 mendaftarkan sub-path-nya sendiri, sehingga **path API tidak berubah**
-(88 endpoint, terverifikasi `npm run routes:list` dan `npm run test:routes`).
+(88 endpoint, terverifikasi `npm run routes:list`).
 Empat route yang sebelumnya didaftarkan langsung di `app.js`
 (`/api/events/:id/attendees/export`, `/api/events/:id/orders`,
 `/api/organizer/profile` GET/PUT, `/api/admin/email/retry`) kini berada di
@@ -158,36 +152,23 @@ Menambah endpoint baru: letakkan pada router domain yang sesuai di
 
 | Script | Dijalankan lewat | Fungsi |
 |--------|------------------|--------|
-| `scripts/check-syntax.js` | `npm run check` / `npm run lint` | Parse seluruh `src/` dan `server.js` |
-| `scripts/check-format.js` | `npm run format:check` | Deteksi CRLF dan trailing whitespace |
+| `scripts/check-syntax.js` | `npm run check` / `npm run lint` | Parse seluruh `src/` dan `server.js`; dengan argumen path (mis. `node scripts/check-syntax.js src/controllers/authController.js`) hanya memeriksa path tersebut |
+| `scripts/check-format.js` | `npm run format:check` | Deteksi trailing whitespace dan JSON tidak valid di `backend/`; dengan argumen path hanya memeriksa path tersebut |
 | `scripts/preflight-port.js` + `scripts/dev.js` | `npm run dev` / `npm run dev:reset` | Cek port dan jalankan nodemon tanpa proses yatim |
 | `scripts/provision-admin.js` | `npm run admin:provision` | Bootstrap akun Admin idempotent |
 | `scripts/audit-db.js` | `npm run audit:db` | Audit database read-only |
-| `scripts/verify-schema-sync.js` | `npm run verify:db-schema` | Bandingkan schema Prisma dengan database (read-only) |
-| `scripts/integration/` | `npm run test:integration` | Harness integrasi destruktif (opt-in) |
-| `scripts/e2e-live.js` + `scripts/e2e-live-helpers.js` | `npm run test:e2e` | E2E alur PRD terhadap API + database nyata |
-| `scripts/e2e-auth-live.js` | `npm run test:auth-live` | E2E login & registrasi Organizer terhadap API + database nyata |
-| `scripts/verify-db-state.js` | `npm run verify:auth-db` | Ringkasan akun & profil Organizer di database (read-only) |
 | `scripts/repair-organizer-profiles.js` | `npm run repair:organizer-profiles` | Buat `organizer_profiles` yang hilang (idempotent, tidak menghapus akun) |
 | `scripts/dump-routes.js` | `npm run routes:list` | Cetak tabel 88 route yang terdaftar di Express (read-only) |
-| `scripts/smoke-routes.js` | `npm run test:routes` | Pastikan semua endpoint terdaftar (regresi konsolidasi router) |
 | `scripts/backup-db-json.js` | manual | Backup seluruh tabel sebagai JSON sebelum operasi destruktif |
-| `scripts/verify-email-delivery.js` | `npm run verify:email` | Bukti transmisi SMTP nyata ke sink lokal + cek kesiapan inbox nyata |
-| `scripts/verify-brevo-smtp.js` | `npm run verify:brevo` | Preflight bertahap Brevo (DNS/TCP/STARTTLS/AUTH) + uji kirim nyata & pemisahan bukti inbox |
-| `scripts/verify-email-api-transport.js` | `npm run verify:email-api` | Bukti transport HTTPS API (attachment PDF base64, anti email ganda, kegagalan jujur) |
-| `scripts/verify-ticket-email-e2e.js` | `npm run verify:ticket-email-e2e` | E2E HTTP nyata: daftar → tiket → PDF+QR → email (gratis & berbayar) |
-| `scripts/verify-async-email-queue.js` | `npm run verify:email-queue` | Bukti respons tidak menunggu SMTP lambat + antrean mengirim tepat sekali |
+| `scripts/render-ticket-samples.js` | `npm run render:ticket-samples` | Tulis PDF contoh tiket + `manifest.json` untuk pemeriksaan visual/QR (data sintetis) |
 | `scripts/retry-ticket-emails.js` | `npm run retry:emails` | Coba ulang delivery PENDING/FAILED (tanpa tiket/email ganda) |
 | `scripts/backfill-ticket-codes.js` | `npm run tickets:backfill-codes` | Rapikan ID tiket lama menjadi `ETK-XXXXXX` (idempotent, tanpa menghapus data) |
 | `scripts/repair-email-delivery-status.js` | `npm run repair:email-delivery` | Turunkan catatan `SENT` palsu dari transport json (dry-run default) |
 
-### Test
+### Alat validasi manual
 
-- `npm test` menjalankan seluruh `test/*.test.js` dengan `node --test`.
-- `npm run test:sync-config` memvalidasi validator sinkronisasi konfigurasi.
-- `test/ticket_qr_scannability.test.js` memverifikasi ukuran modul, quiet zone, dan
-  alas putih QR secara analitis dari geometri `ticketDesignService`, sehingga
-  kelayakan pindai QR ikut dijaga `npm test` tanpa Python.
+- `npm run render:ticket-samples` menulis PDF contoh + `manifest.json` untuk
+  pemeriksaan visual dan pemindaian QR (lihat bagian Desain tiket di bawah).
 - Alat validasi Python di `tools/` (`render_ticket_pdf.py`,
   `decode_ticket_qr.py`)
   dijalankan manual dengan virtual environment proyek: `py -3.14 -m venv .venv`
@@ -196,50 +177,7 @@ Menambah endpoint baru: letakkan pada router domain yang sesuai di
   runtime backend, sehingga `.venv` tidak perlu aktif di terminal; panggil
   interpreter secara eksplisit, mis.
   `.\.venv\Scripts\python.exe tools/decode_ticket_qr.py <file.pdf>`.
-- `npm run test:integration` dan `npm run test:e2e` memerlukan database/API uji
-  serta `ALLOW_DESTRUCTIVE_TESTS=true`; jangan arahkan ke database produksi.
-- `npm run test:registration-flow` menguji alur nyata (registrasi Organizer →
-  event → kategori → publikasi → link/QR publik → desain tiket → pendaftaran
-  guest → pembayaran simulasi → tiket PDF) terhadap backend yang sedang
-  berjalan. `npm run verify:ticket-pdf` memverifikasi rendering template/tiket
-  untuk kedua orientasi (landscape/portrait), termasuk ukuran huruf referensi
-  (judul 50 pt, ID & instruksi 30 pt) dan QR yang tidak menutupi tulisan.
-  `npm run render:ticket-samples` menulis PDF contoh + `manifest.json` untuk
-  pemeriksaan visual dan pemindaian QR (lihat bagian Desain tiket di bawah).
-- `npm run verify:ticket-flow` menguji alur tiket lewat HTTP API + database nyata
-  (nama event pada tiket, penerbitan tiket gratis/berbayar, status email jujur,
-  kirim ulang tanpa duplikasi, orientasi tersimpan & dipakai PDF). Data uji
-  memakai domain `.test` dan dihapus kembali.
-- `npm run verify:email-queue` membuktikan pengiriman tidak lagi memblokir
-  request: SMTP sink sengaja dilambatkan, penjadwalan email selesai jauh lebih
-  cepat daripada percakapan SMTP, status awal `QUEUED/PENDING`, lalu berubah
-  `SENT` setelah antrean selesai tanpa email ganda.
-- `npm run verify:email` membuktikan pengiriman email sungguhan melalui SMTP:
-  skrip menyalakan SMTP sink lokal, mengirim e-ticket, lalu memeriksa penerima,
-  subjek, lampiran PDF, status `SENT`, tidak ada email ganda saat kirim ulang,
-  serta pencatatan `FAILED` + `last_error` saat SMTP mati. Setelah itu skrip
-  memeriksa konfigurasi SMTP nyata di `backend/.env`; bila lengkap dan
-  `VERIFY_EMAIL_TO` diisi, skrip benar-benar mengirim ke alamat tersebut dan
-  mencatat bahwa bukti masuk inbox tetap harus dicek manual. Tanpa kredensial,
-  hasilnya `BLOCKED` (bukan `PASS` palsu).
-- `npm run email:test -- --to=alamat@domain.com` mengirim SATU email uji nyata
-  memakai konfigurasi aktif (tanpa data tiket). Exit code 0 hanya bila penyedia
-  menerima pesan; masuk inbox/spam tetap diperiksa manual.
-- `npm run verify:brevo` memverifikasi jalur Brevo secara bertahap: konfigurasi →
-  DNS → TCP `smtp-relay.brevo.com:587` → STARTTLS + autentikasi
-  (`transporter.verify()`) → (opsional) kirim nyata → (opsional) event Brevo API.
-  Skrip mencetak pemisahan tegas antara **"Brevo menerima pesan" (250 queued)**
-  dan **"email diterima di inbox"** yang tetap harus diperiksa manual. Dengan
-  `--ticket=<uuid>` skrip mengirim e-ticket asli (PDF + QR) ke email peserta pada
-  database. Kredensial tidak pernah dicetak dan `.env` tidak diubah.
-  Opsi penerima diterima dalam dua bentuk, `--to=alamat@domain.com` maupun
-  `--to alamat@domain.com`; `--dry-run` hanya menampilkan argumen yang terbaca
-  tanpa menghubungi SMTP. Di PowerShell, `npm` dijalankan lewat `npm.ps1` yang
-  membuang token `--` sehingga `--to=...` dibaca npm sebagai konfigurasinya
-  sendiri (argv skrip kosong); skrip menutup kasus itu dengan membaca cadangan
-  `npm_config_to` dan melaporkannya sebagai `INFO sumber argumen`. Bila masih
-  ragu, `npm.cmd run verify:brevo -- --to=alamat@domain.com` meneruskan argumen
-  apa adanya.
+
 
 ### Email e-ticket
 
@@ -258,10 +196,8 @@ Setup singkat (detail ada di `.env.example`):
    Brevo menolak (`550`) alamat `From` yang belum terverifikasi.
 3. Isi `SMTP_USER`, `SMTP_PASS` (SMTP key, bukan password akun), `EMAIL_FROM`
    pada `backend/.env` lokal atau environment deployment. Jangan commit `.env`.
-4. Verifikasi: `npm run verify:brevo` (preflight) lalu
-   `npm run verify:brevo -- --to=inbox-anda@domain.com` (kirim nyata).
-   Bentuk `--to inbox-anda@domain.com` juga diterima. Tambahkan `--dry-run` untuk
-   memastikan alamat terbaca tanpa mengirim email.
+4. Pastikan ketiga nilai tersebut terisi pada `backend/.env`; pengiriman email
+   dapat diperiksa melalui alur pendaftaran peserta di aplikasi.
 
 Aplikasi memilih transport dengan urutan prioritas:
 
@@ -686,14 +622,10 @@ memblokir seluruh request login/registrasi. Origin non-loopback tetap ditolak
 | `EMAIL_RESEND_COOLDOWN_SECONDS` | Jeda minimal kirim ulang eksplisit | `60` |
 | `EMAIL_SEND_CLAIM_SECONDS` | Masa klaim anti email ganda | `120` |
 | `EMAIL_RETRY_BASE_DELAY_MS` | Jeda dasar backoff retry | `60000` |
-| `VERIFY_EMAIL_TO` | Alamat inbox untuk `npm run verify:email` / `npm run verify:brevo` | `inbox-anda@domain.test` |
-| `BREVO_API_KEY` | Opsional: API key Brevo untuk membaca event `delivered`/bounce pada `verify:brevo` | nilai rahasia |
 | `RATE_LIMIT_WINDOW_MS` | Jendela rate limit | `900000` |
 | `RATE_LIMIT_AUTH_MAX` / `RATE_LIMIT_SCAN_MAX` / `RATE_LIMIT_GLOBAL_MAX` | Batas request auth/scan/global per jendela | `20` / `600` / `1200` |
 | `MAX_JSON_BODY` | Batas ukuran body JSON | `2mb` |
 | `SIMULATED_PAYMENTS_ENABLED` | Aktifkan simulasi pembayaran non-produksi | `false` |
-| `ALLOW_DESTRUCTIVE_TESTS` | Izinkan harness integrasi destruktif pada DB uji | `false` |
-| `TEST_API_URL` | Base URL API untuk harness integrasi/E2E | `http://127.0.0.1:5000` |
 | `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` | Legacy `.env.example`; tidak dipakai backend (koneksi lewat `DATABASE_URL`) | — |
 | `ADMIN_EMAIL` | Email akun Admin yang di-bootstrap ke tabel `profiles` | `admin@your-domain.test` |
 | `ADMIN_PASSWORD` | Password awal Admin (minimal 8 karakter, hanya di `.env`) | nilai acak kuat |

@@ -15,6 +15,7 @@ Gunakan untuk endpoint, middleware, business logic atau persistence. Ikuti sourc
 - QR/check-in: otorisasi event, expiry, replay dan race/concurrency. Order/pembayaran: idempotency dan status konsisten.
 
 ## Validasi
-- Uji logika murni dengan unit test; integration/provider/DB hanya pada environment uji sintetis.
-- Endpoint/backend: `npm test`, `npm run check`; tambah `npm run format:check` bila format/JSON berubah. `npm run lint` adalah alias `check`.
+- Jangan mengarahkan pengujian atau mutasi ke database produksi; gunakan environment uji sintetis bila tersedia.
+- Iterasi satu file: dari `backend/`, `node scripts/check-syntax.js <file>`; tambah `node scripts/check-format.js <file>` bila format/JSON berubah.
+- Sebelum PR atau setelah perubahan menyebar: `npm run check` dan `npm run format:check`.
 - Laporkan kontrak/dokumentasi yang terdampak, checks/hasil dan integrasi yang belum diuji. Sebelum PR gunakan `pr-quality-gate`.

@@ -73,13 +73,6 @@ class _CheckInScreenState extends State<CheckInScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Check-in Peserta'),
-            actions: [
-              IconButton(
-                tooltip: 'Segarkan',
-                icon: const Icon(Icons.refresh),
-                onPressed: _loadAttendees,
-              ),
-            ],
           ),
           body: Column(
             children: [

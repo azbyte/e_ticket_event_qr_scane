@@ -6,15 +6,16 @@
    sudah tersedia (`npm ci` di `backend/` dan `flutter pub get` di `apps/`).
    Hook menjalankan pemeriksaan kualitas penuh sebelum push; jangan gunakan
    `git push --no-verify` untuk melewati pemeriksaan.
-3. Baca `AGENTS.md`, `docs/ARCHITECTURE.md`, PRD dan skill yang dirutekan lewat
-   `SKILL.md` untuk jenis pekerjaan.
+3. Baca `AGENTS.md`; tentukan kelas tugas dan baca hanya konteks yang diperlukan
+   (bagian PRD/`docs/ARCHITECTURE.md` yang terdampak, skill yang dirutekan lewat
+   `SKILL.md`).
 4. Jangan sertakan `.env`, secret, data pribadi, build output atau perubahan
    dependency yang tidak diperlukan. Jangan mengubah API/database/fitur bisnis
    dalam PR tooling.
 5. Jalankan `npm --prefix backend run validate:skills` dari root setelah
    mengubah instruksi/skill; jalankan pemeriksaan frontend/backend yang relevan
    menurut `README.md` dan laporkan perintah serta hasilnya. Untuk bug, sertakan
-   langkah reproduksi dan regression test jika memungkinkan.
+   langkah reproduksi dan pemeriksaan regresi jika memungkinkan.
 6. Sebelum membuat PR, jalankan PR Quality Gate melalui AI di VS Code
    (skill `pr-quality-gate`) atau jalankan pemeriksaan secara manual menurut
    `PR_QUALITY_GATE.md`. Pastikan semua pemeriksaan wajib berhasil.

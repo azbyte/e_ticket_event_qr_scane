@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../models/admin/admin_subscription_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_subscription_service.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class SubscriptionManagementScreen extends StatefulWidget {
   const SubscriptionManagementScreen({super.key});
@@ -58,7 +59,7 @@ class _SubscriptionManagementScreenState
 
   void _showSuspendDialog(AdminSubscriptionModel sub) {
     final reasonCtrl = TextEditingController();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Tangguhkan Langganan Organizer'),
@@ -115,7 +116,7 @@ class _SubscriptionManagementScreenState
     final daysCtrl = TextEditingController(text: '7');
     final reasonCtrl = TextEditingController(text: 'Kompensasi administratif');
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Perpanjang Masa Aktif Langganan'),
@@ -290,13 +291,6 @@ class _SubscriptionManagementScreenState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Langganan Organizer'),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadSubscriptions,
-          ),
-        ],
       ),
       body: Column(
         children: [

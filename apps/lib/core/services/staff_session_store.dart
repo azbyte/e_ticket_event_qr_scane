@@ -80,10 +80,20 @@ class StaffSessionStore {
     return _memorySession;
   }
 
+  /// Batas waktu penulisan ke secure storage.
+  ///
+  /// Penyimpanan platform (Keystore/Keychain/WebCrypto) dapat lambat atau tidak
+  /// merespons (mis. plugin tidak tersedia). Sesi sudah dipegang di memori, jadi
+  /// penulisan yang menggantung tidak boleh menahan alur UI (mis. tombol
+  /// "Memverifikasi..." pada halaman akses staf).
+  static const Duration _writeTimeout = Duration(seconds: 5);
+
   Future<void> save(StaffSession session) async {
     _memorySession = session;
     try {
-      await _storage.write(key: _key, value: jsonEncode(session.toJson()));
+      await _storage
+          .write(key: _key, value: jsonEncode(session.toJson()))
+          .timeout(_writeTimeout);
     } catch (_) {
       // Sesi tetap tersedia di memori untuk sesi berjalan.
     }

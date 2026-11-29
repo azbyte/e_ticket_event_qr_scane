@@ -113,7 +113,13 @@ class ApiClient {
         _session.notifySessionInvalidated();
       }
       if (response.statusCode == 401 || response.statusCode == 403) {
-        throw AuthException(message, statusCode: response.statusCode);
+        throw AuthException(
+          message,
+          statusCode: response.statusCode,
+          // Kode mesin (mis. `INVALID_PASSWORD`) dipakai layar login untuk
+          // menempatkan pesan pada field yang tepat.
+          code: data['code']?.toString(),
+        );
       }
       throw NetworkException(message, statusCode: response.statusCode);
     } on AppException {

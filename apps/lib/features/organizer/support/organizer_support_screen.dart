@@ -12,6 +12,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_support/organizer_support_service.dart';
 import '../shell/organizer_shell.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class OrganizerSupportScreen extends StatefulWidget {
   const OrganizerSupportScreen({super.key, this.initialTab = 0});
@@ -127,7 +128,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
   }
 
   void _showDetailDialog(OrganizerComplaintModel complaint) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Row(

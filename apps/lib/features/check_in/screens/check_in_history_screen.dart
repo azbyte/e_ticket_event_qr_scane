@@ -56,13 +56,6 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Riwayat Check-in'),
-            actions: [
-              IconButton(
-                tooltip: 'Segarkan',
-                icon: const Icon(Icons.refresh),
-                onPressed: _loadHistory,
-              ),
-            ],
           ),
           body: Column(
             children: [

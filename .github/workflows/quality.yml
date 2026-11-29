@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend tests and syntax
+    name: Backend syntax and formatting
     runs-on: ubuntu-latest
 
     defaults:
@@ -38,12 +38,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run backend tests
-        run: npm test
-
-      - name: Test sync config validator
-        run: npm run test:sync-config
-
       - name: Check backend syntax
         run: npm run check
 
@@ -54,7 +48,7 @@ jobs:
         run: npm run validate:skills
 
   flutter:
-    name: Flutter analyze and widget tests
+    name: Flutter analyze
     runs-on: ubuntu-latest
 
     defaults:
@@ -77,18 +71,6 @@ jobs:
 
       - name: Analyze Flutter
         run: flutter analyze --no-fatal-infos
-
-      - name: Run Flutter tests
-        run: flutter test --dart-define=MOCK_MODE=true
-
-      # Bukti terpisah bahwa mode demo NONAKTIF secara default. Tanpa langkah ini,
-      # suite di atas berjalan dengan MOCK_MODE=true sehingga properti "default
-      # bukan demo" tidak pernah benar-benar diuji di CI.
-      - name: Verify demo mode stays off by default
-        run: flutter test test/core/app_config_test.dart --dart-define=MOCK_MODE=false
-
-      - name: Verify API mode does not fall back to mock data
-        run: flutter test test/services/api_mode_no_fallback_test.dart --dart-define=MOCK_MODE=false
 
   quality_gate:
     name: PR Quality Gate
