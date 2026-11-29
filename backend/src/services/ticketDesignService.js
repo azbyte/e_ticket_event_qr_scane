@@ -3,14 +3,21 @@
  *
  * Tanggung jawab:
  *  - memvalidasi & menyimpan gambar desain yang diunggah Organizer,
+ *  - menyimpan konfigurasi tata letak (posisi/ukuran judul, ID tiket, instruksi,
+ *    dan QR Code) yang dipakai bersama oleh editor, pratinjau, dan PDF,
  *  - menyediakan template PDF/PNG berukuran tetap dengan penanda posisi QR,
  *  - merender tiket final (PDF) memakai desain kategori/event atau desain
  *    default sistem, dengan QR unik pada posisi yang ditentukan.
  *
- * Posisi disimpan sebagai fraksi 0..1 terhadap kanvas tiket agar tidak
- * bergantung pada resolusi file yang diunggah:
- *   qr:   { x, y, size }  (x,y = sudut kiri-atas; size = fraksi tinggi kanvas)
- *   info: { x, y, width, height, color } (area teks informasi peserta)
+ * Prinsip desain: gambar yang diunggah Organizer adalah desain UTAMA tiket.
+ * Sistem hanya menambahkan informasi dinamis yang sedikit (judul + ID tiket +
+ * instruksi penukaran) di kiri atas dan QR Code tepat di bawahnya. Tidak ada
+ * panel, kartu, atau latar tambahan di atas artwork, dan kotak putih hanya
+ * dipakai sebagai alas QR Code.
+ *
+ * Seluruh geometri berasal dari `ticketDesignLayout` (satu sistem koordinat
+ * fraksi kanvas + ukuran huruf pt) sehingga tata letak di editor, pratinjau,
+ * template, dan PDF tidak dapat berbeda.
  */
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -20,6 +27,10 @@ const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 const { getOne } = require('../config/db');
 const { rawTokenFor } = require('./ticketTokenService');
+const layoutSpec = require('./ticketDesignLayout');
+const ticketFonts = require('./ticketFontService');
+const ticketPdf = require('./ticketPdfRenderer');
+
 
 const STORAGE_ROOT = path.join(__dirname, '..', '..', 'storage');
 const DESIGN_DIR = path.join(STORAGE_ROOT, 'ticket-designs');
@@ -33,21 +44,63 @@ const ALLOWED_CONTENT_TYPES = Object.freeze({
 });
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 const MIN_UPLOAD_BYTES = 1024;
+// Panjang string base64 untuk MAX_UPLOAD_BYTES (dibulatkan ke atas + padding).
+// Dipakai untuk menolak payload raksasa SEBELUM di-decode menjadi Buffer.
+const MAX_UPLOAD_BASE64_LENGTH = Math.ceil(MAX_UPLOAD_BYTES / 3) * 4 + 4;
 
-const DEFAULT_QR = Object.freeze({ x: 0.74, y: 0.25, size: 0.5 });
-const DEFAULT_INFO = Object.freeze({
-  x: 0.34,
-  y: 0.2,
-  width: 0.36,
-  height: 0.66,
-  color: '#111111',
+/** Signature PNG 8 byte: dipakai untuk memeriksa isi file dan membaca IHDR. */
+const PNG_SIGNATURE = Object.freeze([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const hasPngSignature = (buffer) =>
+  Boolean(buffer) && buffer.length >= PNG_SIGNATURE.length
+  && PNG_SIGNATURE.every((byte, index) => buffer[index] === byte);
+
+/**
+ * Ekstensi file untuk content type yang diizinkan, atau null bila tidak didukung.
+ *
+ * Memakai `hasOwnProperty` (bukan akses properti langsung) agar nama bawaan
+ * objek seperti `constructor` atau `__proto__` tidak lolos sebagai format sah.
+ */
+const extensionFor = (contentType) => (
+  Object.prototype.hasOwnProperty.call(ALLOWED_CONTENT_TYPES, contentType)
+    ? ALLOWED_CONTENT_TYPES[contentType]
+    : null
+);
+
+/**
+ * Opsi tata letak tiket default.
+ *
+ * @typedef {object} TicketLayoutOptions
+ * @property {boolean} [placeholder] true = pakai data contoh (template desain)
+ * @property {string} [orientation] orientasi kanvas: `landscape` atau `portrait`
+ * @property {object} [ticket] baris tiket untuk data dinamis
+ */
+
+/**
+ * Kanvas tiket (satuan pt) — SAMA dengan ukuran halaman PDF sehingga satu
+ * sistem koordinat dipakai editor, pratinjau, template, dan PDF:
+ *  - `landscape`: 842 x 594 pt (A4 landscape; acuan desain referensi Canva),
+ *  - `portrait` : 440 x 704 pt.
+ *
+ * Nilai berasal dari `ticketDesignLayout.CANVAS` agar tidak ada dua definisi
+ * ukuran kanvas di aplikasi.
+ */
+const LANDSCAPE_CANVAS = Object.freeze({ ...layoutSpec.CANVAS.landscape });
+const PORTRAIT_CANVAS = Object.freeze({ ...layoutSpec.CANVAS.portrait });
+
+/** QR default per orientasi (fraksi kanvas), dari konfigurasi tata letak. */
+const DEFAULT_QR_BY_ORIENTATION = Object.freeze({
+  landscape: layoutSpec.DEFAULT_LAYOUT_BY_ORIENTATION.landscape.qr,
+  portrait: layoutSpec.DEFAULT_LAYOUT_BY_ORIENTATION.portrait.qr,
 });
+
+const DEFAULT_QR = DEFAULT_QR_BY_ORIENTATION.landscape;
+
 
 /**
  * Orientasi desain tiket.
  *
- * - `landscape`: kanvas horizontal (rasio 2.5:1).
- * - `portrait` : kanvas vertikal (rasio 1:1.6).
+ * - `landscape`: kanvas horizontal 842 x 594 pt (rasio ~1.42:1).
+ * - `portrait` : kanvas vertikal 440 x 704 pt (rasio ~1:1.6).
  *
  * Orientasi menentukan ukuran halaman PDF, rasio template, dan area penempatan
  * QR bawaan. Desain kustom yang diunggah WAJIB mengikuti rasio orientasi yang
@@ -56,22 +109,28 @@ const DEFAULT_INFO = Object.freeze({
 const ORIENTATIONS = Object.freeze(['landscape', 'portrait']);
 const DEFAULT_ORIENTATION = 'landscape';
 
-/** Rasio kanvas (lebar:tinggi) per orientasi + batas toleransi validasi. */
+/**
+ * Ukuran kanvas (lebar:tinggi) per orientasi + batas toleransi rasio unggahan.
+ *
+ * Toleransi menjaga agar desain kustom mengisi kanvas tanpa distorsi berarti:
+ * landscape menerima rasio 1.25-1.62 (kanvas 1.4175), portrait 0.50-0.85
+ * (kanvas 0.625). Desain lama di luar rentang ini tetap dapat DICETAK
+ * (digambar `contain` tanpa distorsi) tetapi tidak dapat diunggah ulang.
+ */
 const ORIENTATION_SPEC = Object.freeze({
-  landscape: Object.freeze({ width: 720, height: 288, ratio: 720 / 288, minRatio: 1.8 }),
-  portrait: Object.freeze({ width: 440, height: 704, ratio: 440 / 704, maxRatio: 0.95 }),
-});
-
-/** QR default per orientasi: di kanan bawah area informasi. */
-const DEFAULT_QR_BY_ORIENTATION = Object.freeze({
-  landscape: DEFAULT_QR,
-  portrait: Object.freeze({ x: 0.32, y: 0.66, size: 0.28 }),
-});
-
-const DEFAULT_INFO_BY_ORIENTATION = Object.freeze({
-  landscape: DEFAULT_INFO,
+  landscape: Object.freeze({
+    width: LANDSCAPE_CANVAS.width,
+    height: LANDSCAPE_CANVAS.height,
+    ratio: LANDSCAPE_CANVAS.width / LANDSCAPE_CANVAS.height,
+    minRatio: 1.25,
+    maxRatio: 1.62,
+  }),
   portrait: Object.freeze({
-    x: 0.08, y: 0.16, width: 0.84, height: 0.42, color: '#111111',
+    width: PORTRAIT_CANVAS.width,
+    height: PORTRAIT_CANVAS.height,
+    ratio: PORTRAIT_CANVAS.width / PORTRAIT_CANVAS.height,
+    minRatio: 0.5,
+    maxRatio: 0.85,
   }),
 });
 
@@ -106,42 +165,189 @@ const parseFraction = (value, fallback) => {
  * Normalisasi objek desain dari database/permintaan API.
  * Mengembalikan null bila tidak ada desain tersimpan.
  */
+/**
+ * Content type efektif untuk desain tersimpan.
+ *
+ * Nilai dari klien hanya dipakai bila termasuk format yang didukung; selain itu
+ * diturunkan dari ekstensi berkas agar metadata tidak kosong/aneh (mis.
+ * `content_type: "constructor"`). Renderer tetap membaca isi berkas, bukan
+ * metadata ini.
+ */
+const contentTypeFor = (raw, filePath) => {
+  if (extensionFor(raw)) return raw;
+  const extension = path.extname(String(filePath || '')).toLowerCase();
+  if (extension === '.jpg' || extension === '.jpeg') return 'image/jpeg';
+  return 'image/png';
+};
+
 const normalizeDesign = (raw) => {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const filePath = typeof raw.file_path === 'string' ? raw.file_path.trim() : '';
-  if (!filePath.startsWith(`${DESIGN_URL_PREFIX}/`)) return null;
+  const hasFile = filePath.startsWith(`${DESIGN_URL_PREFIX}/`);
+  // Konfigurasi tata letak boleh disimpan TANPA berkas gambar (Organizer hanya
+  // mengatur posisi/ukuran tulisan & QR pada desain default sistem).
+  const hasLayoutConfig = raw.layout != null
+    || raw.qr != null
+    || raw.orientation != null
+    || layoutSpec.TEXT_KEYS.some((key) => raw[key] != null);
+  if (!hasFile && !hasLayoutConfig) return null;
   const orientation = orientationOrDefault(raw.orientation);
-  const defaultQr = DEFAULT_QR_BY_ORIENTATION[orientation];
-  const defaultInfo = DEFAULT_INFO_BY_ORIENTATION[orientation];
-  const qrRaw = raw.qr && typeof raw.qr === 'object' ? raw.qr : {};
-  const infoRaw = raw.info && typeof raw.info === 'object' ? raw.info : {};
+  const layout = layoutSpec.normalizeLayout(
+    raw.layout && typeof raw.layout === 'object' ? raw.layout : raw,
+    { orientation, legacyInfo: raw.info },
+  );
   return {
-    source: raw.source === 'upload' ? 'upload' : 'template',
-    template: typeof raw.template === 'string' ? raw.template : 'classic',
-    file_path: filePath,
-    content_type: ALLOWED_CONTENT_TYPES[raw.content_type]
-      ? raw.content_type
-      : 'image/png',
+    source: raw.source === 'upload' && hasFile ? 'upload' : 'template',
+    template: typeof raw.template === 'string' ? raw.template : (hasFile ? 'custom' : 'default'),
+    file_path: hasFile ? filePath : null,
+    content_type: hasFile ? contentTypeFor(raw.content_type, filePath) : null,
     orientation,
     width: isFiniteNumber(raw.width) && raw.width > 0 ? Math.round(raw.width) : null,
     height: isFiniteNumber(raw.height) && raw.height > 0 ? Math.round(raw.height) : null,
-    qr: {
-      x: clamp(parseFraction(qrRaw.x, defaultQr.x), 0, 0.95),
-      y: clamp(parseFraction(qrRaw.y, defaultQr.y), 0, 0.95),
-      size: clamp(parseFraction(qrRaw.size, defaultQr.size), 0.15, 0.9),
-    },
-    info: {
-      x: clamp(parseFraction(infoRaw.x, defaultInfo.x), 0, 0.95),
-      y: clamp(parseFraction(infoRaw.y, defaultInfo.y), 0, 0.95),
-      width: clamp(parseFraction(infoRaw.width, defaultInfo.width), 0.1, 0.95),
-      height: clamp(parseFraction(infoRaw.height, defaultInfo.height), 0.1, 0.95),
-      color:
-        typeof infoRaw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(infoRaw.color)
-          ? infoRaw.color
-          : defaultInfo.color,
-    },
+    layout,
+    // Cermin `layout.qr` dipertahankan agar kontrak lama (`design.qr`) tetap
+    // berlaku untuk klien/desain yang sudah tersimpan.
+    qr: { ...layout.qr },
     updated_at: typeof raw.updated_at === 'string' ? raw.updated_at : null,
   };
+};
+
+
+/**
+ * Batas posisi & ukuran QR yang boleh diatur Organizer (fraksi kanvas).
+ * Nilai default sistem selalu berada di dalam rentang ini.
+ *
+ * Ukuran dibatasi 15%-60% tinggi kanvas: di bawah 15% QR terlalu kecil untuk
+ * dipindai (dan tetap dinaikkan ke `QR_MIN_POINTS`), sedangkan di atas 60% QR
+ * menutupi hampir seluruh desain tiket.
+ */
+const QR_PLACEMENT_LIMITS = Object.freeze({
+  position: Object.freeze({ min: 0, max: 0.95 }),
+  size: Object.freeze({ min: layoutSpec.LIMITS.qrSize.min, max: layoutSpec.LIMITS.qrSize.max }),
+});
+
+/**
+ * Validasi pengaturan posisi & ukuran QR dari request Organizer.
+ *
+ * Dipakai dua jalur: unggah desain (bersama payload file) dan penyimpanan
+ * pengaturan QR saja (`qr_only`), sehingga keduanya memiliki aturan identik.
+ *
+ * @param {object} raw `{ x, y, size }` fraksi 0..1
+ * @param {{orientation?: string}} [options] orientasi untuk nilai default
+ * @returns {{errors: string[], value: {x: number, y: number, size: number}|null}}
+ */
+const validateQrPlacement = (raw, { orientation } = {}) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { errors: ['Pengaturan QR Code tidak valid.'], value: null };
+  }
+  const defaults = DEFAULT_QR_BY_ORIENTATION[orientationOrDefault(orientation)];
+  const qr = {
+    x: parseFraction(raw.x, defaults.x),
+    y: parseFraction(raw.y, defaults.y),
+    size: parseFraction(raw.size, defaults.size),
+  };
+  const errors = [];
+  const { position, size } = QR_PLACEMENT_LIMITS;
+  if (qr.x < position.min || qr.x > position.max) {
+    errors.push(`Posisi X QR harus ${position.min}-${position.max * 100}%.`);
+  }
+  if (qr.y < position.min || qr.y > position.max) {
+    errors.push(`Posisi Y QR harus ${position.min}-${position.max * 100}%.`);
+  }
+  if (qr.size < size.min || qr.size > size.max) {
+    errors.push(`Ukuran QR harus ${size.min * 100}-${size.max * 100}% dari tinggi tiket.`);
+  }
+  return { errors, value: errors.length > 0 ? null : qr };
+};
+
+/**
+ * Terapkan pengaturan tata letak baru pada desain yang sudah tersimpan tanpa
+ * mengubah file desain maupun orientasinya.
+ *
+ * Bila belum ada desain sama sekali (Organizer baru mengatur tata letak pada
+ * desain default sistem), konfigurasi tetap disimpan sebagai desain tanpa
+ * berkas gambar — `normalizeDesign` mengizinkannya dan renderer memakai artwork
+ * default.
+ *
+ * @param {object|null} previous desain ternormalisasi yang sudah ada
+ * @param {{qr?: object, layout?: object, orientation?: string}} placement
+ * @returns {object|null} desain siap disimpan (JSONB)
+ */
+const applyLayoutPlacement = (previous, { qr, layout, orientation } = {}) => {
+  const merged = { ...(layout || previous?.layout || {}) };
+  if (qr) merged.qr = qr;
+  return normalizeDesign({
+    ...(previous || {}),
+    orientation: previous?.orientation || orientationOrDefault(orientation),
+    layout: merged,
+    updated_at: new Date().toISOString(),
+  });
+};
+
+/** Kompatibilitas: pengaturan QR saja (dipakai jalur `qr_only`). */
+const applyQrPlacement = (previous, placement) => applyLayoutPlacement(previous, placement);
+
+
+/**
+ * Validasi konfigurasi tata letak (judul, ID tiket, instruksi, QR) yang dikirim
+ * editor: batas nilai, batas kanvas, dan TUMPANG TINDIH.
+ *
+ * Nilai di luar rentang ditolak (bukan diam-diam dipotong) agar hasil yang
+ * dilihat Organizer di pratinjau sama dengan yang disimpan dan dicetak.
+ *
+ * @param {object} raw `{ panel_split, text_width, title, ticket_id, instruction, qr }`
+ * @param {{orientation?: string, title?: string, ticketId?: string,
+ *   instruction?: string}} [data] teks nyata untuk menghitung kotak
+ * @returns {{errors: string[], value: object|null}}
+ */
+const validateLayoutPayload = (raw, data = {}) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { errors: ['Pengaturan tata letak tiket tidak valid.'], value: null };
+  }
+  const orientation = orientationOrDefault(data.orientation);
+  const errors = [];
+  const checkFraction = (value, min, max, label) => {
+    const parsed = parseFraction(value, null);
+    if (parsed != null && (parsed < min || parsed > max)) {
+      errors.push(`${label} harus ${Math.round(min * 100)}%-${Math.round(max * 100)}%.`);
+    }
+  };
+  checkFraction(raw.panel_split, layoutSpec.LIMITS.panelSplit.min,
+    layoutSpec.LIMITS.panelSplit.max, 'Pembagian area desain');
+  checkFraction(raw.text_width, layoutSpec.LIMITS.maxWidth.min,
+    layoutSpec.LIMITS.maxWidth.max, 'Lebar area tulisan');
+  for (const key of layoutSpec.TEXT_KEYS) {
+    const element = raw[key];
+    if (element == null) continue;
+    if (typeof element !== 'object' || Array.isArray(element)) {
+      errors.push(`Pengaturan ${layoutSpec.TEXT_LABELS[key]} tidak valid.`);
+      continue;
+    }
+    const { position, fontSize } = layoutSpec.LIMITS;
+    checkFraction(element.x, position.min, 0.95, `Posisi X ${layoutSpec.TEXT_LABELS[key]}`);
+    checkFraction(element.y, position.min, 0.95, `Posisi Y ${layoutSpec.TEXT_LABELS[key]}`);
+    const size = parseFraction(element.font_size, null);
+    if (size != null && (size < fontSize.min || size > fontSize.max)) {
+      errors.push(
+        `Ukuran huruf ${layoutSpec.TEXT_LABELS[key]} harus `
+        + `${fontSize.min}-${fontSize.max} pt.`,
+      );
+    }
+  }
+  if (raw.qr != null) {
+    const { errors: qrErrors } = validateQrPlacement(raw.qr, { orientation });
+    errors.push(...qrErrors);
+  }
+
+  const normalized = layoutSpec.normalizeLayout(raw, { orientation });
+  const { errors: boxErrors } = layoutSpec.validateLayout(normalized, {
+    orientation,
+    title: data.title,
+    ticketId: data.ticketId,
+    instruction: data.instruction,
+  });
+  errors.push(...boxErrors);
+  return { errors, value: errors.length > 0 ? null : normalized };
 };
 
 /**
@@ -159,11 +365,9 @@ const validateUploadPayload = (body) => {
     errors.push('Orientasi desain tiket harus "landscape" atau "portrait".');
   }
   const spec = ORIENTATION_SPEC[orientation || DEFAULT_ORIENTATION];
-  const defaultQr = DEFAULT_QR_BY_ORIENTATION[orientation || DEFAULT_ORIENTATION];
-  const defaultInfo = DEFAULT_INFO_BY_ORIENTATION[orientation || DEFAULT_ORIENTATION];
 
   const contentType = String(body.content_type || '').toLowerCase().trim();
-  if (!ALLOWED_CONTENT_TYPES[contentType]) {
+  if (!extensionFor(contentType)) {
     errors.push('Format desain harus PNG atau JPEG.');
   }
 
@@ -173,6 +377,9 @@ const validateUploadPayload = (body) => {
   let buffer = null;
   if (!base64) {
     errors.push('File desain tiket wajib diunggah.');
+  } else if (base64.length > MAX_UPLOAD_BASE64_LENGTH) {
+    // Tolak sebelum decode: string base64 10 MB akan menjadi Buffer ±7,5 MB.
+    errors.push('Ukuran desain tiket melebihi 2 MB.');
   } else {
     buffer = Buffer.from(base64, 'base64');
     if (buffer.length === 0) {
@@ -189,51 +396,35 @@ const validateUploadPayload = (body) => {
     if (!matchesSignature(buffer, contentType)) {
       errors.push('Isi file tidak sesuai dengan format PNG/JPEG yang diklaim.');
     }
-    // Validasi orientasi: rasio gambar harus sesuai kanvas orientasi yang
-    // dipilih supaya hasil PDF tidak dipotong/diregangkan.
+    // Validasi orientasi: rasio gambar harus mendekati rasio kanvas orientasi
+    // yang dipilih supaya hasil PDF mengisi halaman tanpa dipotong/diregangkan.
     const size = readImageSize(buffer);
     if (!size || !(size.width > 0) || !(size.height > 0)) {
       errors.push('Dimensi file desain tiket tidak dapat dibaca.');
     } else {
       const ratio = size.width / size.height;
-      const fits = orientation === 'portrait'
-        ? ratio <= spec.maxRatio
-        : ratio >= spec.minRatio;
+      const fits = ratio >= spec.minRatio && ratio <= spec.maxRatio;
       if (!fits) {
         errors.push(
           orientation === 'portrait'
             ? 'Desain tidak sesuai orientasi portrait. Unggah gambar vertikal '
-              + '(rasio tinggi:lebar 1.6:1, mis. 440x704 px).'
+              + 'dengan rasio ~1:1.6 (mis. 880x1408 px atau 440x704 pt).'
             : 'Desain tidak sesuai orientasi landscape. Unggah gambar horizontal '
-              + '(rasio lebar:tinggi 2.5:1, mis. 1080x432 px).'
+              + 'dengan rasio ~1.42:1 (mis. 1684x1188 px atau 842x594 pt).'
         );
       }
     }
   }
 
-  const qrRaw = body.qr && typeof body.qr === 'object' ? body.qr : {};
-  const qr = {
-    x: parseFraction(qrRaw.x, defaultQr.x),
-    y: parseFraction(qrRaw.y, defaultQr.y),
-    size: parseFraction(qrRaw.size, defaultQr.size),
-  };
-  if (qr.x < 0 || qr.x > 0.95) errors.push('Posisi X QR harus 0-95%.');
-  if (qr.y < 0 || qr.y > 0.95) errors.push('Posisi Y QR harus 0-95%.');
-  if (qr.size < 0.15 || qr.size > 0.9) {
-    errors.push('Ukuran QR harus 15-90% dari tinggi tiket.');
-  }
-
-  const infoRaw = body.info && typeof body.info === 'object' ? body.info : {};
-  const info = {
-    x: clamp(parseFraction(infoRaw.x, defaultInfo.x), 0, 0.95),
-    y: clamp(parseFraction(infoRaw.y, defaultInfo.y), 0, 0.95),
-    width: clamp(parseFraction(infoRaw.width, defaultInfo.width), 0.1, 0.95),
-    height: clamp(parseFraction(infoRaw.height, defaultInfo.height), 0.1, 0.95),
-    color:
-      typeof infoRaw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(infoRaw.color)
-        ? infoRaw.color
-        : defaultInfo.color,
-  };
+  // Tata letak: `body.layout` (bentuk bersarang) atau field datar pada `body`.
+  const layoutSource = body.layout && typeof body.layout === 'object' ? body.layout : body;
+  const { errors: layoutErrors, value: layout } = validateLayoutPayload(layoutSource, {
+    orientation: orientation || DEFAULT_ORIENTATION,
+    title: typeof body.title_text === 'string' ? body.title_text : undefined,
+    ticketId: typeof body.ticket_id_text === 'string' ? body.ticket_id_text : undefined,
+    instruction: typeof body.instruction_text === 'string' ? body.instruction_text : undefined,
+  });
+  errors.push(...layoutErrors);
 
   const imageSize = buffer ? readImageSize(buffer) : null;
 
@@ -245,8 +436,7 @@ const validateUploadPayload = (body) => {
       orientation: orientation || DEFAULT_ORIENTATION,
       width: imageSize?.width ?? null,
       height: imageSize?.height ?? null,
-      qr,
-      info,
+      layout,
     },
   };
 };
@@ -254,10 +444,7 @@ const validateUploadPayload = (body) => {
 /** Cek magic number PNG/JPEG agar tipe file tidak hanya dipercaya dari klien. */
 const matchesSignature = (buffer, contentType) => {
   if (!buffer || buffer.length < 8) return false;
-  if (contentType === 'image/png') {
-    return buffer[0] === 0x89 && buffer[1] === 0x50 &&
-      buffer[2] === 0x4e && buffer[3] === 0x47;
-  }
+  if (contentType === 'image/png') return hasPngSignature(buffer);
   if (contentType === 'image/jpeg') {
     return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   }
@@ -265,18 +452,38 @@ const matchesSignature = (buffer, contentType) => {
 };
 
 /**
+ * Nama folder penyimpanan desain untuk satu event.
+ *
+ * Id event berupa UUID; hanya huruf, angka, `-`, dan `_` yang diterima sehingga
+ * `..` maupun pemisah path tidak dapat mengarahkan penulisan file keluar dari
+ * `DESIGN_DIR`. Mengembalikan null bila id tidak aman dipakai sebagai folder.
+ */
+const STORAGE_SEGMENT_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const storageSegmentFor = (eventId) => {
+  const segment = String(eventId ?? '').trim();
+  return STORAGE_SEGMENT_PATTERN.test(segment) ? segment : null;
+};
+
+/**
  * Simpan gambar desain ke penyimpanan server.
  * @returns {Promise<{ filePath: string, absolutePath: string }>}
  */
 const saveDesignImage = async ({ eventId, buffer, contentType }) => {
-  const extension = ALLOWED_CONTENT_TYPES[contentType];
-  const directory = path.join(DESIGN_DIR, String(eventId));
+  const extension = extensionFor(contentType);
+  if (!extension) {
+    throw new TypeError('Format desain tiket harus PNG atau JPEG.');
+  }
+  const eventSegment = storageSegmentFor(eventId);
+  if (!eventSegment) {
+    throw new TypeError('Id event tidak valid untuk menyimpan desain tiket.');
+  }
+  const directory = path.join(DESIGN_DIR, eventSegment);
   await fsp.mkdir(directory, { recursive: true });
   const filename = `${Date.now()}-${randomUUID()}${extension}`;
   const absolutePath = path.join(directory, filename);
   await fsp.writeFile(absolutePath, buffer);
   return {
-    filePath: `${DESIGN_URL_PREFIX}/${eventId}/${filename}`,
+    filePath: `${DESIGN_URL_PREFIX}/${eventSegment}/${filename}`,
     absolutePath,
   };
 };
@@ -286,8 +493,16 @@ const designAbsolutePath = (design) => {
   if (!design || typeof design.file_path !== 'string') return null;
   if (!design.file_path.startsWith(`${DESIGN_URL_PREFIX}/`)) return null;
   const relative = design.file_path.slice(DESIGN_URL_PREFIX.length + 1);
-  const absolutePath = path.join(DESIGN_DIR, relative);
-  return absolutePath.startsWith(DESIGN_DIR) ? absolutePath : null;
+  const absolutePath = path.resolve(DESIGN_DIR, relative);
+  const inside = path.relative(DESIGN_DIR, absolutePath);
+  // `startsWith(DESIGN_DIR)` saja tidak cukup: folder saudara seperti
+  // `ticket-designs-lama` juga lolos. Pastikan hasil resolve benar-benar berada
+  // di dalam DESIGN_DIR dan bukan folder itu sendiri.
+  const escapes = !inside
+    || inside === '..'
+    || inside.startsWith(`..${path.sep}`)
+    || path.isAbsolute(inside);
+  return escapes ? null : absolutePath;
 };
 
 /** Hapus file desain lama bila berada di dalam direktori penyimpanan. */
@@ -306,52 +521,111 @@ const removeDesignFile = async (filePath) => {
 const templatePathFor = (format, orientation) => {
   const normalized = String(format || '').toLowerCase();
   if (normalized === 'png') {
-    const candidate = path.join(
-      TEMPLATE_DIR,
-      `ticket-template-${orientationOrDefault(orientation)}.png`,
-    );
+    const orientationName = orientationOrDefault(orientation);
+    const candidate = path.join(TEMPLATE_DIR, `ticket-template-${orientationName}.png`);
     if (fs.existsSync(candidate)) return candidate;
-    // Fallback template lama (landscape) agar tautan lama tetap berfungsi.
-    return fs.existsSync(TEMPLATE_PNG) ? TEMPLATE_PNG : null;
+    // Fallback HANYA untuk landscape: `ticket-template.png` adalah salinan
+    // template landscape, sehingga tidak boleh dikirim sebagai template portrait.
+    if (orientationName === 'landscape' && fs.existsSync(TEMPLATE_PNG)) return TEMPLATE_PNG;
+    return null;
   }
   return null; // PDF dirender dinamis agar konsisten dengan layout QR default.
 };
 
 /**
- * Ukuran kanvas PDF tiket.
+ * Ukuran halaman PDF tiket.
  *
- * Bila ada gambar desain, halaman mengikuti rasio gambar apa adanya (tanpa
- * crop / regangan). Bila tidak ada desain, dipakai ukuran kanvas orientasi.
+ * Kanvas bersifat TETAP per orientasi (landscape 842x594 pt, portrait
+ * 440x704 pt). Sebelumnya tinggi halaman diturunkan dari rasio file desain,
+ * sehingga tiket landscape bisa menjadi sangat pipih dan QR terlihat kecil.
+ * Gambar desain kustom kini digambar dengan skala seragam di dalam kanvas
+ * tersebut (lihat `imageFrameFor`) sehingga rasio aslinya tetap utuh.
+ *
+ * @param {{width: number, height: number}|null} imageSize dipertahankan demi
+ *   kompatibilitas pemanggil lama; ukuran halaman tidak lagi bergantung padanya.
  */
 const pageSizeFor = (imageSize, orientation) => {
   const spec = ORIENTATION_SPEC[orientationOrDefault(orientation)];
-  const hasImage = imageSize && imageSize.width > 0 && imageSize.height > 0;
-  if (!hasImage) return { width: spec.width, height: spec.height };
-  // Skala seragam: lebar tetap, tinggi mengikuti rasio asli gambar.
-  const width = spec.width;
-  const height = Math.round(width * (imageSize.height / imageSize.width));
-  return { width, height };
+  void imageSize;
+  return { width: spec.width, height: spec.height };
 };
+
+/**
+ * Persegi gambar desain kustom di dalam kanvas (contain-fit, tanpa distorsi).
+ *
+ * Bila rasio gambar sama dengan rasio kanvas, persegi ini menutup seluruh
+ * halaman. Bila berbeda (mis. desain lama 2.5:1), gambar tetap utuh dan sisa
+ * ruang menjadi mat berwarna ivory — tidak ada gambar yang dipotong/diregangkan.
+ */
+const imageFrameFor = (imageSize, canvas) => ticketPdf.artworkFrame(imageSize, canvas);
+
+
+/**
+ * Kotak QR dari fraksi desain, dihitung terhadap persegi gambar (bukan halaman)
+ * agar desain yang sudah tersimpan tetap menempatkan QR di titik yang sama pada
+ * ilustrasinya walau ukuran halaman berubah.
+ *
+ * Aturan (penting untuk pengaturan Organizer):
+ *  - UKURAN yang disimpan Organizer dipakai apa adanya (`size` x tinggi kanvas).
+ *  - Bila hasilnya di bawah `QR_MIN_POINTS`, QR dinaikkan ke batas minimum agar
+ *    tetap dapat dipindai; bila melebihi halaman, dipotong ke sisi terpendek.
+ *  - POSISI (x, y) digeser seperlunya bila QR akan keluar halaman, sehingga
+ *    ukuran yang diminta tidak diam-diam diperkecil hanya karena posisinya dekat
+ *    tepi kanan/bawah.
+ */
+const QR_MIN_POINTS = 100;
+const qrRectFromFractions = (fractions, frame) => {
+  const maxSide = Math.min(frame.width, frame.height);
+  const requested = fractions.size * frame.height;
+  const size = clamp(Math.max(requested, QR_MIN_POINTS), 1, maxSide);
+  return {
+    x: clamp(frame.x + fractions.x * frame.width, frame.x, frame.x + frame.width - size),
+    y: clamp(frame.y + fractions.y * frame.height, frame.y, frame.y + frame.height - size),
+    size,
+  };
+};
+
+/** Marker SOF JPEG yang memuat dimensi (SOF0..SOF15, kecuali DHT/JPG/DAC). */
+const isJpegSofMarker = (marker) =>
+  marker >= 0xc0 && marker <= 0xcf
+  && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
 
 /** Baca dimensi PNG/JPEG tanpa dependency gambar tambahan. */
 const readImageSize = (buffer) => {
   if (!buffer || buffer.length < 26) return null;
-  // PNG: lebar/tinggi pada IHDR (byte 16..23).
-  if (buffer[0] === 0x89 && buffer[1] === 0x50) {
+  // PNG: signature 8 byte, lalu chunk IHDR (panjang 4 byte, tipe 4 byte, data).
+  // Lebar/tinggi berada pada byte 16..23.
+  if (hasPngSignature(buffer)) {
+    if (buffer.subarray(12, 16).toString('latin1') !== 'IHDR') return null;
     return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
   }
   // JPEG: cari marker SOF0/SOF2.
   if (buffer[0] === 0xff && buffer[1] === 0xd8) {
     let offset = 2;
-    while (offset + 9 < buffer.length) {
+    while (offset + 1 < buffer.length) {
       if (buffer[offset] !== 0xff) {
         offset += 1;
         continue;
       }
       const marker = buffer[offset + 1];
+      // 0xFF berikutnya adalah fill byte, bukan awal marker.
+      if (marker === 0xff) {
+        offset += 1;
+        continue;
+      }
+      // Marker tanpa field panjang: TEM (0x01), RSTn (0xD0-0xD7), SOI (0xD8).
+      if (marker === 0x01 || marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7)) {
+        offset += 2;
+        continue;
+      }
+      // SOS/EOI: data scan dimulai sebelum SOF ditemukan, dimensi tidak terbaca.
+      if (marker === 0xda || marker === 0xd9) return null;
+      if (offset + 9 >= buffer.length) return null;
       const length = buffer.readUInt16BE(offset + 2);
-      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 &&
-          marker !== 0xc8 && marker !== 0xcc) {
+      // Panjang segmen minimal 2 byte (field panjang itu sendiri); nilai lain
+      // berarti berkas rusak dan offset tidak dapat dilanjutkan dengan aman.
+      if (length < 2) return null;
+      if (isJpegSofMarker(marker)) {
         return {
           height: buffer.readUInt16BE(offset + 5),
           width: buffer.readUInt16BE(offset + 7),
@@ -363,105 +637,212 @@ const readImageSize = (buffer) => {
   return null;
 };
 
-const formatDate = (value) => {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'Asia/Jakarta',
-  }).format(date);
+/* ------------------------------------------------------------------------- *
+ * Palet, tipografi, dan data tampilan tiket
+ * ------------------------------------------------------------------------- */
+
+/** Warna teks informasi: hitam netral agar kontras di atas artwork. */
+const TICKET_TEXT_COLOR = ticketPdf.TEXT_COLOR;
+
+/** Instruksi penukaran tiket (satu-satunya teks instruksi di tiket). */
+const EXCHANGE_INSTRUCTION = layoutSpec.EXCHANGE_INSTRUCTION;
+
+/**
+ * Format tanggal + waktu event untuk data tiket.
+ *
+ * Memakai zona waktu penyelenggaraan (WIB) seperti email tiket. Tanggal tidak
+ * valid menghasilkan string kosong, bukan "Invalid Date".
+ */
+const TICKET_SCHEDULE_FORMAT = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+
+const formatTicketSchedule = (ticket) => {
+  const raw = ticket?.event_date;
+  if (!raw) return '';
+  const date = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(date.getTime())) return '';
+  return TICKET_SCHEDULE_FORMAT.format(date);
 };
 
 /**
- * Gambar layout tiket default (dipakai saat Organizer tidak mengunggah desain
- * dan sebagai dasar template PDF). Mengikuti orientasi yang dipilih.
+ * Data tampilan tiket.
+ *
+ * Desain referensi hanya mencetak tiga teks dinamis: judul
+ * (`E-TIKET [NAMA ACARA]`), `ID TIKET: [ID]`, dan instruksi penukaran. Nilai
+ * lain (nama peserta, kategori, jadwal, lokasi) tetap tersedia di objek ini
+ * untuk konsumen lain, tetapi TIDAK dicetak pada tiket agar tata letak sesuai
+ * referensi dan tidak ada teks tambahan yang menutupi desain.
+ *
+ * `placeholder` dipakai template desain: tidak memuat data peserta sungguhan.
  */
-const drawDefaultLayout = (doc, { width, height }, { placeholder = false, orientation } = {}) => {
-  const normalized = orientationOrDefault(orientation);
-  const defaultInfo = DEFAULT_INFO_BY_ORIENTATION[normalized];
-  const defaultQr = DEFAULT_QR_BY_ORIENTATION[normalized];
-
-  doc.rect(0, 0, width, height).fill('#ffffff');
-  if (normalized === 'portrait') {
-    // Header penuh di atas, area informasi di tengah, QR di bawah.
-    doc.rect(0, 0, width, height * 0.11).fill('#1e3a8a');
-    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(18)
-      .text('E-TICKET', width * 0.08, height * 0.035, { width: width * 0.6 });
-    doc.fillColor('#c7d2fe').font('Helvetica').fontSize(8)
-      .text('E-Ticket Event Platform', width * 0.08, height * 0.075, {
-        width: width * 0.6,
-      });
-  } else {
-    doc.rect(0, 0, width * 0.3, height).fill('#1e3a8a');
-    doc.rect(width * 0.3, 0, width * 0.7, height * 0.12).fill('#eef2ff');
-    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(16)
-      .text('E-TICKET', width * 0.04, height * 0.12, { width: width * 0.22 });
-    doc.fillColor('#c7d2fe').font('Helvetica').fontSize(9)
-      .text('E-Ticket Event Platform', width * 0.04, height * 0.22, {
-        width: width * 0.22,
-      });
-  }
-
-  const infoX = width * defaultInfo.x;
-  const infoY = height * defaultInfo.y;
-  const infoWidth = width * defaultInfo.width;
-  doc.fillColor('#111111').font('Helvetica-Bold').fontSize(15)
-    .text('Nama Event', infoX, infoY, { width: infoWidth, ellipsis: true });
-  doc.fillColor('#374151').font('Helvetica').fontSize(10)
-    .text('Nama Peserta', infoX, infoY + 24, { width: infoWidth })
-    .text('Kategori Tiket', infoX, infoY + 42, { width: infoWidth })
-    .text('Tanggal & lokasi event', infoX, infoY + 58, { width: infoWidth })
-    .text('Kode tiket', infoX, infoY + 76, { width: infoWidth });
-
-  const qrSize = Math.min(
-    defaultQr.size * height,
-    (1 - defaultQr.x) * width,
-    (1 - defaultQr.y) * height,
-  );
-  const qrX = defaultQr.x * width;
-  const qrY = defaultQr.y * height;
-  doc.rect(qrX, qrY, qrSize, qrSize).lineWidth(1).strokeColor('#9ca3af').stroke();
+const ticketDisplayData = (ticket = {}, placeholder = false) => {
   if (placeholder) {
-    doc.fillColor('#6b7280').font('Helvetica').fontSize(8)
-      .text('AREA QR', qrX, qrY + qrSize / 2 - 4, {
-        width: qrSize,
-        align: 'center',
-      });
+    return {
+      eventTitle: 'Konser',
+      ticketId: 'ETK-6NGS2R',
+      attendeeName: 'Nama Peserta',
+      ticketTypeName: 'Kategori Tiket',
+      scheduleText: 'Selasa, 1 Desember 2026 19.00',
+      locationText: 'Jakarta Convention Center',
+      title: layoutSpec.ticketTitle('Konser'),
+      instruction: EXCHANGE_INSTRUCTION,
+    };
   }
+  const eventTitle = String(ticket.event_title ?? '').trim();
+  const location = String(ticket.location ?? '').trim();
+  const onlineUrl = String(ticket.online_url ?? '').trim();
+  const ticketId = String(ticket.ticket_code ?? '').trim() || '-';
+  return {
+    eventTitle: eventTitle || 'Nama event tidak tersedia',
+    ticketId,
+    attendeeName: String(ticket.attendee_name ?? '').trim() || 'Nama peserta tidak tersedia',
+    ticketTypeName: String(ticket.ticket_type_name ?? '').trim(),
+    scheduleText: formatTicketSchedule(ticket),
+    // Event daring tanpa lokasi tetap menampilkan kanal aksesnya.
+    locationText: location || (onlineUrl ? 'Online' : ''),
+    title: layoutSpec.ticketTitle(eventTitle || 'Nama event tidak tersedia'),
+    instruction: EXCHANGE_INSTRUCTION,
+  };
 };
 
-/** Render template PDF (ukuran & penanda posisi QR) sesuai orientasi. */
-const buildTemplatePdf = async ({ title = 'Template Desain Tiket', orientation } = {}) => {
+/** Teks tiap elemen tata letak untuk data tiket tertentu. */
+const layoutTexts = (data = {}) => ({
+  title: data.title ?? layoutSpec.ticketTitle(data.eventTitle),
+  ticketId: layoutSpec.ticketIdLine(data.ticketId),
+  instruction: data.instruction ?? EXCHANGE_INSTRUCTION,
+});
+
+/**
+ * Tentukan konfigurasi tata letak + kotak elemen yang dipakai satu tiket.
+ *
+ * @param {object|null} design desain ternormalisasi (boleh tanpa berkas gambar)
+ * @param {{orientation?: string, data?: object}} options
+ * @returns {{layout: object, resolved: object, texts: object}}
+ */
+const resolveTicketLayout = (design, { orientation, data } = {}) => {
+  const normalized = orientationOrDefault(orientation);
+  const layout = design && design.layout
+    ? layoutSpec.normalizeLayout(design.layout, { orientation: normalized })
+    : layoutSpec.defaultLayoutFor(normalized);
+  const texts = layoutTexts(data);
+  const resolved = layoutSpec.resolveLayout(layout, {
+    orientation: normalized,
+    title: texts.title,
+    ticketId: texts.ticketId,
+    instruction: texts.instruction,
+  });
+  return { layout, resolved, texts };
+};
+
+/* ------------------------------------------------------------------------- *
+ * Renderer PDF
+ * ------------------------------------------------------------------------- */
+
+/**
+ * PNG QR Code untuk satu tiket.
+ *
+ * Modul terang dibuat OPAQUE (bukan transparan) agar kontras tetap tinggi di
+ * atas alas putih. `margin: 2` memberi quiet zone 2 modul di dalam PNG;
+ * renderer menambah inset lagi sehingga quiet zone total ±4 modul.
+ *
+ * @param {number} sizePt sisi kotak QR pada kanvas (pt)
+ * @param {string} token token QR unik tiket
+ * @returns {Promise<Buffer>}
+ */
+const qrPngBuffer = (sizePt, token) => QRCode.toBuffer(token, {
+  type: 'png',
+  margin: 2,
+  width: Math.max(640, Math.round(sizePt * 4)),
+  errorCorrectionLevel: 'M',
+  color: { dark: '#000000', light: '#FFFFFF' },
+});
+
+/**
+ * Template desain tiket (kanvas + penanda area elemen).
+ *
+ * Penanda berupa kotak putus-putus TANPA teks contoh, sehingga desain yang
+ * diunggah Organizer (hasil mendesain di atas template) tidak memuat teks
+ * ganda saat tiket final dirender.
+ *
+ * @param {{title?: string, orientation?: string, layout?: object}} [options]
+ * @returns {Promise<Buffer>}
+ */
+const buildTemplatePdf = async ({
+  title = 'Template Desain Tiket', orientation, layout: layoutOverride,
+} = {}) => {
   const normalized = orientationOrDefault(orientation);
   const { width, height } = ORIENTATION_SPEC[normalized];
-  const doc = new PDFDocument({ size: [width, height], margin: 0 });
+  const doc = new PDFDocument({
+    size: [width, height],
+    margin: 0,
+    info: { Title: `${title} (${normalized})`, Creator: 'E-Ticket Event Platform' },
+  });
   const chunks = [];
   doc.on('data', (chunk) => chunks.push(chunk));
   const done = new Promise((resolve, reject) => {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
   });
-  drawDefaultLayout(doc, { width, height }, { placeholder: true, orientation: normalized });
-  const label = `${title} (${normalized === 'portrait' ? 'Portrait' : 'Landscape'})`;
-  doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(8)
-    .text(label, width * 0.05, height * 0.9, {
-      width: width * 0.9,
-      align: 'left',
-    });
+  const data = ticketDisplayData({}, true);
+  const design = layoutOverride
+    ? normalizeDesign({ layout: layoutOverride, orientation: normalized })
+    : null;
+  const { layout, resolved } = resolveTicketLayout(design, { orientation: normalized, data });
+  ticketPdf.drawTicket(doc, {
+    canvas: { width, height }, layout, resolved, qrMarker: true, textMarkers: true,
+  });
   doc.end();
   return done;
 };
 
 /**
+ * Desain yang BENAR-BENAR dipakai untuk merender tiket.
+ *
+ * Aturan produk: bila Organizer sudah mengunggah desain, desain itulah yang
+ * wajib dipakai. Karena itu kandidat dicoba berurutan (desain kategori ->
+ * desain event) dan yang dipakai adalah kandidat PERTAMA yang file-nya benar
+ * benar ada. Referensi JSON yang menunjuk file hilang (mis. storage
+ * dibersihkan) dilewati, sehingga tiket memakai desain event — bukan langsung
+ * jatuh ke desain default sistem. Konfigurasi tata letak tetap diambil dari
+ * kandidat berprioritas tertinggi (lihat `resolveTicketLayout`).
+ *
+ * @param {Array<object|null>} candidates desain ternormalisasi, berurutan prioritas
+ * @returns {Promise<{design: object|null, buffer: Buffer|null,
+ *   imageSize: {width: number, height: number}|null}>}
+ */
+const resolveDesignAsset = async (candidates) => {
+  for (const candidate of candidates) {
+    if (!candidate || !candidate.file_path) continue;
+    const absolutePath = designAbsolutePath(candidate);
+    if (!absolutePath) continue;
+    try {
+      const buffer = await fsp.readFile(absolutePath);
+      return { design: candidate, buffer, imageSize: readImageSize(buffer) };
+    } catch (_error) {
+      // File hilang/tidak terbaca: lanjut ke kandidat berikutnya.
+    }
+  }
+  return { design: null, buffer: null, imageSize: null };
+};
+
+/**
  * Render tiket final (PDF) memakai desain terpilih.
  *
- * Prioritas desain: kategori tiket -> desain default event -> layout default
- * sistem. Orientasi diambil dari desain yang menang, lalu dari default event,
- * lalu dari parameter `orientation`. QR selalu ditanam pada posisi yang
- * ditentukan desain tersebut, dan gambar desain digambar dengan skala seragam
- * sehingga proporsinya tidak berubah.
+ * Prioritas desain: kategori tiket -> desain event -> desain default sistem.
+ * Orientasi diambil dari desain yang menang, lalu dari kolom orientasi, lalu
+ * dari parameter `orientation`.
+ *
+ * Ukuran halaman SELALU kanvas tetap orientasi (landscape 842x594 pt). Desain
+ * kustom digambar `contain` (tanpa potong/regang) sebagai background utama; di
+ * atasnya dicetak judul, ID tiket, instruksi, dan QR Code sesuai konfigurasi
+ * tata letak yang tersimpan (sumber yang sama dengan editor & pratinjau).
  *
  * @param {object} ticket baris tiket lengkap (lihat [loadTicketForPdf])
  * @returns {Promise<Buffer>}
@@ -469,28 +850,35 @@ const buildTemplatePdf = async ({ title = 'Template Desain Tiket', orientation }
 const buildTicketPdf = async (ticket) => {
   const typeDesign = normalizeDesign(ticket.ticket_type_design);
   const eventDesign = normalizeDesign(ticket.event_ticket_design);
-  const design = typeDesign || eventDesign;
+  // Tata letak: kategori -> event -> default sistem (walau berkas gambar hilang).
+  const preferredDesign = typeDesign || eventDesign;
   // Urutan orientasi: kolom kategori tiket -> kolom event -> JSON desain ->
   // default sistem. Kolom dibaca lebih dulu karena orientasi tetap tersimpan
-  // walau Organizer belum mengunggah file desain; nilai NULL berarti
-  // "belum diatur" sehingga mewarisi level di atasnya.
+  // walau Organizer belum mengunggah file desain.
   const orientation = orientationOrDefault(
     ticket.ticket_type_orientation
       || ticket.event_ticket_orientation
       || designOrientationOf(ticket.ticket_type_design)
       || designOrientationOf(ticket.event_ticket_design)
-      || design?.orientation
+      || preferredDesign?.orientation
       || ticket.orientation,
   );
-  const absoluteDesignPath = design ? designAbsolutePath(design) : null;
-  const hasDesignFile = Boolean(
-    absoluteDesignPath && fs.existsSync(absoluteDesignPath),
-  );
-  const designBuffer = hasDesignFile ? await fsp.readFile(absoluteDesignPath) : null;
-  const imageSize = designBuffer ? readImageSize(designBuffer) : null;
+  // Artwork: file yang benar-benar ada (kategori -> event).
+  const { buffer: designBuffer, imageSize } = await resolveDesignAsset([typeDesign, eventDesign]);
   const { width, height } = pageSizeFor(imageSize, orientation);
 
-  const doc = new PDFDocument({ size: [width, height], margin: 0 });
+  const data = ticketDisplayData(ticket, false);
+  const { layout, resolved } = resolveTicketLayout(preferredDesign, { orientation, data });
+  const doc = new PDFDocument({
+    size: [width, height],
+    margin: 0,
+    info: {
+      Title: `E-Tiket ${data.eventTitle} - ${data.attendeeName}`,
+      Author: 'E-Ticket Event Platform',
+      Subject: `E-Tiket ${data.eventTitle} (${data.ticketId})`,
+      Keywords: `${data.ticketId}, e-ticket, ${data.eventTitle}`,
+    },
+  });
   const chunks = [];
   doc.on('data', (chunk) => chunks.push(chunk));
   const done = new Promise((resolve, reject) => {
@@ -498,79 +886,20 @@ const buildTicketPdf = async (ticket) => {
     doc.on('error', reject);
   });
 
-  if (designBuffer) {
-    // Skala seragam: gambar mengisi kanvas tanpa distorsi (rasio halaman =
-    // rasio gambar).
-    doc.image(designBuffer, 0, 0, { width, height });
-  } else {
-    drawDefaultLayout(doc, { width, height }, { orientation });
-  }
-
-  const qr = design ? design.qr : DEFAULT_QR_BY_ORIENTATION[orientation];
-  const info = design ? design.info : DEFAULT_INFO_BY_ORIENTATION[orientation];
-  const qrSize = Math.min(
-    qr.size * height,
-    (1 - qr.x) * width,
-    (1 - qr.y) * height,
-  );
-  const qrX = qr.x * width;
-  const qrY = qr.y * height;
-
-  const token = rawTokenFor(ticket);
-  const qrBuffer = await QRCode.toBuffer(token, {
-    type: 'png',
-    margin: 1,
-    width: Math.max(256, Math.round(qrSize * 4)),
-    errorCorrectionLevel: 'M',
+  const qrBuffer = await qrPngBuffer(resolved.qr.size, rawTokenFor(ticket));
+  ticketPdf.drawTicket(doc, {
+    canvas: { width, height },
+    layout,
+    resolved,
+    artwork: designBuffer,
+    artworkSize: imageSize,
+    qrBuffer,
   });
-  if (!designBuffer) {
-    doc.rect(qrX - 4, qrY - 4, qrSize + 8, qrSize + 8).fill('#ffffff');
-  }
-  doc.image(qrBuffer, qrX, qrY, { width: qrSize, height: qrSize });
-
-  const infoX = info.x * width;
-  const infoY = info.y * height;
-  const infoWidth = Math.max(80, info.width * width);
-  // Nama event WAJIB teks asli dari database; tidak pernah diganti "Event"
-  // atau placeholder lain kecuali datanya benar-benar kosong.
-  const eventTitle = String(ticket.event_title ?? '').trim();
-  const attendeeName = String(ticket.attendee_name ?? '').trim();
-  const ticketTypeName = String(ticket.ticket_type_name ?? '').trim();
-  doc.fillColor(info.color).font('Helvetica-Bold').fontSize(14)
-    .text(eventTitle || 'Nama event tidak tersedia', infoX, infoY, {
-      width: infoWidth,
-      height: 34,
-      ellipsis: true,
-    });
-  doc.font('Helvetica').fontSize(10)
-    .text(attendeeName || 'Nama peserta tidak tersedia', infoX, infoY + 36, {
-      width: infoWidth,
-      ellipsis: true,
-    })
-    .text(ticketTypeName || 'Kategori tidak tersedia', infoX, infoY + 52, {
-      width: infoWidth,
-      ellipsis: true,
-    })
-    .text(
-      `${formatDate(ticket.event_date)} - ${ticket.location || ticket.online_url || 'Online'}`,
-      infoX,
-      infoY + 68,
-      { width: infoWidth, ellipsis: true },
-    )
-    .text(`Kode tiket: ${ticket.ticket_code || '-'}`, infoX, infoY + 84, {
-      width: infoWidth,
-      ellipsis: true,
-    });
-  if (ticket.order_number) {
-    doc.text(`No. registrasi: ${ticket.order_number}`, infoX, infoY + 100, {
-      width: infoWidth,
-      ellipsis: true,
-    });
-  }
 
   doc.end();
   return done;
 };
+
 
 /** Muat data tiket + desain yang berlaku untuk penerbitan. */
 const loadTicketForPdf = (ticketId) => getOne(
@@ -598,19 +927,34 @@ module.exports = {
   ALLOWED_CONTENT_TYPES,
   MAX_UPLOAD_BYTES,
   DEFAULT_QR,
-  DEFAULT_INFO,
   ORIENTATIONS,
   DEFAULT_ORIENTATION,
   ORIENTATION_SPEC,
   DEFAULT_QR_BY_ORIENTATION,
-  DEFAULT_INFO_BY_ORIENTATION,
+  LANDSCAPE_CANVAS,
+  PORTRAIT_CANVAS,
+  TICKET_TEXT_COLOR,
+  EXCHANGE_INSTRUCTION,
+  QR_MIN_POINTS,
+  QR_PLACEMENT_LIMITS,
   STORAGE_ROOT,
   DESIGN_URL_PREFIX,
+  // Modul tata letak & font (satu sumber kebenaran desain tiket).
+  layoutSpec,
+  ticketFonts,
+  ticketPdf,
+  LAYOUT_VERSION: layoutSpec.LAYOUT_VERSION,
+  TEXT_KEYS: layoutSpec.TEXT_KEYS,
+  DEFAULT_LAYOUT_BY_ORIENTATION: layoutSpec.DEFAULT_LAYOUT_BY_ORIENTATION,
   normalizeOrientation,
   orientationOrDefault,
   designOrientationOf,
   normalizeDesign,
   validateUploadPayload,
+  validateQrPlacement,
+  validateLayoutPayload,
+  applyQrPlacement,
+  applyLayoutPlacement,
   saveDesignImage,
   removeDesignFile,
   designAbsolutePath,
@@ -620,4 +964,10 @@ module.exports = {
   loadTicketForPdf,
   readImageSize,
   pageSizeFor,
+  imageFrameFor,
+  qrRectFromFractions,
+  ticketDisplayData,
+  layoutTexts,
+  resolveTicketLayout,
+  resolveDesignAsset,
 };

@@ -99,6 +99,10 @@ class TicketDesignService {
   }
 
   /// Unggah desain. [scope] `event` (default event) atau `ticket_type`.
+  ///
+  /// [layout] adalah konfigurasi tata letak yang sedang diatur Organizer,
+  /// sehingga desain baru langsung memakai posisi/ukuran yang terlihat di
+  /// pratinjau (bukan default sistem).
   Future<TicketDesignModel> upload({
     required String eventId,
     required Uint8List bytes,
@@ -106,8 +110,7 @@ class TicketDesignService {
     String scope = 'event',
     String? ticketTypeId,
     TicketOrientation orientation = TicketOrientation.landscape,
-    TicketQrPlacement? qr,
-    TicketInfoPlacement? info,
+    TicketLayoutModel? layout,
   }) async {
     if (!allowedContentTypes.contains(contentType)) {
       throw const TicketDesignException('Format desain harus PNG atau JPEG.');
@@ -125,6 +128,7 @@ class TicketDesignService {
       );
     }
 
+    final effectiveLayout = layout ?? TicketLayoutModel.defaultsFor(orientation);
     try {
       final response = await _api.put(
         '/events/$eventId/ticket-design',
@@ -134,9 +138,7 @@ class TicketDesignService {
           'content_type': contentType,
           'image_base64': base64Encode(bytes),
           'orientation': orientation.value,
-          'qr': (qr ?? TicketDesignModel.defaultQrFor(orientation)).toJson(),
-          'info':
-              (info ?? TicketDesignModel.defaultInfoFor(orientation)).toJson(),
+          'layout': effectiveLayout.toJson(),
         },
       );
       final design = response['design'];
@@ -148,6 +150,62 @@ class TicketDesignService {
       throw TicketDesignException(error.message);
     }
   }
+
+  /// Simpan KONFIGURASI TATA LETAK (posisi & ukuran judul, ID tiket, instruksi,
+  /// serta QR Code) tanpa mengunggah ulang berkas desain.
+  ///
+  /// Berlaku juga bila belum ada berkas desain: tiket default sistem memakai
+  /// tata letak yang sama, sehingga Organizer dapat mengatur posisi elemen
+  /// tanpa harus mengunggah gambar. Backend memvalidasi tumpang tindih dan
+  /// menolak konfigurasi yang menutupi tulisan.
+  Future<TicketDesignModel> saveLayout({
+    required String eventId,
+    required TicketLayoutModel layout,
+    String scope = 'event',
+    String? ticketTypeId,
+  }) async {
+    if (scope == 'ticket_type' &&
+        (ticketTypeId == null || ticketTypeId.isEmpty)) {
+      throw const TicketDesignException(
+        'Pilih kategori tiket untuk desain khusus kategori.',
+      );
+    }
+    try {
+      final response = await _api.put(
+        '/events/$eventId/ticket-design',
+        body: <String, dynamic>{
+          'scope': scope,
+          'ticket_type_id': ?ticketTypeId,
+          'layout_only': true,
+          'layout': layout.toJson(),
+        },
+      );
+      final design = response['design'];
+      if (design is! Map) {
+        throw const TicketDesignException('Respons desain tiket tidak valid.');
+      }
+      return TicketDesignModel.fromJson(Map<String, dynamic>.from(design));
+    } on AppException catch (error) {
+      throw TicketDesignException(error.message);
+    }
+  }
+
+  /// Simpan pengaturan posisi & ukuran QR saja (kompatibilitas).
+  ///
+  /// Delegasi ke [saveLayout]: QR adalah bagian dari konfigurasi tata letak,
+  /// sehingga hanya ada satu jalur penyimpanan.
+  Future<TicketDesignModel> saveQrPlacement({
+    required String eventId,
+    required TicketQrPlacement qr,
+    String scope = 'event',
+    String? ticketTypeId,
+    TicketLayoutModel? layout,
+  }) => saveLayout(
+    eventId: eventId,
+    layout: (layout ?? TicketLayoutModel.defaultLandscape).copyWith(qr: qr),
+    scope: scope,
+    ticketTypeId: ticketTypeId,
+  );
 
   /// Hapus desain sehingga tiket kembali memakai desain default sistem.
   Future<void> remove({

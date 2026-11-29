@@ -395,11 +395,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             icon: const Icon(Icons.notifications_outlined),
           ),
-          IconButton(
-            tooltip: 'Segarkan Data',
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-          ),
         ],
       ),
       body: RefreshIndicator(

@@ -83,13 +83,6 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
             Tab(icon: Icon(Icons.receipt_outlined), text: 'Pembayaran Paket'),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan Data',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadAllData,
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

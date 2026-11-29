@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/validators/input_validator.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
+import '../widgets/auth_form_widgets.dart';
+import '../widgets/auth_shell.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -17,155 +18,158 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
     super.dispose();
   }
 
+  /// Kembali ke Login: `pop` bila halaman dibuka dari Login, atau ganti route
+  /// bila Register dibuka langsung (mis. tautan `/register`).
+  void _goToLogin() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    navigator.pushReplacementNamed(AppRoutes.login);
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    FocusScope.of(context).unfocus();
     final auth = context.read<AuthProvider>();
+    // Cegah pengiriman berulang saat request masih berjalan.
+    if (auth.isLoading) return;
+    // Pesan error dari percobaan sebelumnya tidak ditampilkan lagi.
+    auth.clearError();
+    if (!_formKey.currentState!.validate()) {
+      setState(() {});
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final messenger = ScaffoldMessenger.of(context);
     final success = await auth.register(
       name: _name.text,
       email: _email.text.trim(),
       password: _password.text,
     );
     if (!mounted) return;
-    if (!success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.error ?? 'Pendaftaran gagal.')),
-      );
-      return;
-    }
+    // Pesan gagal ditampilkan AuthErrorBanner dari `auth.error`.
+    if (!success) return;
     // Akun Organizer berhasil dibuat: beri konfirmasi lalu arahkan ke halaman
     // yang sesuai dengan role yang dikembalikan server (AuthGate / dashboard).
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       const SnackBar(content: Text('Akun penyelenggara berhasil dibuat.')),
     );
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.initial, (_) => false);
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.initial, (_) => false);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppTheme.surfaceColor,
-        appBar: AppBar(
-          title: const Text('Daftar Penyelenggara'),
-          backgroundColor: AppTheme.pureWhite,
-          foregroundColor: AppTheme.offBlack,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-          ),
-        ),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: AppTheme.pureWhite,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.subtleGray),
-                ),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Buat akun penyelenggara event. Hak Admin hanya dapat diberikan oleh administrator platform.',
-                        style: TextStyle(color: AppTheme.slateGray, fontSize: 13.5, height: 1.4),
-                      ),
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        controller: _name,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama lengkap',
-                          prefixIcon: Icon(Icons.person_outline, color: AppTheme.primaryColor),
-                        ),
-                        textInputAction: TextInputAction.next,
-                        validator: (value) => InputValidator.required(value, field: 'Nama'),
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: Icon(Icons.email_outlined, color: AppTheme.primaryColor),
-                        ),
-                        validator: InputValidator.email,
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _password,
-                        obscureText: true,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _submit(),
-                        decoration: const InputDecoration(
-                          labelText: 'Kata sandi',
-                          prefixIcon: Icon(Icons.lock_outline, color: AppTheme.primaryColor),
-                        ),
-                        validator: InputValidator.password,
-                      ),
-                      const SizedBox(height: 20),
-                      Consumer<AuthProvider>(
-                        builder: (_, auth, _) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (auth.error != null) ...[
-                              Text(
-                                auth.error!,
-                                style: const TextStyle(color: AppTheme.errorColor),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.primaryColor,
-                                foregroundColor: AppTheme.pureWhite,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              onPressed: auth.isLoading ? null : _submit,
-                              child: auth.isLoading
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppTheme.pureWhite,
-                                      ),
-                                    )
-                                  : const Text('Daftar', style: TextStyle(fontWeight: FontWeight.w600)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        style: TextButton.styleFrom(foregroundColor: AppTheme.primaryColor),
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Sudah punya akun? Masuk'),
-                      ),
-                    ],
-                  ),
-                ),
+  Widget build(BuildContext context) {
+    return AuthShell(
+      headerSubtitle: 'Daftar sekarang untuk mengakses e-tiket.',
+      title: 'Daftar Akun',
+      description:
+          'Akun baru terdaftar sebagai Penyelenggara Acara. Hak Admin '
+          'diberikan oleh administrator platform.',
+      form: Form(
+        key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: Consumer<AuthProvider>(
+          builder: (context, auth, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AuthTextField(
+                fieldKey: const Key('register-name-field'),
+                controller: _name,
+                hintText: 'Nama Lengkap',
+                icon: Icons.person_outline,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const <String>[AutofillHints.name],
+                enabled: !auth.isLoading,
+                validator: (value) =>
+                    InputValidator.required(value, field: 'Nama lengkap'),
               ),
-            ),
+              const SizedBox(height: 14),
+              AuthTextField(
+                fieldKey: const Key('register-email-field'),
+                controller: _email,
+                hintText: 'Email',
+                icon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const <String>[AutofillHints.email],
+                enabled: !auth.isLoading,
+                validator: InputValidator.email,
+              ),
+              const SizedBox(height: 14),
+              AuthTextField(
+                fieldKey: const Key('register-password-field'),
+                controller: _password,
+                hintText: 'Password',
+                icon: Icons.lock_outline,
+                obscureText: _obscurePassword,
+                onToggleObscure: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                visibilityToggleKey: const Key(
+                  'register-password-visibility-toggle',
+                ),
+                textInputAction: TextInputAction.next,
+                autofillHints: const <String>[AutofillHints.newPassword],
+                enabled: !auth.isLoading,
+                // Sama dengan aturan backend: minimal 6 karakter.
+                helperText: 'Minimal 6 karakter.',
+                validator: InputValidator.password,
+              ),
+              const SizedBox(height: 14),
+              AuthTextField(
+                fieldKey: const Key('register-confirm-password-field'),
+                controller: _confirmPassword,
+                hintText: 'Konfirmasi Password',
+                icon: Icons.lock_outline,
+                obscureText: _obscureConfirmPassword,
+                onToggleObscure: () => setState(
+                  () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                ),
+                visibilityToggleKey: const Key(
+                  'register-confirm-password-visibility-toggle',
+                ),
+                textInputAction: TextInputAction.done,
+                autofillHints: const <String>[AutofillHints.newPassword],
+                enabled: !auth.isLoading,
+                onFieldSubmitted: (_) => _submit(),
+                validator: (value) =>
+                    InputValidator.confirmPassword(value, _password.text),
+              ),
+              AuthErrorBanner(message: auth.error),
+              const SizedBox(height: 18),
+              AuthPrimaryButton(
+                buttonKey: const Key('register-submit-button'),
+                label: 'Daftar',
+                trailingIcon: Icons.arrow_forward,
+                isLoading: auth.isLoading,
+                onPressed: _submit,
+              ),
+              // `atau lanjut dengan` + tombol Google hanya dirender bila
+              // integrasi Google Sign-In benar-benar tersedia.
+              const AuthSocialSection(),
+            ],
           ),
         ),
-      );
+      ),
+      footer: AuthFooterLink(
+        question: 'Sudah punya akun?',
+        action: 'Masuk',
+        onPressed: _goToLogin,
+      ),
+    );
+  }
 }

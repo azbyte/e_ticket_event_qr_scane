@@ -61,6 +61,17 @@ class AppConfig {
     defaultValue: false,
   );
 
+  /// Password demo untuk mode `MOCK_MODE=true`.
+  ///
+  /// Persona demo tidak memakai akun database, sehingga tidak ada hash password
+  /// sungguhan. Nilai ini **bukan** kredensial produksi dan hanya dipakai untuk
+  /// memverifikasi alur "password salah" saat mode demo dijalankan. Dapat
+  /// diganti saat build: `--dart-define=DEMO_PASSWORD=...`.
+  static const String demoPassword = String.fromEnvironment(
+    'DEMO_PASSWORD',
+    defaultValue: 'demo1234',
+  );
+
   /// Override origin aplikasi publik, mis.
   /// `--dart-define=APP_PUBLIC_URL=https://tiket.example.com`.
   static const String _publicAppUrlOverride = String.fromEnvironment(
@@ -103,6 +114,28 @@ class AppConfig {
     return (fallback == null || fallback.isEmpty) ? null : fallback;
   }
 
+  /// Origin aplikasi contoh pada mode demo (`MOCK_MODE=true`).
+  ///
+  /// Dipakai tautan yang dibuat tanpa server agar tetap dapat ditampilkan dan
+  /// disalin. Sama dengan origin yang dipakai fixture event demo.
+  static const String demoAppOrigin = 'https://demo.eticket.local';
+
+  /// Tautan akses staf SATU event: `{origin}/staff-access/event/{eventId}`.
+  ///
+  /// Satu tautan dipakai bersama seluruh staf pada event tersebut; identitas staf
+  /// ditentukan oleh kode akses unik yang ia masukkan pada halaman itu. Backend
+  /// (`invite_url`) mengirim tautan yang sama untuk semua staf event, sehingga
+  /// nilai itu dipakai sebagai fallback ketika origin aplikasi tidak dapat
+  /// ditentukan (mis. Android tanpa `--dart-define=APP_PUBLIC_URL`).
+  static String? publicStaffEventAccessUrl(String eventId, {String? serverUrl}) {
+    final id = eventId.trim();
+    if (id.isEmpty) return null;
+    final origin = publicAppOrigin;
+    if (origin != null) return '$origin/staff-access/event/$id';
+    final fallback = serverUrl?.trim();
+    return (fallback == null || fallback.isEmpty) ? null : fallback;
+  }
+
   /// Origin backend (tanpa `/api`) untuk memuat media seperti desain tiket.
   static String get apiOrigin {
     var base = apiBaseUrl;
@@ -125,4 +158,3 @@ class AppConfig {
     return value.startsWith('/') ? '$apiOrigin$value' : '$apiOrigin/$value';
   }
 }
-

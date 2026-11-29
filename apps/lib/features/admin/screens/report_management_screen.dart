@@ -78,13 +78,6 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Admin Support Center'),
-            actions: [
-              IconButton(
-                tooltip: 'Segarkan Laporan',
-                icon: const Icon(Icons.refresh),
-                onPressed: _loadData,
-              ),
-            ],
           ),
           body: Column(
             children: [

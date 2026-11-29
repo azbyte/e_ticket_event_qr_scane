@@ -10,7 +10,8 @@ class SessionService {
   static const _profileNameKey = 'profile_name';
   static const _orderAccessTokenPrefix = 'order_access_token_';
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
-  final StreamController<void> _invalidated = StreamController<void>.broadcast();
+  final StreamController<void> _invalidated =
+      StreamController<void>.broadcast();
 
   /// Cadangan dalam memori bila secure storage tidak tersedia.
   ///
@@ -44,8 +45,19 @@ class SessionService {
     return _memoryToken;
   }
 
-  Future<void> saveToken(String token) async {
+  Future<void> saveToken(String token, {bool persist = true}) async {
     _memoryToken = token;
+    if (!persist) {
+      // Opsi "Tetap masuk" tidak dicentang: sesi hanya berlaku selama aplikasi
+      // berjalan. Token yang mungkin tersimpan dari sesi sebelumnya dihapus agar
+      // aplikasi tidak memulihkan sesi saat dibuka kembali.
+      try {
+        await _storage.delete(key: _tokenKey);
+      } catch (_) {
+        // Secure storage tidak tersedia; token memori tetap menjadi sesi aktif.
+      }
+      return;
+    }
     try {
       await _storage.write(key: _tokenKey, value: token);
     } catch (_) {
@@ -74,7 +86,9 @@ class SessionService {
 
   Future<String?> readOrderAccessToken(String orderId) async {
     try {
-      final value = await _storage.read(key: '$_orderAccessTokenPrefix$orderId');
+      final value = await _storage.read(
+        key: '$_orderAccessTokenPrefix$orderId',
+      );
       if (value != null) return value;
     } catch (_) {
       // abaikan, gunakan cadangan memori
@@ -85,7 +99,10 @@ class SessionService {
   Future<void> saveOrderAccessToken(String orderId, String token) async {
     _memoryOrderTokens[orderId] = token;
     try {
-      await _storage.write(key: '$_orderAccessTokenPrefix$orderId', value: token);
+      await _storage.write(
+        key: '$_orderAccessTokenPrefix$orderId',
+        value: token,
+      );
     } catch (_) {
       // abaikan, nilai tetap tersedia di memori
     }

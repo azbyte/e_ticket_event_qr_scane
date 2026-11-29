@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/report_provider.dart';
 import '../../../routes/app_routes.dart';
@@ -33,15 +34,45 @@ class AdminTabController extends StatefulWidget {
   State<AdminTabController> createState() => _AdminTabControllerState();
 }
 
-class _AdminTabControllerState extends State<AdminTabController> {
+class _AdminTabControllerState extends State<AdminTabController>
+    with SingleTickerProviderStateMixin {
   late int _currentIndex;
   late final ReportProvider _reportProvider;
+
+  /// Fade singkat saat konten tab berganti.
+  ///
+  /// `IndexedStack` dipertahankan apa adanya sehingga state setiap tab (form,
+  /// posisi scroll, data yang sudah dimuat) tidak hilang. Yang dianimasikan
+  /// hanya opasitas pembungkusnya.
+  late final AnimationController _tabFadeController = AnimationController(
+    vsync: this,
+    duration: AppMotion.indexedTabFade,
+    value: 1,
+  );
+  late final Animation<double> _tabFade = CurvedAnimation(
+    parent: _tabFadeController,
+    curve: AppMotion.enter,
+  );
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     _reportProvider = widget.reportProvider ?? ReportProvider();
+  }
+
+  @override
+  void dispose() {
+    _tabFadeController.dispose();
+    super.dispose();
+  }
+
+  void _selectTab(int index, int tabCount) {
+    if (index >= tabCount || index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+    // Mulai dari opasitas rendah lalu naik cepat; tidak ada rebuild tambahan
+    // pada halaman tab karena hanya pembungkus yang berubah.
+    _tabFadeController.forward(from: 0);
   }
 
   @override
@@ -59,9 +90,12 @@ class _AdminTabControllerState extends State<AdminTabController> {
 
     return Scaffold(
       backgroundColor: AppTheme.surfaceColor,
-      body: IndexedStack(
-        index: visibleIndex,
-        children: screens,
+      body: FadeTransition(
+        opacity: _tabFade,
+        child: IndexedStack(
+          index: visibleIndex,
+          children: screens,
+        ),
       ),
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
@@ -93,9 +127,7 @@ class _AdminTabControllerState extends State<AdminTabController> {
           selectedIndex: visibleIndex,
           backgroundColor: AppTheme.secondaryColor,
           indicatorColor: AppTheme.primaryColor,
-          onDestinationSelected: (idx) {
-            if (idx < screens.length) setState(() => _currentIndex = idx);
-          },
+          onDestinationSelected: (idx) => _selectTab(idx, screens.length),
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.admin_panel_settings_outlined),

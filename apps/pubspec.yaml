@@ -38,6 +38,10 @@ dependencies:
   provider: ^6.1.2
   image_picker: ^1.2.3
   url_launcher: ^6.3.2
+  # Sudah tersedia transitif di pohon dependency Flutter; dideklarasikan agar
+  # unduhan berkas CSV staf di Flutter Web memakai package resmi (bukan
+  # `dart:html` yang deprecated).
+  web: ^1.1.2
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.

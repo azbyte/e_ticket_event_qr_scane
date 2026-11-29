@@ -15,6 +15,7 @@ import '../../../services/organizer_events/organizer_event_contract.dart';
 import '../../../services/organizer_events/organizer_event_repository.dart';
 import '../../../services/organizer_events/organizer_event_repository_factory.dart';
 import '../../../services/organizer_events/mock_organizer_event_repository.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 class EventModerationScreen extends StatefulWidget {
   const EventModerationScreen({super.key, this.repository});
@@ -166,7 +167,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
     final reasonController = TextEditingController(text: 'Dipulihkan oleh Super Admin');
     final formKey = GlobalKey<FormState>();
 
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Row(
@@ -228,7 +229,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
     final reasonController = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Row(
@@ -437,13 +438,6 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Moderasi & Event Platform'),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadEvents,
-          ),
-        ],
       ),
       body: Column(
         children: [

@@ -1,4 +1,7 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+
+import '../navigation/app_page_transitions.dart';
 
 /// Central application theme.
 ///
@@ -23,6 +26,19 @@ class AppTheme {
   static const Color slateGray = Color(0xFF7A7A7A); // Slate Gray
   static const Color ashGray = Color(0xFFA8A8A8); // Ash Gray
 
+  /// Kanvas hangat untuk halaman ber-ornamen (Dashboard Organizer).
+  ///
+  /// Referensi desain memakai off-white hangat (#FEFBFA) sehingga glow oranye
+  /// di latar menyatu tanpa terlihat sebagai kotak putih. Nilai ini hanya
+  /// dipakai sebagai latar halaman yang memintanya; tema global tidak berubah.
+  static const Color warmCanvas = Color(0xFFFEFBFA);
+
+  /// Latar pill aksi sekunder di atas permukaan putih (mis. tombol `Kelola`).
+  ///
+  /// Versi peach dari identitas terracotta agar tombol terbaca sebagai aksi
+  /// lembut, sesuai referensi desain dashboard.
+  static const Color softPeachBg = Color(0xFFFDE8D7);
+
   // Semantic Status Colors
   static const Color errorColor = Color(0xFFE03E3E); // Crimson Rose
   static const Color softRedBg = Color(0xFFFDF2F2); // Soft Crimson bg
@@ -30,6 +46,46 @@ class AppTheme {
   static const Color softGreenBg = Color(0xFFE8F5EE); // Soft Emerald bg
   static const Color warningColor = Color(0xFFD97706); // Warm Amber
   static const Color softAmberBg = Color(0xFFFEF3C7); // Soft Amber bg
+
+  // ---------------------------------------------------------------------
+  // Gradasi identitas (hitam → oranye)
+  // ---------------------------------------------------------------------
+
+  /// Ujung gradasi paling terang: oranye hangat hasil campuran warna utama
+  /// dengan amber tema, sehingga tetap satu keluarga warna.
+  static final Color brightAccent = Color.lerp(
+    primaryColor,
+    warningColor,
+    0.85,
+  )!;
+
+  /// Gradasi identitas: hitam pekat → terracotta → oranye terang.
+  ///
+  /// Dipakai header autentikasi, header kartu acara, dan elemen identitas lain
+  /// agar definisi gradasi hanya ada di satu tempat.
+  static final LinearGradient brandGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: <Color>[
+      offBlack,
+      offBlack,
+      primaryDarkColor,
+      primaryColor,
+      brightAccent,
+    ],
+    stops: const <double>[0, 0.18, 0.48, 0.78, 1],
+  );
+
+  /// Gradasi tombol/aksi utama: hitam → terracotta → oranye terang.
+  ///
+  /// Arah horizontal dipakai agar teks putih tetap kontras pada seluruh
+  /// panjang tombol.
+  static final LinearGradient actionGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: <Color>[offBlack, primaryDarkColor, brightAccent],
+    stops: const <double>[0, 0.55, 1],
+  );
 
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
@@ -56,6 +112,20 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: surfaceColor,
+      // Animasi perpindahan halaman yang konsisten untuk seluruh aplikasi.
+      // MaterialPageRoute di semua layar otomatis memakai transisi ini tanpa
+      // mengubah route, parameter, maupun nilai kembaliannya. iOS/macOS tetap
+      // memakai transisi Cupertino agar gestur geser-untuk-kembali tidak hilang.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: AppPageTransitionsBuilder(),
+          TargetPlatform.linux: AppPageTransitionsBuilder(),
+          TargetPlatform.windows: AppPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: AppPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: const AppBarTheme(
         centerTitle: true,
         elevation: 0,

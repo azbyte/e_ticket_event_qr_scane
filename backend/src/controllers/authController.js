@@ -37,11 +37,17 @@ async function buildUniqueUsername(client, normalizedEmail) {
  * @access  Public
  */
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, confirm_password: confirmPassword, password_confirmation: passwordConfirmation } = req.body;
 
   if (!name || !email || !password) {
     res.status(400);
     throw new Error('Please provide name, email, and password');
+  }
+
+  const submittedConfirmation = confirmPassword !== undefined ? confirmPassword : passwordConfirmation;
+  if (submittedConfirmation !== undefined && submittedConfirmation !== password) {
+    res.status(400);
+    throw new Error('Password confirmation does not match');
   }
 
   const trimmedName = String(name).trim();
@@ -159,12 +165,22 @@ const loginUser = asyncHandler(async (req, res) => {
   }
 
   if (!user) {
-    res.status(401);
-    throw new Error('Invalid credentials');
+    // Pesan dibedakan agar aplikasi dapat menampilkan error pada field yang
+    // tepat (identitas vs password) sesuai permintaan pemilik produk.
+    // Bentuk response tetap `{ success, message }`; `code` hanya menambah
+    // penanda mesin yang stabil untuk klien.
+    return res.status(401).json({
+      success: false,
+      code: 'ACCOUNT_NOT_FOUND',
+      message: 'Account not found',
+    });
   }
   if (user.disabled_at) {
-    res.status(401);
-    throw new Error('This account is disabled');
+    return res.status(401).json({
+      success: false,
+      code: 'ACCOUNT_DISABLED',
+      message: 'This account is disabled',
+    });
   }
 
   // Bandingkan password. Hash yang tidak dikenal/rusak harus diperlakukan
@@ -178,8 +194,11 @@ const loginUser = asyncHandler(async (req, res) => {
     }
   }
   if (!isMatch) {
-    res.status(401);
-    throw new Error('Invalid credentials');
+    return res.status(401).json({
+      success: false,
+      code: 'INVALID_PASSWORD',
+      message: 'Incorrect password',
+    });
   }
 
   // Generate JWT

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
+import 'core/navigation/app_page_transitions.dart';
+import 'features/auth/screens/forgot_password_screen.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/profile_edit_screen.dart';
 import 'features/auth/screens/register_screen.dart';
@@ -38,6 +40,8 @@ import 'features/organizer/shell/access_denied_screen.dart';
 import 'features/organizer/support/organizer_support_screen.dart';
 import 'services/organizer_operations/organizer_permission.dart';
 import 'features/staff/screens/staff_dashboard_screen.dart';
+import 'features/staff/screens/staff_access_screen.dart';
+import 'features/staff/screens/staff_scanner_session_screen.dart';
 import 'features/tickets/screens/ticket_detail_screen.dart';
 import 'features/tickets/screens/ticket_list_screen.dart';
 import 'providers/auth_provider.dart';
@@ -66,6 +70,9 @@ class AppRouter {
         break;
       case AppRoutes.profileEdit:
         page = const ProfileEditScreen();
+        break;
+      case AppRoutes.forgotPassword:
+        page = const ForgotPasswordScreen();
         break;
       case AppRoutes.home:
       case AppRoutes.organizerDashboard:
@@ -139,9 +146,7 @@ class AppRouter {
       case AppRoutes.checkInHistory:
         page = args['eventId'] == null
             ? const StaffDashboardScreen()
-            : CheckInHistoryScreen(
-                eventId: args['eventId']?.toString() ?? '',
-              );
+            : CheckInHistoryScreen(eventId: args['eventId']?.toString() ?? '');
         break;
       case AppRoutes.adminDashboard:
         page = const AdminTabController();
@@ -201,6 +206,24 @@ class AppRouter {
           page = TicketDetailScreen(ticketId: parts[3]);
         } else if (parts.length == 2 && parts[0] == 'invite') {
           page = InvitationEntryScreen(token: parts[1]);
+        } else if (parts.length == 3 &&
+            parts[0] == 'staff-access' &&
+            parts[1] == 'event') {
+          // Tautan akses staf SATU event (mekanisme aktif): tautan sama untuk
+          // seluruh staf, kode akses per staf menentukan identitasnya.
+          page = StaffAccessScreen(eventId: parts[2]);
+        } else if (parts.length == 2 &&
+            parts[0] == 'staff-access' &&
+            parts[1] == 'scanner') {
+          // Scanner staf berbasis sesi kode akses. Layar memverifikasi sesi ke
+          // backend; tanpa sesi valid halaman menolak akses (tidak ada scanner).
+          page = StaffScannerSessionScreen(
+            eventId: args['eventId']?.toString(),
+          );
+        } else if (parts.length == 2 && parts[0] == 'staff-access') {
+          // Tautan undangan staf: selalu meminta kode akses, tidak pernah
+          // langsung membuka scanner.
+          page = StaffAccessScreen(invitationId: parts[1]);
         } else if (parts.length == 2 && parts[0] == 'registration') {
           // Alur pendaftaran guest melalui tautan pendaftaran (PRD §7).
           // Wajib memakai layar guest: peserta tidak perlu login, dan formulir
@@ -238,7 +261,8 @@ class AppRouter {
             eventId: parts[2],
             eventName: args['eventName']?.toString() ?? 'Event',
             contextScope:
-                _organizerContextFor(parts[2], args) ?? _ownerFallback(parts[2]),
+                _organizerContextFor(parts[2], args) ??
+                _ownerFallback(parts[2]),
           );
         } else if (parts.length == 4 &&
             parts[0] == 'organizer' &&
@@ -248,7 +272,8 @@ class AppRouter {
             eventId: parts[2],
             eventName: args['eventName']?.toString() ?? 'Event',
             contextScope:
-                _organizerContextFor(parts[2], args) ?? _ownerFallback(parts[2]),
+                _organizerContextFor(parts[2], args) ??
+                _ownerFallback(parts[2]),
           );
         } else if (parts.length >= 2 && parts.first == 'admin') {
           page = const RoleGuard(admin: true);
@@ -320,10 +345,51 @@ class AppRouter {
       );
     }
 
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: guardedBuilder,
-    );
+    // Tab bottom navigation Organizer: Dashboard, Scan QR, dan Profil bukan
+    // halaman bertingkat, jadi tidak memakai slide dari kanan. Konten memudar
+    // masuk dengan geser vertikal sangat kecil (260 ms). Nama route, guard
+    // peran, dan pemanggilan `pushReplacementNamed` tidak berubah.
+    if (path == AppRoutes.organizerDashboard ||
+        path == AppRoutes.organizerScan ||
+        path == AppRoutes.organizerProfile) {
+      return appTabRoute<void>(
+        settings: settings,
+        builder: guardedBuilder,
+      );
+    }
+
+    // Transisi halus (fade + geser tipis) hanya untuk halaman autentikasi agar
+    // perpindahan Login ↔ Register ↔ Lupa Password terasa menyatu tanpa
+    // mengubah animasi navigasi halaman lain.
+    if (path == AppRoutes.login ||
+        path == AppRoutes.register ||
+        path == AppRoutes.forgotPassword) {
+      return PageRouteBuilder<void>(
+        settings: settings,
+        transitionDuration: const Duration(milliseconds: 260),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            guardedBuilder(context),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.02),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      );
+    }
+
+    return MaterialPageRoute<void>(settings: settings, builder: guardedBuilder);
   }
 
   /// Konteks membership untuk layar Organizer yang membutuhkan permission.
@@ -347,7 +413,8 @@ class AppRouter {
     return OrganizerMembershipContext.owner(
       eventId: eventId,
       userId: userId,
-      userName: args['userName']?.toString() ?? _authUserName ?? 'Penyelenggara',
+      userName:
+          args['userName']?.toString() ?? _authUserName ?? 'Penyelenggara',
     );
   }
 
@@ -386,6 +453,10 @@ class AppRouter {
     if (path == '/e' || path == '/registration') return true;
     return path.startsWith('/e/') ||
         path.startsWith('/invite/') ||
+        // Akses staf memakai kode akses (tanpa akun). Halaman scanner staf
+        // tetap menolak tanpa sesi valid, dan backend menolak setiap request
+        // tanpa sesi staf.
+        path.startsWith('/staff-access') ||
         path.startsWith('/registration/');
   }
 
@@ -408,8 +479,7 @@ class AppRouter {
       final path = uri.path.isEmpty ? '/' : uri.path;
       return uri.hasQuery ? '$path?${uri.query}' : path;
     }
-    if ((uri.path.isEmpty || uri.path == '/') &&
-        uri.fragment.startsWith('/')) {
+    if ((uri.path.isEmpty || uri.path == '/') && uri.fragment.startsWith('/')) {
       return uri.fragment;
     }
     return name;

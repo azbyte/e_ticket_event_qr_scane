@@ -12,13 +12,29 @@ const PUBLIC_EVENT_STATUSES = Object.freeze(['APPROVED', 'PUBLISHED']);
  * DATABASE_URL/JWT_SECRET).
  */
 const appPublicUrl = () =>
-  String(process.env.APP_PUBLIC_URL || 'http://localhost:5000').replace(/\/$/, '');
+  String(process.env.APP_PUBLIC_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 /** Tautan pendaftaran publik event: `{APP_PUBLIC_URL}/e/{eventId}`. */
 const buildPublicUrl = (eventId) => `${appPublicUrl()}/e/${eventId}`;
 
 /** Tautan undangan panitia: `{APP_PUBLIC_URL}/invite/{rawToken}`. */
 const buildInviteUrl = (rawToken) => `${appPublicUrl()}/invite/${rawToken}`;
+
+/**
+ * Tautan akses staf SATU event:
+ * `{APP_PUBLIC_URL}/staff-access/event/{eventId}`.
+ *
+ * Satu tautan dipakai bersama oleh seluruh staf pada event tersebut; identitas
+ * staf ditentukan oleh kode akses unik yang ia masukkan pada halaman itu. Tautan
+ * TIDAK memberi akses ke scanner dan tidak memuat kode akses apa pun, sehingga
+ * aman dibagikan lewat grup chat atau pengumuman internal.
+ *
+ * Tautan lama per undangan (`/staff-access/{invitationId}`) tetap dapat dibuka
+ * agar tautan yang sudah terlanjur dibagikan tidak langsung mati, tetapi backend
+ * tidak lagi membuatnya.
+ */
+const buildStaffAccessUrl = (eventId) =>
+  `${appPublicUrl()}/staff-access/event/${eventId}`;
 
 const isPubliclyVisible = (event) =>
   Boolean(event && event.is_public) &&
@@ -89,6 +105,7 @@ module.exports = {
   appPublicUrl,
   buildPublicUrl,
   buildInviteUrl,
+  buildStaffAccessUrl,
   publicUrlFor,
   isPubliclyVisible,
   PUBLIC_EVENT_STATUSES,

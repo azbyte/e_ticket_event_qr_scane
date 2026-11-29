@@ -126,13 +126,6 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
           child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
         ),
         title: const Text('Dashboard Staf Event'),
-        actions: [
-          IconButton(
-            tooltip: 'Muat ulang penugasan',
-            icon: const Icon(Icons.refresh, color: AppTheme.offBlack),
-            onPressed: _loadStaffAssignments,
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

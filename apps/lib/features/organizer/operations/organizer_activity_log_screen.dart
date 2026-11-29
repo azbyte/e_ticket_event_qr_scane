@@ -115,13 +115,6 @@ class _OrganizerActivityLogScreenState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Riwayat Aktivitas Acara'),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => setState(() {}),
-          ),
-        ],
       ),
       body: ListenableBuilder(
         listenable: _logger,

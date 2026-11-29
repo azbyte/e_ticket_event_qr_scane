@@ -14,7 +14,27 @@ function collectJavaScript(directory) {
   }
 }
 
-for (const directory of sourceDirs) collectJavaScript(path.join(root, directory));
+// Mode targeted: `node scripts/check-syntax.js src/controllers/authController.js`
+// hanya memeriksa path yang diberikan. Tanpa argumen, perilaku tetap sama dengan
+// CI (server.js + seluruh `src/`).
+const targets = process.argv.slice(2).filter((argument) => !argument.startsWith('-'));
+
+if (targets.length) {
+  files.length = 0;
+  for (const target of targets) {
+    const fullPath = path.resolve(root, target);
+    if (!fs.existsSync(fullPath)) {
+      process.stderr.write(`${target}: path not found\n`);
+      process.exitCode = 1;
+      continue;
+    }
+    if (fs.statSync(fullPath).isDirectory()) collectJavaScript(fullPath);
+    else files.push(fullPath);
+  }
+  if (process.exitCode === 1) process.exit();
+} else {
+  for (const directory of sourceDirs) collectJavaScript(path.join(root, directory));
+}
 
 let failed = false;
 for (const file of files) {

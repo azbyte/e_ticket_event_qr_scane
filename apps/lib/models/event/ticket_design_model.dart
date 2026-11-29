@@ -1,39 +1,16 @@
-/// Orientasi kanvas desain tiket (PRD §5).
-///
-/// Nilai string mengikuti kontrak backend (`landscape` / `portrait`) dan
-/// disimpan di kolom `ticket_design_orientation` sehingga tetap ada walau
-/// Organizer belum mengunggah file desain.
-enum TicketOrientation {
-  landscape('landscape', 'Landscape (horizontal)', 2.5),
-  portrait('portrait', 'Portrait (vertikal)', 1 / 1.6);
-
-  const TicketOrientation(this.value, this.label, this.widthToHeightRatio);
-
-  /// Nilai yang dikirim ke/diterima dari API.
-  final String value;
-
-  /// Label yang ditampilkan pada formulir Organizer.
-  final String label;
-
-  /// Rasio lebar:tinggi kanvas; dipakai untuk memvalidasi unggahan.
-  final double widthToHeightRatio;
-
-  bool get isPortrait => this == TicketOrientation.portrait;
-
-  static TicketOrientation fromValue(Object? raw) {
-    final value = raw?.toString().trim().toLowerCase();
-    return TicketOrientation.values.firstWhere(
-      (item) => item.value == value,
-      orElse: () => TicketOrientation.landscape,
-    );
-  }
-}
-
 /// Model desain tiket (PRD §5).
 ///
-/// Satu desain terdiri dari file gambar yang diunggah Organizer plus penanda
-/// posisi QR dan area teks informasi. Posisi disimpan sebagai fraksi 0..1 dari
-/// kanvas tiket sehingga tidak bergantung pada resolusi file.
+/// Satu desain terdiri dari konfigurasi tata letak (posisi/ukuran judul, ID
+/// tiket, instruksi, dan QR — lihat `ticket_layout_model.dart`) plus OPSIONAL
+/// berkas gambar yang diunggah Organizer. Konfigurasi tata letak tetap dapat
+/// disimpan walau belum ada berkas gambar, karena tiket default sistem juga
+/// memakai tata letak yang sama.
+library;
+
+import 'ticket_layout_model.dart';
+
+export 'ticket_layout_model.dart';
+
 class TicketDesignModel {
   const TicketDesignModel({
     required this.filePath,
@@ -44,50 +21,57 @@ class TicketDesignModel {
     this.orientation = TicketOrientation.landscape,
     this.width,
     this.height,
-    this.qr = defaultQr,
-    this.info = defaultInfo,
+    this.layout = TicketLayoutModel.defaultLandscape,
     this.updatedAt,
   });
 
-  /// Posisi QR default landscape: kiri 74%, atas 25%, sisi 50% tinggi kanvas.
+  /// Posisi QR default landscape (x 5,95%, y 32,60%, sisi 42,31% tinggi
+  /// kanvas) — nilai HARUS sama dengan `DEFAULT_LAYOUT_BY_ORIENTATION` di
+  /// backend agar penanda QR pada pratinjau jatuh tepat di area QR tiket final.
   static const TicketQrPlacement defaultQr = TicketQrPlacement(
-    x: 0.74,
-    y: 0.25,
-    size: 0.5,
+    x: 0.0595,
+    y: 0.326,
+    size: 0.4231,
   );
 
-  /// Area teks default landscape (sisi kiri tiket).
+  /// Area teks default landscape (judul/ID/instruksi di kiri atas).
   static const TicketInfoPlacement defaultInfo = TicketInfoPlacement(
-    x: 0.34,
-    y: 0.2,
-    width: 0.36,
-    height: 0.66,
-    color: '#111111',
+    x: 0.0445,
+    y: 0.0286,
+    width: 0.6,
+    height: 0.2165,
+    color: '#1A1A1A',
   );
 
-  /// Posisi QR default portrait (bawah area informasi).
+  /// Posisi QR default portrait.
   static const TicketQrPlacement defaultPortraitQr = TicketQrPlacement(
-    x: 0.32,
-    y: 0.66,
-    size: 0.28,
+    x: 0.07,
+    y: 0.46,
+    size: 0.36,
   );
 
-  /// Area teks default portrait (lebar penuh di tengah kanvas).
+  /// Area teks default portrait.
   static const TicketInfoPlacement defaultPortraitInfo = TicketInfoPlacement(
-    x: 0.08,
-    y: 0.16,
-    width: 0.84,
-    height: 0.42,
-    color: '#111111',
+    x: 0.07,
+    y: 0.042,
+    width: 0.86,
+    height: 0.152,
+    color: '#1A1A1A',
   );
 
   static TicketQrPlacement defaultQrFor(TicketOrientation orientation) =>
-      orientation.isPortrait ? defaultPortraitQr : defaultQr;
+      TicketLayoutModel.defaultsFor(orientation).qr;
 
   static TicketInfoPlacement defaultInfoFor(TicketOrientation orientation) =>
       orientation.isPortrait ? defaultPortraitInfo : defaultInfo;
 
+  /// Tata letak default sistem untuk orientasi ini.
+  static TicketLayoutModel defaultLayoutFor(TicketOrientation orientation) =>
+      TicketLayoutModel.defaultsFor(orientation);
+
   /// Path relatif di server, mis. `/media/ticket-designs/{eventId}/{file}.png`.
+  /// String kosong berarti belum ada berkas gambar (tiket memakai desain
+  /// default sistem dengan tata letak yang tersimpan).
   final String filePath;
 
   /// `image/png` atau `image/jpeg`.
@@ -102,12 +86,31 @@ class TicketDesignModel {
   /// Dimensi file desain (px) bila sudah diunggah.
   final int? width;
   final int? height;
-  final TicketQrPlacement qr;
-  final TicketInfoPlacement info;
+
+  /// Konfigurasi tata letak (posisi & ukuran seluruh elemen, termasuk QR).
+  final TicketLayoutModel layout;
   final DateTime? updatedAt;
 
-  /// True bila file desain benar-benar tersimpan (bukan hanya konfigurasi).
+  /// Posisi & ukuran QR (cermin `layout.qr`, dipakai UI lama/ringkas).
+  TicketQrPlacement get qr => layout.qr;
+
+  /// Area teks (cermin `layout` untuk kompatibilitas tampilan ringkas).
+  TicketInfoPlacement get info => TicketInfoPlacement(
+    x: layout.title.x,
+    y: layout.title.y,
+    width: layout.textWidth,
+    height: layout.instruction.y - layout.title.y,
+    color: '#1A1A1A',
+  );
+
+  /// True bila file desain benar-benar tersimpan.
   bool get hasUploadedFile => filePath.isNotEmpty;
+
+  /// True bila posisi/ukuran QR berbeda dari default orientasi ini.
+  bool get hasCustomQr => layout.qr != defaultLayoutFor(orientation).qr;
+
+  /// True bila tata letak berbeda dari default orientasi ini.
+  bool get hasCustomLayout => layout != defaultLayoutFor(orientation);
 
   /// Rasio file desain, null bila dimensi belum diketahui.
   double? get aspectRatio {
@@ -118,9 +121,26 @@ class TicketDesignModel {
   }
 
   factory TicketDesignModel.fromJson(Map<String, dynamic> json) {
-    final qrRaw = json['qr'];
-    final infoRaw = json['info'];
     final orientation = TicketOrientation.fromValue(json['orientation']);
+    final layoutRaw = json['layout'];
+    final fallback = TicketLayoutModel.defaultsFor(orientation);
+    final TicketLayoutModel layout;
+    if (layoutRaw is Map) {
+      layout = TicketLayoutModel.fromJson(
+        Map<String, dynamic>.from(layoutRaw),
+        orientation: orientation,
+      );
+    } else if (json['qr'] is Map) {
+      // Desain lama: hanya menyimpan posisi QR (dan mungkin area `info`).
+      layout = fallback.copyWith(
+        qr: TicketQrPlacement.fromJson(
+          Map<String, dynamic>.from(json['qr'] as Map),
+          fallback: fallback.qr,
+        ),
+      );
+    } else {
+      layout = fallback;
+    }
     return TicketDesignModel(
       filePath: json['file_path']?.toString() ?? '',
       contentType: json['content_type']?.toString() ?? 'image/png',
@@ -130,12 +150,7 @@ class TicketDesignModel {
       orientation: orientation,
       width: (json['width'] as num?)?.toInt(),
       height: (json['height'] as num?)?.toInt(),
-      qr: qrRaw is Map
-          ? TicketQrPlacement.fromJson(Map<String, dynamic>.from(qrRaw))
-          : defaultQrFor(orientation),
-      info: infoRaw is Map
-          ? TicketInfoPlacement.fromJson(Map<String, dynamic>.from(infoRaw))
-          : defaultInfoFor(orientation),
+      layout: layout,
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
     );
   }
@@ -148,80 +163,18 @@ class TicketDesignModel {
     'orientation': orientation.value,
     if (width != null) 'width': width,
     if (height != null) 'height': height,
-    'qr': qr.toJson(),
-    'info': info.toJson(),
+    'layout': layout.toJson(),
+    'qr': layout.qr.toJson(),
     if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
   };
 }
 
-/// Posisi & ukuran QR pada kanvas tiket (fraksi 0..1).
-class TicketQrPlacement {
-  const TicketQrPlacement({
-    required this.x,
-    required this.y,
-    required this.size,
-  });
-
-  final double x;
-  final double y;
-  final double size;
-
-  TicketQrPlacement copyWith({double? x, double? y, double? size}) =>
-      TicketQrPlacement(
-        x: x ?? this.x,
-        y: y ?? this.y,
-        size: size ?? this.size,
-      );
-
-  factory TicketQrPlacement.fromJson(Map<String, dynamic> json) =>
-      TicketQrPlacement(
-        x: (json['x'] as num? ?? 0.74).toDouble(),
-        y: (json['y'] as num? ?? 0.25).toDouble(),
-        size: (json['size'] as num? ?? 0.5).toDouble(),
-      );
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'x': x,
-    'y': y,
-    'size': size,
-  };
-}
-
-/// Area teks informasi peserta pada kanvas tiket (fraksi 0..1).
-class TicketInfoPlacement {
-  const TicketInfoPlacement({
-    required this.x,
-    required this.y,
-    required this.width,
-    required this.height,
-    required this.color,
-  });
-
-  final double x;
-  final double y;
-  final double width;
-  final double height;
-  final String color;
-
-  factory TicketInfoPlacement.fromJson(Map<String, dynamic> json) =>
-      TicketInfoPlacement(
-        x: (json['x'] as num? ?? 0.34).toDouble(),
-        y: (json['y'] as num? ?? 0.2).toDouble(),
-        width: (json['width'] as num? ?? 0.36).toDouble(),
-        height: (json['height'] as num? ?? 0.66).toDouble(),
-        color: json['color']?.toString() ?? '#111111',
-      );
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'x': x,
-    'y': y,
-    'width': width,
-    'height': height,
-    'color': color,
-  };
-}
-
 /// Hasil pemuatan desain untuk satu event (default + per kategori).
+///
+/// `eventDesign` SELALU terisi setelah respons API: bila Organizer belum
+/// mengunggah desain, nilainya adalah konfigurasi default sistem
+/// (`filePath` kosong), sehingga editor dapat menampilkan dan mengubah tata
+/// letak tiket default tanpa meminta unggahan.
 class TicketDesignState {
   const TicketDesignState({
     this.eventDesign,
@@ -253,6 +206,15 @@ class TicketDesignState {
     }
     if (eventDesign?.hasUploadedFile == true) return eventDesign!.orientation;
     return eventOrientation;
+  }
+
+  /// Tata letak efektif untuk scope terpilih: kategori -> event -> default.
+  TicketLayoutModel layoutFor(String? ticketTypeId) {
+    final design = ticketTypeId == null
+        ? eventDesign
+        : ticketTypeDesigns[ticketTypeId];
+    if (design != null) return design.layout;
+    return TicketLayoutModel.defaultsFor(orientationFor(ticketTypeId));
   }
 
   factory TicketDesignState.fromJson(Map<String, dynamic> json) {
@@ -289,3 +251,4 @@ class TicketDesignState {
     );
   }
 }
+

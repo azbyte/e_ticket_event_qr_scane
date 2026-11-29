@@ -58,11 +58,6 @@ class _ReportListScreenState extends State<ReportListScreen> {
                   );
                 },
               ),
-              IconButton(
-                tooltip: 'Segarkan',
-                icon: const Icon(Icons.refresh),
-                onPressed: () => _provider.loadReports(),
-              ),
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(

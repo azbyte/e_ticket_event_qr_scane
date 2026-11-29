@@ -9,6 +9,10 @@ class AppRoutes {
   static const String splash = '/splash';
   static const String login = '/login';
   static const String register = '/register';
+
+  /// Halaman bantuan akses akun (pemulihan kata sandi belum didukung backend).
+  static const String forgotPassword = '/forgot-password';
+
   static const String home = '/home';
   static const String eventList = '/events';
   static const String eventDetail = '/events/:id';
@@ -54,7 +58,8 @@ class AppRoutes {
 
   // Organizer extensions (FR-60-65, FR-76-79, FR-95-96)
   static const String organizerPlans = '/organizer/plans';
-  static const String organizerPlanTransactions = '/organizer/plans/transactions';
+  static const String organizerPlanTransactions =
+      '/organizer/plans/transactions';
   static const String organizerSupport = '/organizer/support';
   static const String organizerSupportNew = '/organizer/support/new';
   static const String organizerTeam = '/organizer/team';
@@ -73,6 +78,13 @@ class AppRoutes {
   /// Penerimaan undangan panitia: login lalu kembali ke halaman ini.
   static const String invitationAccept = '/invite/:token';
 
+  /// Akses staf berbasis kode akses: tautan undangan (publik) dan scanner
+  /// ber-sesi staf. Keduanya tidak memerlukan akun Organizer/Admin.
+  static const String staffAccess = '/staff-access/:invitationId';
+  /// Tautan akses staf SATU event (dipakai bersama seluruh staf event).
+  static const String staffEventAccess = '/staff-access/event/:eventId';
+  static const String staffScannerAccess = '/staff-access/scanner';
+
   /// Workspace staf untuk satu event.
   static const String staffWorkspace = '/staff/:eventId';
 
@@ -88,6 +100,15 @@ class AppRoutes {
       '/e/$eventId/ticket/$ticketId';
 
   static String invitationAcceptPath(String token) => '/invite/$token';
+
+  /// Tautan lama per undangan (dipertahankan agar tautan yang sudah dibagikan
+  /// tetap dapat dibuka).
+  static String staffAccessPath(String invitationId) =>
+      '/staff-access/$invitationId';
+
+  /// Tautan akses staf SATU event yang dibagikan Organizer ke seluruh staf.
+  static String staffEventAccessPath(String eventId) =>
+      '/staff-access/event/$eventId';
 
   static String staffWorkspacePath(String eventId) => '/staff/$eventId';
 

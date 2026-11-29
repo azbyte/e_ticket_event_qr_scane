@@ -11,6 +11,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_audit_log_service.dart';
+import '../../../core/navigation/app_dialogs.dart';
 
 bool get _isTestEnvironment {
   try {
@@ -273,7 +274,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
     final reasonController = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Row(
@@ -393,7 +394,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
   }
 
   void _showReactivateDialog(PlatformAccountItem account) {
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Row(
@@ -491,13 +492,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pengelolaan Akun Platform'),
-        actions: [
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadAccounts,
-          ),
-        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: const [

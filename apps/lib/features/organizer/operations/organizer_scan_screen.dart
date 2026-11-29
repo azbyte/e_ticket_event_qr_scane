@@ -111,13 +111,6 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
     return OrganizerShell(
       currentRoute: AppRoutes.organizerScan,
       title: 'Pindai Tiket',
-      actions: <Widget>[
-        IconButton(
-          tooltip: 'Segarkan',
-          icon: const Icon(Icons.refresh, color: Color(0xFF181818)),
-          onPressed: _loadEvents,
-        ),
-      ],
       child: _buildBody(context),
     );
   }
