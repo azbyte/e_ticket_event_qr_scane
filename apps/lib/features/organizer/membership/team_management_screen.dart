@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_membership/organizer_membership_service.dart';
@@ -166,6 +167,33 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
     );
   }
 
+  /// Tautan akses staf untuk SELURUH staf event ini (satu tautan per event).
+  ///
+  /// Backend mengirim `invite_url` yang sama untuk semua staf event; bila daftar
+  /// belum dimuat, tautan disusun dari id event.
+  String? get _accessLink {
+    for (final invitation in _invitations) {
+      final url = invitation.inviteUrl?.trim();
+      if (url != null && url.isNotEmpty) return url;
+    }
+    return AppConfig.publicStaffEventAccessUrl(widget.eventId);
+  }
+
+  Future<void> _copyAccessLink() async {
+    final link = _accessLink;
+    if (link == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tautan akses staf belum dapat dibuat. Muat ulang halaman ini.',
+          ),
+        ),
+      );
+      return;
+    }
+    await _copyValue(link, 'Tautan akses staf');
+  }
+
   /// Tampilkan kode akses + tautan undangan yang baru dibuat/diperbarui.
   ///
   /// Kode akses hanya dapat dilihat pada halaman ini (endpoint dilindungi
@@ -192,7 +220,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             children: <Widget>[
               Text(
                 'Staf ${invitation.staffName} berhasil ditambahkan. Bagikan '
-                'kode akses dan tautan berikut kepada staf tersebut.',
+                'kode akses staf ini, dan tautan akses yang sama dapat dipakai '
+                'seluruh staf event.',
                 style: const TextStyle(fontSize: 12.5),
               ),
               const SizedBox(height: 14),
@@ -213,12 +242,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
               ),
               const SizedBox(height: 10),
               _InvitationValueRow(
-                label: 'Tautan undangan',
+                label: 'Tautan akses staf (semua staf)',
                 value: link,
                 valueKey: const Key('staff-invitation-result-link'),
                 onCopy: invitation.inviteUrl == null
                     ? null
-                    : () => _copyValue(link, 'Tautan undangan'),
+                    : () => _copyValue(link, 'Tautan akses staf'),
               ),
               if (invitation.expiresAt != null)
                 Padding(
@@ -566,6 +595,71 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             ),
           ),
 
+          // Tautan akses staf: SATU tautan untuk seluruh staf event ini.
+          // Ditampilkan langsung (bukan per kartu staf) agar Organizer cukup
+          // membagikan satu tautan dan tidak tertukar antar staf.
+          Container(
+            key: const Key('staff-access-link-card'),
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E2E2)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const Icon(Icons.link, size: 16, color: Color(0xFFC94426)),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Tautan akses staf · satu untuk semua staf',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('staff-access-link-copy'),
+                      tooltip: 'Salin tautan akses staf',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _copyAccessLink,
+                      icon: const Icon(Icons.copy, size: 18),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: SelectableText(
+                    _accessLink ?? 'Tautan belum dapat dibuat.',
+                    key: const Key('staff-access-link'),
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Text(
+                    'Bagikan tautan ini ke seluruh staf event. Setiap staf masuk '
+                    'dengan kode akses miliknya; tautan saja tidak memberi akses '
+                    'scanner.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.4,
+                      color: Colors.black54,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           // Filter bar
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -617,7 +711,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                 Expanded(
                   child: Text(
                     '$activeInvitations staf aktif Â· staf masuk dengan kode '
-                    'akses pada tautan undangan.',
+                    'akses pada tautan akses staf event.',
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
                 ),
@@ -916,7 +1010,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
   /// Kartu undangan staf: nama, kode akses, tautan, status, dan aksi kelola.
   Widget _buildInvitationCard(StaffInvitation invitation) {
     final code = invitation.accessCode;
-    final link = invitation.inviteUrl;
     return Card(
       key: Key('staff-invitation-${invitation.id}'),
       elevation: 1,
@@ -997,34 +1090,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                 ],
               ),
             ),
-            if (link != null) ...<Widget>[
-              const SizedBox(height: 6),
-              Row(
-                children: <Widget>[
-                  const Icon(Icons.link, size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      link,
-                      key: Key('staff-invitation-link-${invitation.id}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: Key('staff-invitation-copy-link-${invitation.id}'),
-                    tooltip: 'Salin tautan undangan',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _copyValue(link, 'Tautan undangan'),
-                    icon: const Icon(Icons.copy, size: 18),
-                  ),
-                ],
-              ),
-            ],
             if (invitation.permissions.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

@@ -129,16 +129,19 @@ sebagai fallback.
   `is_public = true`; `APP_PUBLIC_URL` menjadi basis tautan `/e/{eventId}`.
 - Undangan panitia memakai `invite_url = {APP_PUBLIC_URL}/invite/{rawToken}`,
   terpisah dari tautan pendaftaran publik.
-- Undangan staf berbasis **nama + kode akses** (mekanisme aktif) memakai
-  `invite_url = {APP_PUBLIC_URL}/staff-access/{invitationId}`. Tautan hanya
-  mengidentifikasi undangan dan **tidak** memberi akses scanner; kode akses
-  wajib dimasukkan pada halaman tersebut dan divalidasi backend.
+- Undangan staf berbasis **nama + kode akses** (mekanisme aktif) memakai satu
+  tautan akses **per event**: `invite_url = {APP_PUBLIC_URL}/staff-access/event/{eventId}`.
+  Nilainya sama untuk seluruh staf event dan **tidak** memberi akses scanner;
+  setiap staf memasukkan kode akses unik miliknya pada halaman tersebut dan
+  divalidasi backend. Tautan lama per undangan
+  (`/staff-access/{invitationId}`) tetap dapat dibuka agar tautan yang sudah
+  dibagikan tidak mati, tetapi backend tidak lagi membuatnya.
 - Route Flutter `/e/:eventId`, `/e/:eventId/register`, `/e/:eventId/payment/:orderId`,
   `/e/:eventId/ticket/:ticketId`, dan `/registration/:eventId` dapat dibuka guest;
   `/invite/:token` memaksa login lalu kembali ke halaman undangan (alur email
-  lama). `/staff-access/:invitationId` dan `/staff-access/scanner` publik di
-  router, tetapi halaman scanner menolak tanpa sesi staf yang valid dan backend
-  menolak setiap request tanpa sesi.
+  lama). `/staff-access/event/:eventId`, `/staff-access/:invitationId`, dan
+  `/staff-access/scanner` publik di router, tetapi halaman scanner menolak tanpa
+  sesi staf yang valid dan backend menolak setiap request tanpa sesi.
 - `attendee_fields` event berbentuk array objek
   `{ key, label, type, required, options }` (kompatibel array string legacy) dan
   jawaban peserta disimpan pada `attendees.custom_fields` dalam transaksi order
@@ -441,28 +444,30 @@ yang terlihat benar di editor juga benar di PDF.
   karena staf tidak wajib punya akun. Undangan lama (email-based) tetap valid,
   dan dapat dimigrasikan dengan menekan "Buat Kode Baru" (regenerate).
 - **Alur UI Organizer (tab Ringkasan detail event).** Bagian *Staf Panitia*
-  (`OrganizerStaffSection`) memuat daftar staf + kode akses milik event. Bila
-  belum ada staf, bagian ini tidak menampilkan baris apa pun (kosong) dan hanya
-  menyediakan tombol **Tambah Staf** serta **Unduh CSV**. Dialog tambah staf
+  (`OrganizerStaffSection`) memuat **satu tautan akses staf untuk seluruh staf
+  event** yang ditampilkan langsung (bukan di menu titik tiga) beserta tombol
+  salin, lalu daftar staf + kode akses masing-masing. Bila belum ada staf, hanya
+  tombol **Tambah Staf** serta **Unduh CSV** yang tampil. Dialog tambah staf
   hanya meminta **nama** — Organizer tidak mengatur izin staf karena staf hanya
   melakukan registrasi/pemindaian; izin bawaan ditetapkan backend
   (`VIEW_EVENT`, `SCAN_TICKET`, `CHECK_IN_TICKET`). Setelah berhasil, kode akses
-  langsung muncul pada daftar.
+  langsung muncul pada daftar. Halaman `TeamManagementScreen` menampilkan tautan
+  yang sama sebagai banner agar tidak ada lagi tautan berbeda per staf.
 - **Mode demo (`MOCK_MODE=true`).** `StaffInvitationService` dan
   `StaffAccessService` memakai `DemoStaffInvitationStore` (in-memory) seperti
   layanan lain di proyek, sehingga tombol *Tambah Staf* tidak lagi gagal
   jaringan saat aplikasi didemokan tanpa backend: undangan yang dibuat tetap
   ada pada pemuatan daftar berikutnya, dan kode aksesnya dapat dipakai pada
-  halaman `/staff-access/{invitationId}`. Aturan penolakan demo mengikuti
-  backend (404 tidak dikenal, 403 dicabut, 409 belum punya kode, 410
-  kedaluwarsa, 401 kode salah). Mode API tetap default dan tetap menjadi
-  satu-satunya jalur otorisasi nyata.
-- **Tautan undangan yang dapat dibuka.** `invite_url` dari backend dibangun dari
+  halaman `/staff-access/event/{eventId}`. Aturan penolakan demo mengikuti
+  backend (404 event/undangan tidak dikenal, 401 kode salah atau kode milik
+  event lain, 403 dicabut, 409 belum punya kode, 410 kedaluwarsa). Mode API
+  tetap default dan tetap menjadi satu-satunya jalur otorisasi nyata.
+- **Tautan akses yang dapat dibuka.** `invite_url` dari backend dibangun dari
   `APP_PUBLIC_URL` server; karena backend hanya melayani `/storage` (bukan
   halaman Flutter), nilai itu sering menunjuk host API. Klien karena itu
-  meresolusikan tautan lewat `AppConfig.publicStaffAccessUrl` — origin aplikasi
-  yang sedang berjalan diutamakan, tautan server hanya fallback (pola yang sama
-  dengan `publicRegistrationUrl`). Pada mode demo dipakai
+  meresolusikan tautan lewat `AppConfig.publicStaffEventAccessUrl` — origin
+  aplikasi yang sedang berjalan diutamakan, tautan server hanya fallback (pola
+  yang sama dengan `publicRegistrationUrl`). Pada mode demo dipakai
   `AppConfig.demoAppOrigin`.
 - **Prasyarat database (sudah terpenuhi).** Fitur ini membutuhkan migration
   `20261201000000_staff_access_codes`, yang sudah diterapkan ke database
@@ -478,6 +483,15 @@ yang terlihat benar di editor juga benar di PDF.
   gejalanya halaman scanner menampilkan "Periksa ulang sesi" walaupun kode akses
   benar. `Content-Disposition` dan `X-Registration-Count` juga diekspos untuk
   unduhan CSV.
+- **Kredensial staf tidak boleh tertimpa sesi akun.** `ApiClient` memilih
+  kredensial per jalur: endpoint `/staff-access/**` dan `/staff-invitations/**`
+  selalu memakai `X-Staff-Session` (dan **tidak** mengirim `Authorization`),
+  sedangkan endpoint lain memakai JWT akun. Sebelumnya `Authorization` dikirim
+  lebih dulu ketika Organizer juga login di browser yang sama, sehingga
+  `/staff-access/session` dianggap bukan request staf dan dibalas 401 —
+  gejalanya scanner menampilkan "Tidak memiliki akses ke scanner" tepat setelah
+  kode akses yang benar diterima. Pemulihan sesi juga hanya menghapus sesi pada
+  penolakan 401/403, bukan pada gangguan jaringan.
 - **Ekspor CSV daftar staf** (`staff_invitation_csv.dart`) memakai kolom
   `No, Nama, Kode Akses`, mengutip nilai berkoma, mengamankan formula injection,
   dan mengawali berkas dengan BOM agar rapi di Excel. Hanya staf dengan kode
@@ -485,11 +499,18 @@ yang terlihat benar di editor juga benar di PDF.
   tersedia di Flutter Web (`staff_csv_download_web.dart` via `package:web`);
   platform lain menampilkan aksi salin CSV karena belum ada penulis berkas tanpa
   plugin tambahan.
-- Tautan `/staff-access/{invitationId}` hanya membuka halaman autentikasi.
-  `POST /api/staff-access/validate` memeriksa hash kode, status undangan
-  (`PENDING`/`ACCEPTED`, bukan `REVOKED`), masa berlaku, dan event undangan,
-  lalu menerbitkan JWT sesi staf (`typ: staff_access`, `sid`, `event_id`) dengan
-  masa berlaku `STAFF_SESSION_TTL`.
+- `POST /api/staff-access/validate` adalah satu-satunya pintu masuk scanner.
+  Dua bentuk permintaan diterima:
+  - `{ event_id, access_code }` — tautan akses **per event** (mekanisme aktif).
+    Undangan dicari dengan `WHERE event_id = $1 AND access_code_hash = $2`,
+    sehingga kode milik event lain tidak pernah cocok; kode yang tidak terdaftar
+    pada event itu dibalas **401** tanpa menyebut event lain.
+  - `{ invitation_id, access_code }` — tautan lama per undangan.
+  Setelah kode terbukti cocok, backend memeriksa status undangan
+  (`PENDING`/`ACCEPTED`, bukan `REVOKED`), masa berlaku, lalu menerbitkan JWT
+  sesi staf (`typ: staff_access`, `sid`, `event_id`) dengan masa berlaku
+  `STAFF_SESSION_TTL`. `GET /api/staff-access/event/:eventId` menyediakan
+  pratinjau publik event (tanpa nama staf/kode) untuk halaman autentikasi.
 - `staffAuthMiddleware` memverifikasi token dan **memuat ulang undangan** pada
   setiap request, sehingga pencabutan/kedaluwarsa langsung berlaku. Token dikirim
   lewat header `X-Staff-Session` (dipisah dari `Authorization` akun) dan dapat

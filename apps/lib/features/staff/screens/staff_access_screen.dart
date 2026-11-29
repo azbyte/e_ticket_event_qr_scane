@@ -1,10 +1,16 @@
-/// Halaman autentikasi staf dari tautan undangan (`/staff-access/:invitationId`).
+/// Halaman autentikasi staf dari tautan akses staf.
 ///
-/// Tautan undangan hanya mengidentifikasi undangan. Halaman ini SELALU meminta
-/// kode akses; pengunjung tidak pernah diarahkan langsung ke scanner. Kode
-/// divalidasi backend (`POST /api/staff-access/validate`) yang juga memeriksa
-/// status undangan, masa berlaku, dan event undangan. Bila kode salah/undangan
-/// tidak aktif, halaman menampilkan penolakan dan tidak membuka scanner.
+/// Dua bentuk tautan didukung:
+///  - `{origin}/staff-access/event/{eventId}` — **mekanisme aktif**. Satu tautan
+///    dipakai seluruh staf event; setiap staf memasukkan kode akses unik miliknya.
+///  - `{origin}/staff-access/{invitationId}` — tautan lama per undangan, tetap
+///    dibuka agar tautan yang sudah dibagikan tidak langsung mati.
+///
+/// Halaman ini SELALU meminta kode akses; pengunjung tidak pernah diarahkan
+/// langsung ke scanner. Kode divalidasi backend (`POST /api/staff-access/validate`)
+/// yang mencari undangan berdasarkan event pada tautan + hash kode, lalu memeriksa
+/// status undangan dan masa berlaku. Bila kode salah/tidak aktif, halaman
+/// menampilkan penolakan dan tidak membuka scanner.
 library;
 
 import 'package:flutter/material.dart';
@@ -17,12 +23,19 @@ import '../../../services/staff_access/staff_access_service.dart';
 class StaffAccessScreen extends StatefulWidget {
   const StaffAccessScreen({
     super.key,
-    required this.invitationId,
+    this.invitationId,
+    this.eventId,
     this.service,
-  });
+  }) : assert(
+         invitationId != null || eventId != null,
+         'StaffAccessScreen membutuhkan invitationId atau eventId',
+       );
 
-  /// Id undangan dari tautan (`/staff-access/{invitationId}`).
-  final String invitationId;
+  /// Id undangan dari tautan lama (`/staff-access/{invitationId}`).
+  final String? invitationId;
+
+  /// Id event dari tautan SATU event (`/staff-access/event/{eventId}`).
+  final String? eventId;
 
   /// Dapat diganti pada test agar tidak memanggil HTTP.
   final StaffAccessService? service;
@@ -39,9 +52,16 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
 
   bool _loadingPreview = true;
   StaffInvitationPreview? _preview;
+  StaffEventAccessPreview? _eventPreview;
   String? _previewError;
   bool _submitting = false;
   String? _accessError;
+
+  /// True bila halaman dibuka dari tautan akses SATU event.
+  bool get _eventMode => (widget.eventId ?? '').trim().isNotEmpty;
+
+  String get _identifier =>
+      _eventMode ? widget.eventId!.trim() : (widget.invitationId ?? '').trim();
 
   @override
   void initState() {
@@ -61,7 +81,16 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
       _previewError = null;
     });
     try {
-      final preview = await _service.previewInvitation(widget.invitationId);
+      if (_eventMode) {
+        final preview = await _service.previewEvent(_identifier);
+        if (!mounted) return;
+        setState(() {
+          _eventPreview = preview;
+          _loadingPreview = false;
+        });
+        return;
+      }
+      final preview = await _service.previewInvitation(_identifier);
       if (!mounted) return;
       setState(() {
         _preview = preview;
@@ -89,10 +118,17 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
       _accessError = null;
     });
     try {
-      final session = await _service.requestAccess(
-        invitationId: widget.invitationId,
-        accessCode: _codeController.text,
-      );
+      // Satu tautan event: backend menentukan undangan dari kode akses.
+      // Tautan lama: undangan sudah diketahui dari URL.
+      final session = _eventMode
+          ? await _service.requestEventAccess(
+              eventId: _identifier,
+              accessCode: _codeController.text,
+            )
+          : await _service.requestAccess(
+              invitationId: _identifier,
+              accessCode: _codeController.text,
+            );
       if (!mounted) return;
       setState(() => _submitting = false);
       // Baru setelah backend menerima kode, staf diarahkan ke scanner event
@@ -147,9 +183,15 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
       );
     }
 
-    final preview = _preview!;
-    final blocked =
-        preview.isRevoked || preview.isExpired || preview.requiresNewCode;
+    final blocked = !_eventMode &&
+        (_preview!.isRevoked || _preview!.isExpired || _preview!.requiresNewCode);
+    final eventTitle = _eventMode
+        ? _eventPreview!.eventTitle
+        : _preview!.eventTitle;
+    final eventDate = _eventMode
+        ? _eventPreview!.eventDate
+        : _preview!.eventDate;
+    final location = _eventMode ? _eventPreview!.location : _preview!.location;
     return Card(
       key: const Key('staff-access-card'),
       elevation: 1,
@@ -173,12 +215,15 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Text(
-                        'Undangan staf',
-                        style: TextStyle(fontSize: 11.5, color: Colors.black45),
+                      Text(
+                        _eventMode ? 'Akses staf event' : 'Undangan staf',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.black45,
+                        ),
                       ),
                       Text(
-                        preview.eventTitle,
+                        eventTitle,
                         key: const Key('staff-access-event-title'),
                         style: const TextStyle(
                           fontSize: 16,
@@ -192,29 +237,40 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Halo ${preview.staffName}, masukkan kode akses yang diberikan '
-              'Organizer untuk membuka scanner event ini.',
+              _eventMode
+                  ? 'Masukkan kode akses pribadi Anda untuk membuka scanner '
+                        'event ini. Tautan ini dipakai bersama seluruh staf; '
+                        'kode akses menentukan akun Anda.'
+                  : 'Halo ${_preview!.staffName}, masukkan kode akses yang '
+                        'diberikan Organizer untuk membuka scanner event ini.',
               style: const TextStyle(fontSize: 12.5, color: Colors.black87),
             ),
-            if (preview.eventDate != null ||
-                (preview.location ?? '').isNotEmpty)
+            if (eventDate != null || (location ?? '').isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   <String>[
-                    if (preview.eventDate != null)
-                      _formatDate(preview.eventDate!),
-                    if ((preview.location ?? '').isNotEmpty) preview.location!,
+                    if (eventDate != null) _formatDate(eventDate),
+                    if ((location ?? '').isNotEmpty) location!,
                   ].join(' · '),
                   style: const TextStyle(fontSize: 11.5, color: Colors.black45),
                 ),
               ),
+            if (_eventMode && _eventPreview!.activeStaffCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${_eventPreview!.activeStaffCount} staf terdaftar pada event '
+                  'ini.',
+                  style: const TextStyle(fontSize: 11.5, color: Colors.black45),
+                ),
+              ),
             const SizedBox(height: 16),
-            if (blocked) _buildBlockedNotice(preview) else _buildCodeForm(),
+            if (blocked) _buildBlockedNotice(_preview!) else _buildCodeForm(),
             const SizedBox(height: 14),
             const Text(
               'Tautan ini tidak memberi akses tanpa kode akses yang valid. '
-              'Scanner hanya terbuka untuk event pada undangan ini.',
+              'Scanner hanya terbuka untuk event pada tautan ini.',
               style: TextStyle(fontSize: 11, color: Colors.black45),
             ),
           ],

@@ -72,6 +72,41 @@ class StaffInvitationPreview {
   }
 }
 
+/// Data event untuk halaman autentikasi staf pada tautan SATU event.
+///
+/// Tautan dibagikan ke seluruh staf, sehingga pratinjau ini sengaja tidak
+/// memuat nama staf maupun kode akses siapa pun.
+class StaffEventAccessPreview {
+  const StaffEventAccessPreview({
+    required this.eventId,
+    required this.eventTitle,
+    this.eventDate,
+    this.location,
+    this.activeStaffCount = 0,
+  });
+
+  final String eventId;
+  final String eventTitle;
+  final DateTime? eventDate;
+  final String? location;
+
+  /// Jumlah staf yang kodenya masih aktif (bukan data pribadi).
+  final int activeStaffCount;
+
+  factory StaffEventAccessPreview.fromJson(Map<String, dynamic> json) {
+    DateTime? parse(dynamic value) =>
+        value == null ? null : DateTime.tryParse(value.toString());
+    return StaffEventAccessPreview(
+      eventId: (json['id'] ?? '').toString(),
+      eventTitle: (json['title'] ?? 'Event').toString(),
+      eventDate: parse(json['event_date']),
+      location: json['location']?.toString(),
+      activeStaffCount:
+          int.tryParse('${json['active_staff_count'] ?? 0}') ?? 0,
+    );
+  }
+}
+
 class StaffAccessService {
   /// `mockMode` dapat diinjeksi untuk pengujian. Pada `MOCK_MODE=true` kode
   /// akses divalidasi terhadap undangan demo in-memory, sehingga tautan + kode
@@ -109,6 +144,30 @@ class StaffAccessService {
     }
   }
 
+  /// Ambil data event pada tautan akses SATU event (publik).
+  ///
+  /// Pratinjau tidak memuat nama staf/kode akses siapa pun; staf baru
+  /// teridentifikasi setelah kodenya divalidasi.
+  Future<StaffEventAccessPreview> previewEvent(String eventId) async {
+    final id = eventId.trim();
+    if (id.isEmpty) {
+      throw const StaffAccessException('Tautan akses staf tidak valid.');
+    }
+    if (_useMock) return _previewEventDemo(id);
+    try {
+      final response = await _client.get('/staff-access/event/$id');
+      final event = Map<String, dynamic>.from(
+        response['event'] as Map? ?? const {},
+      );
+      return StaffEventAccessPreview.fromJson(event);
+    } on AppException catch (error) {
+      throw StaffAccessException(
+        _messageFor(error),
+        statusCode: error.statusCode,
+      );
+    }
+  }
+
   /// Validasi kode akses ke backend lalu simpan sesi staf.
   Future<StaffSession> requestAccess({
     required String invitationId,
@@ -120,13 +179,38 @@ class StaffAccessService {
         accessCode: accessCode,
       );
     }
+    return _validate(<String, dynamic>{
+      'invitation_id': invitationId.trim(),
+      'access_code': accessCode.trim(),
+    });
+  }
+
+  /// Validasi kode akses pada tautan SATU event.
+  ///
+  /// Backend mencari undangan dengan `event_id` + hash kode, sehingga kode milik
+  /// event lain ditolak walau formatnya benar.
+  Future<StaffSession> requestEventAccess({
+    required String eventId,
+    required String accessCode,
+  }) async {
+    if (_useMock) {
+      return _requestEventAccessDemo(
+        eventId: eventId.trim(),
+        accessCode: accessCode,
+      );
+    }
+    return _validate(<String, dynamic>{
+      'event_id': eventId.trim(),
+      'access_code': accessCode.trim(),
+    });
+  }
+
+  /// Kirim kode akses ke backend dan simpan sesi yang diterbitkan.
+  Future<StaffSession> _validate(Map<String, dynamic> body) async {
     try {
       final response = await _client.post(
         '/staff-access/validate',
-        body: <String, dynamic>{
-          'invitation_id': invitationId.trim(),
-          'access_code': accessCode.trim(),
-        },
+        body: body,
       );
       final session = Map<String, dynamic>.from(
         response['session'] as Map? ?? const {},
@@ -191,9 +275,16 @@ class StaffAccessService {
       );
       await _store.save(refreshed);
       return refreshed;
-    } on AppException {
-      await _store.clear();
-      return null;
+    } on AppException catch (error) {
+      // Hanya penolakan otorisasi yang menghapus sesi. Gangguan jaringan/server
+      // tidak boleh mengeluarkan staf yang sesinya masih berlaku — sebelumnya
+      // kegagalan sesaat (atau header sesi yang salah) langsung membuat scanner
+      // menampilkan "Tidak memiliki akses ke scanner" padahal kode akses benar.
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await _store.clear();
+        return null;
+      }
+      return stored;
     }
   }
 
@@ -232,7 +323,7 @@ class StaffAccessService {
     return StaffInvitationPreview(
       id: invitation.id,
       staffName: invitation.staffName,
-      status: invitation.isExpired ? 'EXPIRED' : invitation.status,
+      status: _isExpired(invitation) ? 'EXPIRED' : invitation.status,
       eventId: eventId,
       eventTitle: store.eventTitleFor(eventId),
       expiresAt: invitation.expiresAt,
@@ -240,10 +331,29 @@ class StaffAccessService {
     );
   }
 
+  /// Pratinjau event pada tautan SATU event (mode demo).
+  StaffEventAccessPreview _previewEventDemo(String eventId) {
+    final store = DemoStaffInvitationStore.instance;
+    final rows = store.listFor(eventId);
+    final active = rows
+        .where(
+          (row) =>
+              !row.isRevoked &&
+              !_isExpired(row) &&
+              (row.accessCode ?? '').trim().isNotEmpty,
+        )
+        .length;
+    return StaffEventAccessPreview(
+      eventId: eventId,
+      eventTitle: store.eventTitleFor(eventId),
+      activeStaffCount: active,
+    );
+  }
+
   /// Validasi kode akses terhadap undangan demo, lalu simpan sesi lokal.
   ///
-  /// Aturan penolakan mengikuti backend: undangan tidak dikenal (404), dicabut
-  /// (403), belum punya kode (409), kedaluwarsa (410), dan kode salah (401).
+  /// Aturan penolakan mengikuti backend: undangan tidak dikenal (404), kode salah
+  /// (401), dicabut (403), belum punya kode (409), dan kedaluwarsa (410).
   Future<StaffSession> _requestAccessDemo({
     required String invitationId,
     required String accessCode,
@@ -256,23 +366,11 @@ class StaffAccessService {
         statusCode: 404,
       );
     }
-    if (invitation.isRevoked) {
-      throw const StaffAccessException(
-        'Undangan staf ini sudah dicabut oleh Organizer',
-        statusCode: 403,
-      );
-    }
     final expected = _normalizeCode(invitation.accessCode ?? '');
     if (expected.isEmpty) {
       throw const StaffAccessException(
         'Undangan ini belum memiliki kode akses. Minta Organizer membuat kode akses baru.',
         statusCode: 409,
-      );
-    }
-    if (invitation.isExpired) {
-      throw const StaffAccessException(
-        'Undangan staf sudah kedaluwarsa. Minta Organizer memperbarui undangan.',
-        statusCode: 410,
       );
     }
     if (_normalizeCode(accessCode) != expected) {
@@ -281,7 +379,46 @@ class StaffAccessService {
         statusCode: 401,
       );
     }
+    return _grantDemoSession(store, invitation);
+  }
 
+  /// Validasi kode akses pada tautan SATU event (mode demo).
+  ///
+  /// Kode dicari di dalam event pada tautan, sehingga kode milik event lain
+  /// ditolak — sama seperti pencarian `event_id` + hash di backend.
+  Future<StaffSession> _requestEventAccessDemo({
+    required String eventId,
+    required String accessCode,
+  }) async {
+    final store = DemoStaffInvitationStore.instance;
+    final invitation = store.findByCode(eventId, accessCode);
+    if (invitation == null) {
+      throw const StaffAccessException(
+        'Kode akses tidak terdaftar untuk event ini. Pastikan kode berasal dari '
+        'Organizer event yang tautannya Anda buka.',
+        statusCode: 401,
+      );
+    }
+    return _grantDemoSession(store, invitation);
+  }
+
+  /// Terbitkan sesi demo setelah kode terbukti cocok.
+  Future<StaffSession> _grantDemoSession(
+    DemoStaffInvitationStore store,
+    StaffInvitation invitation,
+  ) async {
+    if (invitation.isRevoked) {
+      throw const StaffAccessException(
+        'Undangan staf ini sudah dicabut oleh Organizer',
+        statusCode: 403,
+      );
+    }
+    if (_isExpired(invitation)) {
+      throw const StaffAccessException(
+        'Undangan staf sudah kedaluwarsa. Minta Organizer memperbarui undangan.',
+        statusCode: 410,
+      );
+    }
     final eventId = store.eventIdOf(invitation.id) ?? '';
     final session = StaffSession(
       token: 'demo-staff:${invitation.id}',
@@ -297,4 +434,13 @@ class StaffAccessService {
   /// Normalisasi kode akses seperti backend (huruf besar, alfanumerik saja).
   static String _normalizeCode(String raw) =>
       raw.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+
+  /// Undangan dianggap kedaluwarsa bila statusnya `EXPIRED` **atau** tanggal
+  /// berlakunya sudah lewat — sama seperti `effectiveStatus` di backend, yang
+  /// tidak selalu memperbarui kolom status.
+  static bool _isExpired(StaffInvitation invitation) {
+    if (invitation.isExpired) return true;
+    final expiresAt = invitation.expiresAt;
+    return expiresAt != null && !expiresAt.isAfter(DateTime.now());
+  }
 }

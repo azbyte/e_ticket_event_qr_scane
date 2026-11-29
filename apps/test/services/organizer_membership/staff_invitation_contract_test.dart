@@ -15,6 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 /// Respons nyata: pembuatan undangan staf (201).
+///
+/// `invite_url` adalah tautan akses **per event** (`/staff-access/event/{id}`),
+/// bukan per undangan: satu tautan dipakai seluruh staf event tersebut.
 const String _realCreateBody =
     '{"success":true,"message":"Undangan staf dibuat. Bagikan tautan dan kode '
     'akses kepada staf.","invitation":{"id":"4d397b6e-1ccd-4647-837b-21af4dbeef81",'
@@ -24,12 +27,13 @@ const String _realCreateBody =
     '"revoked_at":null,"created_at":"2026-11-29T04:12:32.148Z",'
     '"has_access_code":true,"is_legacy":false,"access_code":"MKFY-6FAC",'
     '"access_code_masked":"****-**AC",'
-    '"invite_url":"http://localhost:5000/staff-access/'
-    '4d397b6e-1ccd-4647-837b-21af4dbeef81"}}';
+    '"invite_url":"http://localhost:3000/staff-access/event/'
+    'bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3"}}';
 
-/// Respons nyata: daftar undangan staf (200).
+/// Respons nyata: daftar undangan staf (200). Dua staf pada event yang sama
+/// menerima `invite_url` yang identik.
 const String _realListBody =
-    '{"success":true,"count":1,"invitations":[{"id":'
+    '{"success":true,"count":2,"invitations":[{"id":'
     '"4d397b6e-1ccd-4647-837b-21af4dbeef81","event_id":'
     '"bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3","staff_name":"Staf Fixture",'
     '"status":"PENDING","permissions":["VIEW_EVENT","SCAN_TICKET",'
@@ -37,8 +41,18 @@ const String _realListBody =
     '"revoked_at":null,"created_at":"2026-11-29T04:12:32.148Z",'
     '"has_access_code":true,"is_legacy":false,"access_code":"MKFY-6FAC",'
     '"access_code_masked":"****-**AC",'
-    '"invite_url":"http://localhost:5000/staff-access/'
-    '4d397b6e-1ccd-4647-837b-21af4dbeef81"}]}';
+    '"invite_url":"http://localhost:3000/staff-access/event/'
+    'bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3"},{"id":'
+    '"9dbfa1e1-3b9a-448b-98a4-8abca821499b","event_id":'
+    '"bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3","staff_name":"Staf Kedua",'
+    '"status":"ACCEPTED","permissions":["VIEW_EVENT","SCAN_TICKET",'
+    '"CHECK_IN_TICKET"],"expires_at":"2026-12-06T05:18:32.860Z",'
+    '"accepted_at":"2026-11-29T05:18:33.523Z","revoked_at":null,'
+    '"created_at":"2026-11-29T05:12:00.761Z","has_access_code":true,'
+    '"is_legacy":false,"access_code":"JNJ9-TSBV",'
+    '"access_code_masked":"****-**BV",'
+    '"invite_url":"http://localhost:3000/staff-access/event/'
+    'bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3"}]}';
 
 /// ApiService palsu: mengembalikan payload nyata tanpa jaringan.
 class _PayloadApi extends ApiService {
@@ -99,6 +113,7 @@ void main() {
 
     // Data yang dipakai UI: nama, kode akses, status, izin, masa berlaku.
     expect(created.id, '4d397b6e-1ccd-4647-837b-21af4dbeef81');
+    expect(created.eventId, 'bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3');
     expect(created.staffName, 'Staf Fixture');
     expect(created.accessCode, 'MKFY-6FAC');
     expect(created.status, 'PENDING');
@@ -118,31 +133,34 @@ void main() {
       api.paths.single,
       'GET /events/bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3/staff-invitations',
     );
-    expect(staff, hasLength(1));
-    expect(staff.single.staffName, 'Staf Fixture');
-    expect(staff.single.accessCode, 'MKFY-6FAC');
+    expect(staff, hasLength(2));
+    expect(staff.first.staffName, 'Staf Fixture');
+    expect(staff.first.accessCode, 'MKFY-6FAC');
+    expect(staff.first.eventId, 'bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3');
+    // Satu tautan untuk semua staf event: nilai tautan kedua staf identik.
+    expect(staff[1].inviteUrl, staff.first.inviteUrl);
   });
 
-  test('tautan undangan diarahkan ke aplikasi, bukan host API', () async {
-    // Backend mengirim `http://localhost:5000/...` (host API). Klien wajib
-    // memakai origin aplikasi agar tautan dapat dibuka staf di browser.
+  test('tautan akses staf per event diarahkan ke aplikasi, bukan host API', () async {
+    // Backend mengirim `http://localhost:3000/...` (host APP_PUBLIC_URL). Klien
+    // wajib memakai origin aplikasi agar tautan dapat dibuka staf di browser.
     final api = _PayloadApi(_realListBody);
     final service = StaffInvitationService(api: api, mockMode: false);
     final staff = await service.list('bc6fc0b8-7c2d-40de-a79b-0eff3a815aa3');
 
-    final expected = AppConfig.publicStaffAccessUrl(
-      staff.single.id,
-      serverUrl: 'http://localhost:5000/staff-access/${staff.single.id}',
+    final eventId = staff.first.eventId;
+    final expected = AppConfig.publicStaffEventAccessUrl(
+      eventId,
+      serverUrl: 'http://localhost:3000/staff-access/event/$eventId',
     );
-    expect(staff.single.inviteUrl, expected);
-    expect(
-      staff.single.inviteUrl,
-      contains('/staff-access/${staff.single.id}'),
-    );
+    expect(staff.first.inviteUrl, expected);
+    expect(staff.first.inviteUrl, contains('/staff-access/event/$eventId'));
+    // Tautan TIDAK boleh memakai id undangan: tautan dipakai seluruh staf event.
+    expect(staff.first.inviteUrl, isNot(contains('/staff-access/${staff.first.id}')));
     // Tidak pernah membiarkan tautan menunjuk ke host API bila origin aplikasi
     // tersedia (pada Web origin aplikasi selalu diketahui).
     if (AppConfig.publicAppOrigin != null) {
-      expect(staff.single.inviteUrl, startsWith(AppConfig.publicAppOrigin!));
+      expect(staff.first.inviteUrl, startsWith(AppConfig.publicAppOrigin!));
     }
   });
 }

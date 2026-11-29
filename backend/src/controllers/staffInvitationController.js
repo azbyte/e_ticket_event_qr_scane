@@ -10,12 +10,16 @@ const logger = require('../utils/logger');
  *
  * Alur:
  *  1. Organizer memasukkan nama staf → backend membuat kode akses acak unik
- *     (global, dijaga indeks unik `access_code_hash`) dan tautan undangan.
- *  2. Tautan (`/staff-access/:invitationId`) hanya mengidentifikasi undangan;
- *     membukanya TIDAK memberi akses scanner.
- *  3. Staf mengetik kode akses pada halaman tersebut → backend memvalidasi kode,
- *     status undangan, masa berlaku, dan event undangan, lalu menerbitkan sesi
- *     staf (JWT) yang terikat pada undangan + event.
+ *     (global, dijaga indeks unik `access_code_hash`) untuk event tersebut.
+ *  2. Tautan akses staf dibuat PER EVENT
+ *     (`/staff-access/event/{eventId}`), bukan per staf. Organizer membagikan
+ *     satu tautan itu kepada seluruh staf event; tautan hanya mengidentifikasi
+ *     event dan TIDAK memberi akses scanner.
+ *  3. Staf mengetik kode akses miliknya pada halaman tersebut → backend mencari
+ *     undangan dengan hash kode itu **di dalam event pada tautan**
+ *     (`event_id` + `access_code_hash`), lalu memeriksa status, masa berlaku,
+ *     dan mencabut sesi bila perlu. Kode milik event lain tidak pernah cocok
+ *     karena pencarian dibatasi `event_id`.
  *  4. Endpoint scanner hanya menerima sesi staf yang masih aktif; permintaan
  *     untuk event lain ditolak (lihat `staffAuthMiddleware` dan
  *     `assertScanPermission`).
@@ -153,7 +157,9 @@ const presentInvitation = (row, permissions) => {
     // Hanya Organizer pemilik event yang menerima endpoint ini.
     access_code: code ? staffAccess.formatAccessCode(code) : null,
     access_code_masked: code ? staffAccess.maskAccessCode(code) : null,
-    invite_url: buildStaffAccessUrl(row.id),
+    // Tautan akses bersifat PER EVENT: nilainya sama untuk semua staf event ini.
+    // Kode akses per staf tetap unik dan hanya berlaku pada event tersebut.
+    invite_url: buildStaffAccessUrl(row.event_id),
   };
 };
 
@@ -449,63 +455,24 @@ const getStaffInvitationPreview = asyncHandler(async (req, res) => {
 });
 
 /**
- * Validasi kode akses staf (publik, dibatasi rate limit).
+ * Terbitkan sesi staf untuk undangan yang kodenya sudah terbukti cocok.
  *
- * Ini satu-satunya pintu masuk ke scanner: kode diverifikasi ke database
- * (hash + status + masa berlaku + event undangan), bukan di frontend. Respons
- * sukses memuat sesi staf yang terikat pada undangan dan event tersebut.
+ * Dipanggil setelah kode diverifikasi, sehingga status undangan (dicabut /
+ * kedaluwarsa) boleh dilaporkan apa adanya tanpa membocorkan keberadaan kode.
  */
-const validateStaffAccess = asyncHandler(async (req, res) => {
-  await assertStaffSchemaReady();
-  const invitationId = String(
-    req.body.invitation_id || req.body.invitationId || ''
-  ).trim();
-  const submitted = req.body.access_code ?? req.body.accessCode;
-
-  if (!invitationId) throw httpError('Undangan staf tidak valid', 400);
-  const normalizedCode = staffAccess.normalizeAccessCode(submitted);
-  if (!normalizedCode) {
-    res.status(400);
-    throw httpError('Kode akses wajib diisi dengan format XXXX-XXXX', 400);
-  }
-
-  const invitation = await getOne(
-    `SELECT i.*, e.title AS event_title, e.status AS event_status
-     FROM event_invitations i
-     JOIN events e ON e.id = i.event_id
-     WHERE i.id = $1`,
-    [invitationId]
-  );
-  if (!invitation) {
-    logger.warn('staff_access_unknown_invitation', { invitationId });
-    res.status(404);
-    throw httpError('Undangan staf tidak ditemukan atau tidak valid', 404);
-  }
-
+const grantStaffAccess = async (res, invitation) => {
   if (invitation.status === 'REVOKED') {
-    logger.warn('staff_access_revoked_invitation', { invitationId });
+    logger.warn('staff_access_revoked_invitation', { invitationId: invitation.id });
     res.status(403);
     throw httpError('Undangan staf ini sudah dicabut oleh Organizer', 403);
   }
 
-  if (!invitation.access_code_hash) {
-    res.status(409);
-    throw httpError(
-      'Undangan ini belum memiliki kode akses. Minta Organizer membuat kode akses baru.',
-      409
-    );
-  }
-
   if (effectiveStatus(invitation) === 'EXPIRED') {
     res.status(410);
-    throw httpError('Undangan staf sudah kedaluwarsa. Minta Organizer memperbarui undangan.', 410);
-  }
-
-  const submittedHash = staffAccess.hashAccessCode(normalizedCode);
-  if (!staffAccess.safeEqualHex(invitation.access_code_hash, submittedHash)) {
-    logger.warn('staff_access_invalid_code', { invitationId });
-    res.status(401);
-    throw httpError('Kode akses salah. Periksa kembali kode dari Organizer.', 401);
+    throw httpError(
+      'Undangan staf sudah kedaluwarsa. Minta Organizer memperbarui undangan.',
+      410
+    );
   }
 
   if (invitation.status === 'PENDING') {
@@ -542,6 +509,153 @@ const validateStaffAccess = asyncHandler(async (req, res) => {
       id: invitation.event_id,
       title: invitation.event_title,
       status: invitation.event_status,
+    },
+  });
+};
+
+/**
+ * Validasi kode akses staf (publik, dibatasi rate limit).
+ *
+ * Ini satu-satunya pintu masuk ke scanner: kode diverifikasi ke database
+ * (hash + status + masa berlaku), bukan di frontend.
+ *
+ * Dua bentuk permintaan didukung:
+ *  - `{ event_id, access_code }` — tautan akses SATU event (mekanisme aktif).
+ *    Undangan dicari lewat `event_id` + `access_code_hash`, sehingga kode milik
+ *    event lain tidak pernah cocok.
+ *  - `{ invitation_id, access_code }` — tautan lama per undangan, dipertahankan
+ *    agar tautan yang sudah dibagikan tetap berfungsi.
+ */
+const validateStaffAccess = asyncHandler(async (req, res) => {
+  await assertStaffSchemaReady();
+  const invitationId = String(
+    req.body.invitation_id || req.body.invitationId || ''
+  ).trim();
+  const eventId = String(req.body.event_id || req.body.eventId || '').trim();
+  const submitted = req.body.access_code ?? req.body.accessCode;
+
+  if (!invitationId && !eventId) {
+    res.status(400);
+    throw httpError('Tautan akses staf tidak valid', 400);
+  }
+  const normalizedCode = staffAccess.normalizeAccessCode(submitted);
+  if (!normalizedCode) {
+    res.status(400);
+    throw httpError('Kode akses wajib diisi dengan format XXXX-XXXX', 400);
+  }
+
+  const submittedHash = staffAccess.hashAccessCode(normalizedCode);
+
+  // --- Tautan satu event: undangan ditentukan oleh kode + event pada tautan ---
+  if (!invitationId) {
+    const event = await getOne('SELECT id, title FROM events WHERE id = $1', [eventId]);
+    if (!event) {
+      logger.warn('staff_access_unknown_event', { eventId });
+      res.status(404);
+      throw httpError('Event pada tautan akses tidak ditemukan', 404);
+    }
+
+    const invitation = await getOne(
+      `SELECT i.*, e.title AS event_title, e.status AS event_status
+       FROM event_invitations i
+       JOIN events e ON e.id = i.event_id
+       WHERE i.event_id = $1 AND i.access_code_hash = $2`,
+      [eventId, submittedHash]
+    );
+    if (!invitation) {
+      // Kode tidak terdaftar pada event ini (termasuk kode milik event lain).
+      // Pesan tidak menyebut event lain agar kode tidak dapat ditebak.
+      logger.warn('staff_access_code_not_registered', { eventId });
+      res.status(401);
+      throw httpError(
+        'Kode akses tidak terdaftar untuk event ini. Pastikan kode berasal dari Organizer event yang tautannya Anda buka.',
+        401
+      );
+    }
+
+    return grantStaffAccess(res, invitation);
+  }
+
+  // --- Tautan lama per undangan ---
+  const invitation = await getOne(
+    `SELECT i.*, e.title AS event_title, e.status AS event_status
+     FROM event_invitations i
+     JOIN events e ON e.id = i.event_id
+     WHERE i.id = $1`,
+    [invitationId]
+  );
+  if (!invitation) {
+    logger.warn('staff_access_unknown_invitation', { invitationId });
+    res.status(404);
+    throw httpError('Undangan staf tidak ditemukan atau tidak valid', 404);
+  }
+
+  if (!invitation.access_code_hash) {
+    res.status(409);
+    throw httpError(
+      'Undangan ini belum memiliki kode akses. Minta Organizer membuat kode akses baru.',
+      409
+    );
+  }
+
+  if (!staffAccess.safeEqualHex(invitation.access_code_hash, submittedHash)) {
+    logger.warn('staff_access_invalid_code', { invitationId });
+    res.status(401);
+    throw httpError('Kode akses salah. Periksa kembali kode dari Organizer.', 401);
+  }
+
+  return grantStaffAccess(res, invitation);
+});
+
+/**
+ * Pratinjau publik tautan akses SATU event
+ * (`GET /api/staff-access/event/:eventId`).
+ *
+ * Hanya memuat data event yang dibutuhkan halaman autentikasi staf. Daftar nama
+ * staf dan kode akses TIDAK pernah dikembalikan di sini: tautan dibagikan ke
+ * seluruh staf, sehingga isinya tidak boleh membocorkan identitas/kode siapa pun.
+ */
+const getStaffEventAccessPreview = asyncHandler(async (req, res) => {
+  await assertStaffSchemaReady();
+  const eventId = String(req.params.eventId || '').trim();
+  if (!eventId) {
+    res.status(400);
+    throw httpError('Tautan akses staf tidak valid', 400);
+  }
+
+  const event = await getOne(
+    `SELECT id, title, status, event_date, end_date_time, location, event_format
+     FROM events WHERE id = $1`,
+    [eventId]
+  );
+  if (!event) {
+    res.status(404);
+    throw httpError('Event pada tautan akses tidak ditemukan', 404);
+  }
+
+  // Jumlah staf aktif dipakai halaman untuk memastikan tautan memang milik
+  // event yang sedang berjalan; bukan data pribadi.
+  const activeStaff = await getOne(
+    `SELECT COUNT(*)::int AS total
+     FROM event_invitations
+     WHERE event_id = $1
+       AND access_code_hash IS NOT NULL
+       AND status <> 'REVOKED'
+       AND expires_at > NOW()`,
+    [eventId]
+  );
+
+  res.json({
+    success: true,
+    event: {
+      id: event.id,
+      title: event.title,
+      status: event.status,
+      event_date: event.event_date,
+      end_date_time: event.end_date_time,
+      location: event.location,
+      event_format: event.event_format,
+      active_staff_count: activeStaff ? activeStaff.total : 0,
     },
   });
 });
@@ -583,6 +697,7 @@ module.exports = {
   regenerateStaffAccessCode,
   revokeStaffInvitation,
   getStaffInvitationPreview,
+  getStaffEventAccessPreview,
   validateStaffAccess,
   getStaffSession,
   logoutStaffSession,

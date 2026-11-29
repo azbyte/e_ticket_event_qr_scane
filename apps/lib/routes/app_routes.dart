@@ -81,6 +81,8 @@ class AppRoutes {
   /// Akses staf berbasis kode akses: tautan undangan (publik) dan scanner
   /// ber-sesi staf. Keduanya tidak memerlukan akun Organizer/Admin.
   static const String staffAccess = '/staff-access/:invitationId';
+  /// Tautan akses staf SATU event (dipakai bersama seluruh staf event).
+  static const String staffEventAccess = '/staff-access/event/:eventId';
   static const String staffScannerAccess = '/staff-access/scanner';
 
   /// Workspace staf untuk satu event.
@@ -99,8 +101,14 @@ class AppRoutes {
 
   static String invitationAcceptPath(String token) => '/invite/$token';
 
+  /// Tautan lama per undangan (dipertahankan agar tautan yang sudah dibagikan
+  /// tetap dapat dibuka).
   static String staffAccessPath(String invitationId) =>
       '/staff-access/$invitationId';
+
+  /// Tautan akses staf SATU event yang dibagikan Organizer ke seluruh staf.
+  static String staffEventAccessPath(String eventId) =>
+      '/staff-access/event/$eventId';
 
   static String staffWorkspacePath(String eventId) => '/staff/$eventId';
 

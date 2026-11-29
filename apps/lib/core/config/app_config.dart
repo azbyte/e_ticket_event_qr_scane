@@ -120,22 +120,18 @@ class AppConfig {
   /// disalin. Sama dengan origin yang dipakai fixture event demo.
   static const String demoAppOrigin = 'https://demo.eticket.local';
 
-  /// Tautan undangan staf yang benar-benar dapat dibuka.
+  /// Tautan akses staf SATU event: `{origin}/staff-access/event/{eventId}`.
   ///
-  /// [serverUrl] adalah `invite_url` dari backend, yang dibangun dari
-  /// `APP_PUBLIC_URL` milik server. Backend **tidak** melayani halaman Flutter
-  /// (hanya `/storage`), sehingga nilai itu sering menunjuk host API dan tidak
-  /// dapat dibuka staf. Karena itu origin aplikasi yang sedang berjalan
-  /// diutamakan, dan tautan server hanya dipakai sebagai fallback ketika origin
-  /// aplikasi tidak dapat ditentukan (mis. Android tanpa `APP_PUBLIC_URL`).
-  static String? publicStaffAccessUrl(
-    String invitationId, {
-    String? serverUrl,
-  }) {
-    final id = invitationId.trim();
+  /// Satu tautan dipakai bersama seluruh staf pada event tersebut; identitas staf
+  /// ditentukan oleh kode akses unik yang ia masukkan pada halaman itu. Backend
+  /// (`invite_url`) mengirim tautan yang sama untuk semua staf event, sehingga
+  /// nilai itu dipakai sebagai fallback ketika origin aplikasi tidak dapat
+  /// ditentukan (mis. Android tanpa `--dart-define=APP_PUBLIC_URL`).
+  static String? publicStaffEventAccessUrl(String eventId, {String? serverUrl}) {
+    final id = eventId.trim();
     if (id.isEmpty) return null;
     final origin = publicAppOrigin;
-    if (origin != null) return '$origin/staff-access/$id';
+    if (origin != null) return '$origin/staff-access/event/$id';
     final fallback = serverUrl?.trim();
     return (fallback == null || fallback.isEmpty) ? null : fallback;
   }

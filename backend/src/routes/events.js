@@ -106,12 +106,16 @@ invitationRouter.get('/:token', getInvitationPreview);
 
 // Undangan staf berbasis kode akses.
 //  - `/staff-invitations/:invitationId` pratinjau publik (tanpa kode akses);
+//  - `/staff-access/event/:eventId` pratinjau publik tautan SATU event;
 //  - `/staff-access/validate` memvalidasi kode akses dan menerbitkan sesi;
 //  - `/staff-access/session` & `/logout` memakai sesi staf itu sendiri.
 const staffInvitationRouter = express.Router();
 staffInvitationRouter.get('/:invitationId', staffInvitations.getStaffInvitationPreview);
 
 const staffAccessRouter = express.Router();
+// Rute statis `event/:eventId` didaftarkan sebelum `/validate` agar tidak
+// tertukar dengan pola lain.
+staffAccessRouter.get('/event/:eventId', staffInvitations.getStaffEventAccessPreview);
 staffAccessRouter.post('/validate', authLimiter, staffInvitations.validateStaffAccess);
 staffAccessRouter.get('/session', staffAuthMiddleware, staffInvitations.getStaffSession);
 staffAccessRouter.post('/logout', staffAuthMiddleware, staffInvitations.logoutStaffSession);

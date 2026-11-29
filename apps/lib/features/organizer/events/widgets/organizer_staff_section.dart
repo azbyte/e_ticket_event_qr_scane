@@ -2,10 +2,13 @@
 ///
 /// Alur sesuai kebutuhan lapangan:
 /// 1. Organizer menekan **Tambah Staf** dan hanya mengisi nama staf.
-/// 2. Backend membuat kode akses unik; daftar staf beserta kodenya tampil di
-///    bagian ini (kosong bila belum ada staf).
-/// 3. Organizer dapat menyalin kode, membuat kode baru, mencabut akses, dan
-///    mengunduh daftar staf sebagai CSV (`No, Nama, Kode Akses`).
+/// 2. Backend membuat kode akses unik untuk staf tersebut.
+/// 3. Satu **tautan akses staf** untuk seluruh staf event ditampilkan langsung
+///    di bagian ini (bukan di menu titik tiga) dan dapat disalin sekali klik.
+/// 4. Organizer membagikan tautan yang sama ke semua staf; setiap staf masuk
+///    dengan kode akses miliknya.
+/// 5. Organizer dapat menyalin kode per staf, membuat kode baru, mencabut akses,
+///    dan mengunduh daftar staf sebagai CSV (`No, Nama, Kode Akses`).
 ///
 /// Staf tidak diberi pengaturan izin di sini: staf hanya melakukan registrasi
 /// dan pemindaian dengan kode aksesnya.
@@ -14,6 +17,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../services/organizer_membership/staff_invitation_service.dart';
 import '../../membership/add_staff_dialog.dart';
@@ -124,6 +128,31 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
     await Clipboard.setData(ClipboardData(text: value));
     if (!mounted) return;
     _notify('$label disalin.', success: true);
+  }
+
+  /// Tautan akses staf untuk SELURUH staf event ini.
+  ///
+  /// Nilainya sama untuk semua staf (backend mengirim `invite_url` per event);
+  /// bila daftar belum dimuat, tautan disusun dari id event agar Organizer tetap
+  /// dapat membagikannya sebelum menambah staf.
+  String? get _accessLink {
+    for (final invitation in _staff) {
+      final url = invitation.inviteUrl?.trim();
+      if (url != null && url.isNotEmpty) return url;
+    }
+    return AppConfig.publicStaffEventAccessUrl(widget.eventId);
+  }
+
+  Future<void> _copyAccessLink() async {
+    final link = _accessLink;
+    if (link == null) {
+      _notify(
+        'Tautan akses staf belum dapat dibuat. Muat ulang halaman ini.',
+        success: false,
+      );
+      return;
+    }
+    await _copy(link, 'Tautan akses staf');
   }
 
   Future<void> _regenerate(StaffInvitation invitation) async {
@@ -262,14 +291,14 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             const SizedBox(height: 6),
             const Text(
               'Tambahkan staf dengan nama saja. Sistem membuat kode akses '
-              'unik yang Anda bagikan kepada staf; staf tidak perlu memiliki '
-              'akun.',
+              'unik untuk setiap staf; staf tidak perlu memiliki akun.',
               style: TextStyle(
                 fontSize: 12,
                 height: 1.45,
                 color: AppTheme.slateGray,
               ),
             ),
+            _buildAccessLink(),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -292,6 +321,91 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             ..._buildContent(context),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Kartu tautan akses staf: satu tautan untuk seluruh staf event.
+  ///
+  /// Ditampilkan langsung (bukan di menu titik tiga) agar Organizer tidak perlu
+  /// mencari, dan dapat disalin sekali klik untuk dibagikan ke semua staf.
+  Widget _buildAccessLink() {
+    final link = _accessLink;
+    return Container(
+      key: const Key('staff-access-link-card'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.subtleGray),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.link, size: 16, color: AppTheme.primaryColor),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Tautan akses staf · satu untuk semua staf',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.offBlack,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('staff-access-link-copy'),
+                tooltip: 'Salin tautan akses staf',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(
+                  minWidth: 32,
+                  minHeight: 32,
+                ),
+                padding: EdgeInsets.zero,
+                onPressed: link == null ? null : _copyAccessLink,
+                icon: const Icon(Icons.copy, size: 16),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: link == null
+                ? const Text(
+                    'Tautan belum dapat dibuat. Muat ulang halaman ini.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppTheme.slateGray,
+                    ),
+                  )
+                : SelectableText(
+                    link,
+                    key: const Key('staff-access-link'),
+                    maxLines: 2,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppTheme.slateGray,
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 6),
+          const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: Text(
+              'Bagikan tautan ini ke seluruh staf event. Setiap staf masuk dengan '
+              'kode akses miliknya; tautan saja tidak memberi akses scanner.',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: AppTheme.slateGray,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -359,7 +473,6 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             number: index + 1,
             invitation: _staff[index],
             onCopyCode: (code) => _copy(code, 'Kode akses'),
-            onCopyLink: (link) => _copy(link, 'Tautan undangan'),
             onRegenerate: () => _regenerate(_staff[index]),
             onRevoke: () => _revoke(_staff[index]),
           ),
@@ -374,7 +487,6 @@ class _StaffRow extends StatelessWidget {
     required this.number,
     required this.invitation,
     required this.onCopyCode,
-    required this.onCopyLink,
     required this.onRegenerate,
     required this.onRevoke,
   });
@@ -382,14 +494,12 @@ class _StaffRow extends StatelessWidget {
   final int number;
   final StaffInvitation invitation;
   final ValueChanged<String> onCopyCode;
-  final ValueChanged<String> onCopyLink;
   final VoidCallback onRegenerate;
   final VoidCallback onRevoke;
 
   @override
   Widget build(BuildContext context) {
     final code = invitation.accessCode;
-    final link = invitation.inviteUrl;
     final inactive = invitation.isRevoked || invitation.isExpired;
     return Container(
       key: Key('staff-row-${invitation.id}'),
@@ -483,8 +593,6 @@ class _StaffRow extends StatelessWidget {
             icon: const Icon(Icons.more_vert, size: 20),
             onSelected: (value) {
               switch (value) {
-                case 'copy_link':
-                  if (link != null) onCopyLink(link);
                 case 'regenerate':
                   onRegenerate();
                 case 'revoke':
@@ -492,11 +600,6 @@ class _StaffRow extends StatelessWidget {
               }
             },
             itemBuilder: (context) => <PopupMenuEntry<String>>[
-              if (link != null)
-                const PopupMenuItem<String>(
-                  value: 'copy_link',
-                  child: Text('Salin tautan undangan'),
-                ),
               const PopupMenuItem<String>(
                 value: 'regenerate',
                 child: Text('Buat kode baru'),

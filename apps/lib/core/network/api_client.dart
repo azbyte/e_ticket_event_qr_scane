@@ -64,6 +64,7 @@ class ApiClient {
       body: body,
       headers: headers,
       invalidateSessionOn401: !staffChannel,
+      staffChannel: staffChannel,
     );
   }
 
@@ -73,6 +74,7 @@ class ApiClient {
     dynamic body,
     Map<String, String>? headers,
     bool invalidateSessionOn401 = true,
+    bool staffChannel = false,
   }) async {
     final requestHeaders = <String, String>{
       'Accept': 'application/json',
@@ -80,15 +82,24 @@ class ApiClient {
     };
     if (body != null) requestHeaders['Content-Type'] = 'application/json';
     final token = await _session.readToken();
-    if (token != null) {
+    final staffToken = await _staffSession.readToken();
+    final hasStaffToken = staffToken != null && staffToken.isNotEmpty;
+
+    if (staffChannel) {
+      // Endpoint akses staf memakai kode akses/sesi staf, BUKAN sesi akun.
+      // Bila sesi Organizer juga aktif di browser yang sama, header
+      // `Authorization` tidak boleh dikirim: `staffAuthMiddleware` memilih
+      // kredensial staf lebih dulu, dan tanpa `X-Staff-Session` request staf
+      // dianggap milik Organizer sehingga `/staff-access/session` menjawab 401
+      // (gejala: "Tidak memiliki akses ke scanner" tepat setelah kode akses
+      // yang benar diterima).
+      if (hasStaffToken) requestHeaders['X-Staff-Session'] = staffToken;
+    } else if (token != null) {
       requestHeaders['Authorization'] = 'Bearer $token';
-    } else {
+    } else if (hasStaffToken) {
       // Sesi staf (undangan kode akses) hanya dipakai bila tidak ada sesi akun.
       // Endpoint scanner menerima header ini; endpoint akun lain mengabaikannya.
-      final staffToken = await _staffSession.readToken();
-      if (staffToken != null && staffToken.isNotEmpty) {
-        requestHeaders['X-Staff-Session'] = staffToken;
-      }
+      requestHeaders['X-Staff-Session'] = staffToken;
     }
 
     try {

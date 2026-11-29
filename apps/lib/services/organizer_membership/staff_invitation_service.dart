@@ -22,6 +22,7 @@ class StaffInvitation {
     required this.staffName,
     required this.status,
     required this.permissions,
+    this.eventId = '',
     this.accessCode,
     this.inviteUrl,
     this.expiresAt,
@@ -30,6 +31,9 @@ class StaffInvitation {
   });
 
   final String id;
+
+  /// Event pemilik undangan. Dipakai untuk menyusun tautan akses SATU event.
+  final String eventId;
   final String staffName;
   final String status;
   final List<String> permissions;
@@ -62,6 +66,7 @@ class StaffInvitation {
     DateTime? acceptedAt,
   }) => StaffInvitation(
     id: id,
+    eventId: eventId,
     staffName: staffName ?? this.staffName,
     status: status ?? this.status,
     permissions: permissions ?? this.permissions,
@@ -75,6 +80,7 @@ class StaffInvitation {
   factory StaffInvitation.fromJson(Map<String, dynamic> json) =>
       StaffInvitation(
         id: (json['id'] ?? '').toString(),
+        eventId: (json['event_id'] ?? '').toString(),
         staffName: (json['staff_name'] ?? 'Staf').toString(),
         status: (json['status'] ?? 'PENDING').toString().toUpperCase(),
         permissions: (json['permissions'] as List? ?? const [])
@@ -148,6 +154,22 @@ class DemoStaffInvitationStore {
     if (eventId == null) return null;
     for (final invitation in _byEvent[eventId] ?? const <StaffInvitation>[]) {
       if (invitation.id == id) return invitation;
+    }
+    return null;
+  }
+
+  /// Cari undangan berdasarkan kode akses **di dalam satu event**.
+  ///
+  /// Meniru `WHERE event_id = $1 AND access_code_hash = $2` di backend: kode
+  /// milik event lain tidak pernah cocok walaupun formatnya sama.
+  StaffInvitation? findByCode(String eventId, String code) {
+    final normalized = code.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+    if (normalized.isEmpty) return null;
+    for (final invitation in _byEvent[eventId.trim()] ?? const <StaffInvitation>[]) {
+      final candidate = (invitation.accessCode ?? '')
+          .toUpperCase()
+          .replaceAll(RegExp('[^A-Z0-9]'), '');
+      if (candidate.isNotEmpty && candidate == normalized) return invitation;
     }
     return null;
   }
@@ -308,6 +330,7 @@ class StaffInvitationService {
     final id = store.nextInvitationId();
     final invitation = StaffInvitation(
       id: id,
+      eventId: eventId,
       staffName: name,
       status: 'PENDING',
       // Izin bawaan sama dengan yang ditetapkan backend.
@@ -317,7 +340,9 @@ class StaffInvitationService {
         'CHECK_IN_TICKET',
       ],
       accessCode: store.generateAccessCode(),
-      inviteUrl: '${AppConfig.demoAppOrigin}/staff-access/$id',
+      // Tautan akses per event (bukan per staf): semua staf event ini berbagi
+      // tautan yang sama dan masuk dengan kode akses masing-masing.
+      inviteUrl: '${AppConfig.demoAppOrigin}/staff-access/event/$eventId',
       expiresAt: DateTime.now().add(Duration(days: expiryDays)),
     );
     store.put(eventId, invitation);
@@ -331,9 +356,15 @@ class StaffInvitationService {
   );
 
   /// Ganti tautan server dengan tautan aplikasi yang benar-benar dapat dibuka.
+  ///
+  /// Tautan akses staf bersifat PER EVENT: seluruh staf event memakai tautan yang
+  /// sama, sehingga yang dipakai adalah `event_id` (bukan id undangan).
   StaffInvitation _withResolvedInviteUrl(StaffInvitation invitation) {
-    final resolved = AppConfig.publicStaffAccessUrl(
-      invitation.id,
+    final eventId = invitation.eventId.trim().isEmpty
+        ? invitation.id
+        : invitation.eventId;
+    final resolved = AppConfig.publicStaffEventAccessUrl(
+      eventId,
       serverUrl: invitation.inviteUrl,
     );
     return resolved == null

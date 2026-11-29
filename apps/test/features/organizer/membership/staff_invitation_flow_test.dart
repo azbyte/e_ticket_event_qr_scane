@@ -1,13 +1,26 @@
+import 'package:e_ticket_event_qr_scane/app_router.dart';
 import 'package:e_ticket_event_qr_scane/core/config/app_config.dart';
 import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/events/widgets/organizer_staff_section.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/membership/staff_invitation_csv.dart';
 import 'package:e_ticket_event_qr_scane/features/staff/screens/staff_access_screen.dart';
+import 'package:e_ticket_event_qr_scane/providers/auth_provider.dart';
 import 'package:e_ticket_event_qr_scane/routes/app_routes.dart';
+import 'package:e_ticket_event_qr_scane/services/auth/auth_service.dart';
 import 'package:e_ticket_event_qr_scane/services/organizer_membership/staff_invitation_service.dart';
 import 'package:e_ticket_event_qr_scane/services/staff_access/staff_access_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+/// Auth palsu tanpa sesi: route publik tidak memerlukan login.
+class _NoSessionAuthService extends AuthService {
+  @override
+  Future<Map<String, dynamic>> me() async => <String, dynamic>{};
+
+  @override
+  Future<void> logout() async {}
+}
 
 /// Service palsu: meniru kontrak backend tanpa jaringan.
 class _FakeStaffInvitationService extends StaffInvitationService {
@@ -39,11 +52,13 @@ class _FakeStaffInvitationService extends StaffInvitationService {
     final id = 'inv-${_items.length + 1}';
     final invitation = StaffInvitation(
       id: id,
+      eventId: eventId,
       staffName: name,
       status: 'PENDING',
       permissions: const <String>['VIEW_EVENT', 'SCAN_TICKET'],
       accessCode: 'KODE${_items.length + 1}234',
-      inviteUrl: 'https://app.test/staff-access/$id',
+      // Satu tautan per event, dipakai seluruh staf.
+      inviteUrl: 'https://app.test/staff-access/event/$eventId',
       expiresAt: DateTime(2026, 12, 7),
     );
     _items.add(invitation);
@@ -53,6 +68,7 @@ class _FakeStaffInvitationService extends StaffInvitationService {
 
 StaffInvitation _staff({
   String id = 'inv-1',
+  String eventId = 'evt-1',
   String name = 'Ahmad Dhani',
   String? code = 'AB12CD34',
   String status = 'PENDING',
@@ -63,11 +79,12 @@ StaffInvitation _staff({
   final now = DateTime.now();
   return StaffInvitation(
     id: id,
+    eventId: eventId,
     staffName: name,
     status: status,
     permissions: const <String>['VIEW_EVENT'],
     accessCode: code,
-    inviteUrl: 'https://app.test/staff-access/$id',
+    inviteUrl: 'https://app.test/staff-access/event/$eventId',
     expiresAt: expired
         ? now.subtract(const Duration(days: 1))
         : now.add(const Duration(days: 7)),
@@ -84,24 +101,24 @@ void main() {
   // saling mempengaruhi.
   setUp(() => DemoStaffInvitationStore.instance.clear());
 
-  group('Tautan undangan staf', () {
+  group('Tautan akses staf', () {
     test('memakai origin aplikasi, bukan host backend', () {
       // Tanpa `APP_PUBLIC_URL`, origin aplikasi tidak dapat ditentukan pada
       // pengujian (bukan web), sehingga tautan server dipakai sebagai fallback.
       expect(
-        AppConfig.publicStaffAccessUrl(
-          'inv-1',
-          serverUrl: 'http://localhost:5000/staff-access/inv-1',
+        AppConfig.publicStaffEventAccessUrl(
+          'evt-1',
+          serverUrl: 'http://localhost:3000/staff-access/event/evt-1',
         ),
-        'http://localhost:5000/staff-access/inv-1',
+        'http://localhost:3000/staff-access/event/evt-1',
       );
       // Tanpa tautan server sama sekali tidak ada tautan yang ditampilkan.
-      expect(AppConfig.publicStaffAccessUrl('inv-1'), isNull);
+      expect(AppConfig.publicStaffEventAccessUrl('evt-1'), isNull);
       // Id kosong tidak pernah menghasilkan tautan.
-      expect(AppConfig.publicStaffAccessUrl('   ', serverUrl: 'x'), isNull);
+      expect(AppConfig.publicStaffEventAccessUrl('   ', serverUrl: 'x'), isNull);
     });
 
-    test('undangan demo memakai kode & tautan yang dapat dibuka', () async {
+    test('undangan demo memakai kode & tautan event yang dapat dibuka', () async {
       final service = StaffInvitationService(mockMode: true);
       final created = await service.create(
         eventId: 'evt-1',
@@ -111,12 +128,24 @@ void main() {
 
       // Kode akses diformat `XXXX-XXXX` seperti backend.
       expect(created.accessCode, matches(RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$')));
+      expect(created.eventId, 'evt-1');
+      // Tautan per EVENT, bukan per undangan.
       expect(created.inviteUrl, startsWith(AppConfig.demoAppOrigin));
-      expect(created.inviteUrl, endsWith('/staff-access/${created.id}'));
+      expect(created.inviteUrl, endsWith('/staff-access/event/evt-1'));
 
       // Daftar dimuat ulang: staf yang baru dibuat tetap ada (tidak hilang).
       final listed = await service.list('evt-1');
       expect(listed.map((row) => row.id), contains(created.id));
+    });
+
+    test('dua staf pada event yang sama menerima tautan yang identik', () async {
+      final service = StaffInvitationService(mockMode: true);
+      final first = await service.create(eventId: 'evt-sama', name: 'Budi');
+      final second = await service.create(eventId: 'evt-sama', name: 'Siti');
+
+      expect(first.inviteUrl, second.inviteUrl);
+      // Kode akses tetap berbeda per staf.
+      expect(first.accessCode, isNot(second.accessCode));
     });
 
     test('buat kode baru mengganti kode, cabut menonaktifkan undangan', () async {
@@ -272,6 +301,220 @@ void main() {
     });
   });
 
+  group('Akses staf lewat satu tautan event (mode demo)', () {
+    test('satu tautan dipakai beberapa staf dengan kode masing-masing', () async {
+      final invitations = StaffInvitationService(mockMode: true);
+      final first = await invitations.create(
+        eventId: 'evt-tim',
+        name: 'Budi',
+        eventTitle: 'Tech Summit',
+      );
+      final second = await invitations.create(
+        eventId: 'evt-tim',
+        name: 'Siti',
+        eventTitle: 'Tech Summit',
+      );
+      final access = StaffAccessService(mockMode: true);
+
+      // Tautan yang sama untuk keduanya.
+      expect(first.inviteUrl, second.inviteUrl);
+
+      final preview = await access.previewEvent('evt-tim');
+      expect(preview.eventId, 'evt-tim');
+      expect(preview.eventTitle, 'Tech Summit');
+      expect(preview.activeStaffCount, 2);
+
+      final budi = await access.requestEventAccess(
+        eventId: 'evt-tim',
+        accessCode: first.accessCode!,
+      );
+      expect(budi.staffName, 'Budi');
+      expect(budi.eventId, 'evt-tim');
+      expect(budi.token, isNotEmpty);
+
+      final siti = await access.requestEventAccess(
+        eventId: 'evt-tim',
+        accessCode: second.accessCode!,
+      );
+      expect(siti.staffName, 'Siti');
+      expect(siti.eventId, 'evt-tim');
+    });
+
+    test('kode salah dan kode milik event lain ditolak', () async {
+      final invitations = StaffInvitationService(mockMode: true);
+      final eventA = await invitations.create(eventId: 'evt-a', name: 'Budi');
+      final access = StaffAccessService(mockMode: true);
+
+      await expectLater(
+        access.requestEventAccess(
+          eventId: 'evt-a',
+          accessCode: 'ZZZZ-ZZZZ',
+        ),
+        throwsA(
+          isA<StaffAccessException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            401,
+          ),
+        ),
+      );
+
+      // Kode milik event A tidak boleh membuka event B.
+      await expectLater(
+        access.requestEventAccess(
+          eventId: 'evt-b',
+          accessCode: eventA.accessCode!,
+        ),
+        throwsA(
+          isA<StaffAccessException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            401,
+          ),
+        ),
+      );
+    });
+
+    test('staf dicabut atau kedaluwarsa tidak dapat masuk', () async {
+      final invitations = StaffInvitationService(mockMode: true);
+      final created = await invitations.create(eventId: 'evt-c', name: 'Siti');
+      final access = StaffAccessService(mockMode: true);
+
+      await invitations.revoke(eventId: 'evt-c', invitationId: created.id);
+      await expectLater(
+        access.requestEventAccess(
+          eventId: 'evt-c',
+          accessCode: created.accessCode!,
+        ),
+        throwsA(
+          isA<StaffAccessException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
+
+      // Undangan kedaluwarsa: kode benar pun ditolak (410).
+      final store = DemoStaffInvitationStore.instance;
+      final expired = _staff(
+        id: 'inv-expired',
+        eventId: 'evt-d',
+        name: 'Joko',
+        code: 'EXPD1234',
+        expired: true,
+      );
+      store.put('evt-d', expired);
+      await expectLater(
+        access.requestEventAccess(eventId: 'evt-d', accessCode: 'EXPD-1234'),
+        throwsA(
+          isA<StaffAccessException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            410,
+          ),
+        ),
+      );
+    });
+
+    testWidgets('halaman akses event mengarahkan ke scanner setelah kode benar', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final invitations = StaffInvitationService(mockMode: true);
+      final created = await tester.runAsync(
+        () => invitations.create(
+          eventId: 'evt-w',
+          name: 'Ahmad Dhani',
+          eventTitle: 'Konser Musik',
+        ),
+      );
+      expect(created, isNotNull);
+
+      String? openedRoute;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          onGenerateRoute: (settings) {
+            openedRoute = settings.name;
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => const Scaffold(body: Text('Scanner Staf')),
+            );
+          },
+          home: StaffAccessScreen(
+            eventId: 'evt-w',
+            service: StaffAccessService(mockMode: true),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Pratinjau hanya menampilkan event — nama staf belum diketahui.
+      expect(find.text('Konser Musik'), findsOneWidget);
+      expect(find.textContaining('Ahmad Dhani'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const Key('staff-access-code-field')),
+        created!.accessCode!,
+      );
+      await tester.tap(find.byKey(const Key('staff-access-submit')));
+      await tester.pump();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+
+      expect(find.byKey(const Key('staff-access-error')), findsNothing);
+      expect(openedRoute, AppRoutes.staffScannerAccess);
+    });
+  });
+
+  group('Route tautan akses staf', () {
+    testWidgets('/staff-access/event/:eventId membuka halaman akses event', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => AuthProvider(_NoSessionAuthService()),
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            onGenerateRoute: AppRouter.generateRoute,
+            onGenerateInitialRoutes: (_) => <Route<dynamic>>[
+              MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('start')),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pushNamed('/staff-access/event/evt-route');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Route baru membawa id event (bukan id undangan) ke halaman akses staf.
+      final screen = tester.widget<StaffAccessScreen>(
+        find.byType(StaffAccessScreen),
+      );
+      expect(screen.eventId, 'evt-route');
+      expect(screen.invitationId, isNull);
+    });
+
+    test('staffEventAccessPath menyusun tautan satu event', () {
+      expect(
+        AppRoutes.staffEventAccessPath('evt-9'),
+        '/staff-access/event/evt-9',
+      );
+    });
+  });
+
   group('CSV daftar staf', () {
     test('memakai kolom No, Nama, Kode Akses dengan nomor urut', () {
       final csv = buildStaffCsv(<StaffInvitation>[
@@ -374,6 +617,46 @@ void main() {
       expect(find.text('AB12CD34'), findsOneWidget);
       expect(find.text('1 staf'), findsOneWidget);
       expect(find.byKey(const Key('staff-copy-code-inv-1')), findsOneWidget);
+    });
+
+    testWidgets('tautan akses staf tampil langsung tanpa membuka menu', (
+      tester,
+    ) async {
+      final service = _FakeStaffInvitationService(
+        initial: <StaffInvitation>[
+          _staff(id: 'inv-1', eventId: 'evt-1', name: 'Ahmad Dhani'),
+          _staff(
+            id: 'inv-2',
+            eventId: 'evt-1',
+            name: 'Siti Aminah',
+            code: 'EF56GH78',
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          OrganizerStaffSection(
+            eventId: 'evt-1',
+            eventTitle: 'Konser Musik',
+            invitationService: service,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Satu tautan untuk seluruh staf, langsung terlihat di halaman.
+      expect(find.byKey(const Key('staff-access-link-card')), findsOneWidget);
+      expect(find.byKey(const Key('staff-access-link-copy')), findsOneWidget);
+      final link = tester
+          .widget<SelectableText>(find.byKey(const Key('staff-access-link')))
+          .data;
+      expect(link, 'https://app.test/staff-access/event/evt-1');
+
+      // Menu titik tiga tidak lagi memuat aksi salin tautan per staf.
+      await tester.tap(find.byKey(const Key('staff-menu-inv-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Salin tautan undangan'), findsNothing);
+      expect(find.text('Buat kode baru'), findsOneWidget);
     });
 
     testWidgets('tambah staf hanya meminta nama lalu kode muncul di daftar', (

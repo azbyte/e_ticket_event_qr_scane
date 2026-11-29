@@ -206,6 +206,12 @@ class AppRouter {
           page = TicketDetailScreen(ticketId: parts[3]);
         } else if (parts.length == 2 && parts[0] == 'invite') {
           page = InvitationEntryScreen(token: parts[1]);
+        } else if (parts.length == 3 &&
+            parts[0] == 'staff-access' &&
+            parts[1] == 'event') {
+          // Tautan akses staf SATU event (mekanisme aktif): tautan sama untuk
+          // seluruh staf, kode akses per staf menentukan identitasnya.
+          page = StaffAccessScreen(eventId: parts[2]);
         } else if (parts.length == 2 &&
             parts[0] == 'staff-access' &&
             parts[1] == 'scanner') {
