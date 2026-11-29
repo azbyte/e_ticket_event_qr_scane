@@ -48,16 +48,44 @@ class NotificationService {
   ];
 
   /// Lists notifications for current user/role.
+  ///
+  /// Setiap baris dinormalkan ke bentuk yang sama untuk mock maupun API:
+  /// - `is_read` selalu tersedia. Backend mengirim `read_at` (null bila belum
+  ///   dibaca), sedangkan fixture mock memakai `is_read`. Tanpa normalisasi ini
+  ///   seluruh baris API dianggap belum dibaca sehingga badge menghitung total
+  ///   notifikasi, bukan yang belum dibaca.
+  /// - `message` diisi dari `message` (mock) atau `body` (backend).
+  /// - `type` diisi dari `type` (mock) atau `category` (backend).
   Future<List<Map<String, dynamic>>> listNotifications({
     Map<String, dynamic>? query,
   }) async {
     if (AppConfig.mockMode) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
-      return List<Map<String, dynamic>>.from(_mockNotifications);
+      return _mockNotifications
+          .map((item) => _normalize(item))
+          .toList(growable: false);
     }
     final result = await _api.get('/notifications', query: query);
     final data = result['data'] as List? ?? [];
-    return data.cast<Map<String, dynamic>>();
+    return data
+        .cast<Map<String, dynamic>>()
+        .map((item) => _normalize(item))
+        .toList(growable: false);
+  }
+
+  /// Menyeragamkan bentuk notifikasi dari backend dan fixture mock.
+  static Map<String, dynamic> _normalize(Map<String, dynamic> item) {
+    final readAt = item['read_at'];
+    final bool isRead =
+        item['is_read'] == true || (readAt != null && '$readAt'.isNotEmpty);
+    final message = item['message'] ?? item['body'] ?? '';
+    final type = item['type'] ?? item['category'] ?? 'system';
+    return <String, dynamic>{
+      ...item,
+      'is_read': isRead,
+      'message': '$message',
+      'type': '$type',
+    };
   }
 
   /// Marks a specific notification as read.

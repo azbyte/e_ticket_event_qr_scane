@@ -111,7 +111,9 @@ void main() {
 
     expect(find.text('Selamat Datang'), findsOneWidget);
     expect(
-      find.text('Temukan dan akses e-tiket acara favoritmu.'),
+      find.text(
+        'Kelola event, terbitkan tiket, dan atur peserta dalam satu platform.',
+      ),
       findsOneWidget,
     );
     expect(find.byKey(const Key('login-identity-field')), findsOneWidget);
@@ -863,7 +865,7 @@ void main() {
     final header = find.byKey(const Key('auth-header'));
     expect(tester.getSize(header).width, 412);
     expect(
-      find.text('Daftar sekarang untuk mengakses e-tiket.'),
+      find.text('Mulai kelola event dan tiket Anda dalam satu platform.'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('auth-header-illustration')), findsOneWidget);

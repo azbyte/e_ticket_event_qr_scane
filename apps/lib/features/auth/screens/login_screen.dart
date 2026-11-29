@@ -158,7 +158,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      headerSubtitle: 'Temukan dan akses e-tiket acara favoritmu.',
+      headerSubtitle:
+          'Kelola event, terbitkan tiket, dan atur peserta dalam satu platform.',
       title: 'Selamat Datang',
       description: 'Masuk sebagai Penyelenggara, Staf, atau Admin Platform.',
       form: Form(

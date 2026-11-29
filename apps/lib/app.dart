@@ -9,6 +9,7 @@ import 'features/events/screens/event_list_screen.dart';
 import 'features/organizer/screens/organizer_dashboard_screen.dart';
 import 'features/staff/screens/staff_dashboard_screen.dart';
 import 'providers/auth_provider.dart';
+import 'providers/notification_provider.dart';
 import 'routes/app_routes.dart';
 import 'app_router.dart';
 import 'services/auth/auth_service.dart';
@@ -42,8 +43,18 @@ class MyApp extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => AuthProvider(AuthService())..restoreSession(),
+  Widget build(BuildContext context) => MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => AuthProvider(AuthService())..restoreSession(),
+      ),
+      // Satu sumber state notifikasi untuk seluruh aplikasi: badge pada header
+      // dan halaman daftar notifikasi membaca data yang sama, sehingga jumlah
+      // belum dibaca selalu konsisten dengan isi daftar.
+      ChangeNotifierProvider<NotificationProvider>(
+        create: (_) => NotificationProvider(),
+      ),
+    ],
     child: MaterialApp(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,

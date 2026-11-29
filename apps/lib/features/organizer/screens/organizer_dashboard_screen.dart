@@ -1,4 +1,4 @@
-/// Dashboard Organizer Owner (PRD section 7.4 A, FR-66).
+﻿/// Dashboard Organizer Owner (PRD section 7.4 A, FR-66).
 ///
 /// Halaman utama Organizer: sapaan singkat, peringatan moderasi/revisi, dan
 /// daftar event milik Organizer beserta aksinya. Data dimuat dari repository
@@ -24,7 +24,9 @@ import '../events/widgets/organizer_event_poster.dart';
 import '../events/widgets/organizer_event_status_chip.dart';
 import '../events/widgets/organizer_feedback_view.dart';
 import '../shell/organizer_content_frame.dart';
+import '../shell/organizer_page_background.dart';
 import '../shell/organizer_shell.dart';
+import '../shell/organizer_surface.dart';
 // Ilustrasi tiket yang sudah ada di proyek dipakai ulang agar sapaan memiliki
 // identitas visual yang sama tanpa menggambar aset baru.
 import '../../auth/widgets/auth_visuals.dart';
@@ -51,18 +53,52 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
   bool _isLoading = true;
   String? _error;
 
+  /// Kata kunci pencarian nama event (kosong = tampilkan event terbaru).
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
   /// FAB disembunyikan sementara saat daftar di-scroll ke bawah agar tidak
   /// menutupi informasi kartu (jumlah tiket/peserta dan tombol `Kelola`), lalu
   /// muncul lagi ketika pengguna scroll ke atas atau kembali ke puncak daftar.
   bool _fabHidden = false;
 
+  /// Event yang ditampilkan tanpa pencarian: ringkasan terbaru dari backend.
   List<Map<String, dynamic>> get _events =>
       _metrics?.recentEvents ?? const <Map<String, dynamic>>[];
+
+  /// Seluruh event milik Organizer (bukan hanya yang terbaru) sebagai sumber
+  /// pencarian, sehingga event lama tetap dapat ditemukan.
+  List<Map<String, dynamic>> get _searchableEvents =>
+      _metrics?.events ?? const <Map<String, dynamic>>[];
+
+  bool get _isSearching => _searchQuery.trim().isNotEmpty;
+
+  /// Daftar yang ditampilkan: seluruh event hasil filter nama saat mencari,
+  /// atau ringkasan terbaru saat kolom pencarian kosong.
+  ///
+  /// Penyaringan hanya membaca data di memori â€” tidak ada perubahan, penghapusan,
+  /// atau permintaan tulis ke backend.
+  List<Map<String, dynamic>> get _visibleEvents {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return _events;
+    return _searchableEvents
+        .where(
+          (event) =>
+              (event['title'] as String? ?? '').toLowerCase().contains(query),
+        )
+        .toList(growable: false);
+  }
 
   @override
   void initState() {
     super.initState();
     _loadMetrics();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadMetrics() async {
@@ -102,9 +138,15 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
     if (mounted) await _loadMetrics();
   }
 
-  Future<void> _openEventList() async {
-    await Navigator.pushNamed<void>(context, AppRoutes.organizerEvents);
-    if (mounted) await _loadMetrics();
+  void _onSearchChanged(String value) {
+    if (value == _searchQuery) return;
+    setState(() => _searchQuery = value);
+  }
+
+  /// Mengosongkan pencarian dan mengembalikan seluruh event terbaru.
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
   }
 
   @override
@@ -125,7 +167,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
       backgroundColor: AppTheme.warmCanvas,
       // Satu dekorasi latar untuk seluruh layar: glow peach kanan-atas melewati
       // AppBar tanpa sambungan, dan glow hangat kiri-bawah di belakang FAB.
-      background: const DashboardBackground(),
+      background: const OrganizerPageBackground(),
       // Tombol refresh manual dihapus dari UI; data tetap dimuat otomatis saat
       // halaman dibuka, setelah perubahan data, dan lewat pull-to-refresh.
       floatingActionButton: useInlineCreateButton
@@ -196,18 +238,25 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                     const SizedBox(height: 16),
                     ..._metrics!.moderationAlerts.map(_buildModerationAlert),
                   ],
-                  // Jarak banner sapaan → judul seksi (referensi ~24 dp dari
-                  // tepi bawah banner ke bagian atas teks judul).
+                  // Kolom pencarian berada tepat di atas daftar event agar
+                  // mudah dijangkau tanpa menggulir, dan tetap memakai gaya
+                  // permukaan yang sama dengan kartu di bawahnya.
+                  const SizedBox(height: 16),
+                  _buildSearchField(),
+                  // Jarak kolom pencarian â†’ judul seksi.
                   const SizedBox(height: 16),
                   _buildEventSectionHeader(
                     showInlineCreateButton: showInlineCreateButton,
                   ),
-                  // Jarak judul seksi → kartu pertama (referensi ~14 dp).
+                  // Jarak judul seksi â†’ kartu pertama (referensi ~14 dp).
                   const SizedBox(height: 10),
-                  if (_events.isEmpty)
-                    _buildEmptyEvents()
+                  if (_visibleEvents.isEmpty)
+                    if (_isSearching)
+                      _buildNoSearchResults()
+                    else
+                      _buildEmptyEvents()
                   else
-                    ..._events.map(_buildEventTile),
+                    ..._visibleEvents.map(_buildEventTile),
                 ],
               ),
             );
@@ -254,7 +303,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            // Ilustrasi tiket mengikuti referensi (± 120 dp) dan digambar
+            // Ilustrasi tiket mengikuti referensi (Â± 120 dp) dan digambar
             // absolut di kanan sebagai ornamen, sehingga hanya sebagian
             // lebarnya yang perlu disisakan untuk teks. Kolom teks jadi selebar
             // referensi (~229 dp) dan deskripsi tetap dua baris.
@@ -353,7 +402,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
-                                'Halo, $displayName 👋',
+                                'Halo, $displayName',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -426,11 +475,106 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
     );
   }
 
+  /// Kolom pencarian nama event.
+  ///
+  /// Memakai gaya input aplikasi (permukaan putih, radius 12, border tipis) agar
+  /// konsisten dengan halaman lain. Hasil disaring langsung saat pengguna
+  /// mengetik, tanpa menunggu tombol dan tanpa memanggil backend.
+  Widget _buildSearchField() {
+    return TextField(
+      key: const Key('dashboard-event-search'),
+      controller: _searchController,
+      onChanged: _onSearchChanged,
+      textInputAction: TextInputAction.search,
+      style: const TextStyle(fontSize: 14, color: AppTheme.offBlack),
+      decoration: InputDecoration(
+        hintText: 'Cari nama event',
+        isDense: true,
+        prefixIcon: const Icon(Icons.search, size: 20),
+        prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        suffixIcon: _isSearching
+            ? IconButton(
+                key: const Key('dashboard-event-search-clear'),
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: _clearSearch,
+                style: IconButton.styleFrom(
+                  foregroundColor: AppTheme.slateGray,
+                  minimumSize: const Size(36, 36),
+                  padding: EdgeInsets.zero,
+                ),
+              )
+            : null,
+        suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      ),
+    );
+  }
+
+  /// Empty state saat pencarian tidak menemukan event.
+  ///
+  /// Sengaja ringkas (bukan empty state "Belum ada event") karena pengguna hanya
+  /// perlu tahu kata kunci tidak cocok dan dapat menghapusnya.
+  Widget _buildNoSearchResults() {
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('dashboard-search-empty'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(OrganizerSurface.cardRadius),
+        boxShadow: OrganizerSurface.cardShadow,
+      ),
+      child: Column(
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: AppTheme.softTerracottaBg,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.search_off,
+              size: 28,
+              color: AppTheme.primaryColor,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Event tidak ditemukan',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppTheme.offBlack,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Tidak ada event dengan nama yang mengandung '
+            '"${_searchQuery.trim()}". Coba kata kunci lain.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppTheme.slateGray,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            key: const Key('dashboard-search-reset'),
+            onPressed: _clearSearch,
+            icon: const Icon(Icons.close, size: 16),
+            label: const Text('Hapus pencarian'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEventSectionHeader({bool showInlineCreateButton = false}) {
     final title = Text(
       'Event Milik Saya',
       // Dua baris agar pada ponsel sempit (320 dp) judul tidak terpotong
-      // elipsis hanya karena tautan "Lihat semua" berada di baris yang sama.
+      // elipsis ketika ukuran teks sistem diperbesar.
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -443,47 +587,6 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
         color: AppTheme.offBlack,
       ),
     );
-    // Tautan `Lihat semua` dibuat sebagai pill transparan berukuran intrinsik
-    // (bukan `TextButton` yang dapat direntangkan oleh baris induk) agar judul
-    // seksi tetap satu baris pada ponsel sempit. Ripple, area sentuh, dan
-    // fungsinya sama seperti sebelumnya.
-    final seeAll = Semantics(
-      button: true,
-      label: 'Lihat semua event',
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          key: const Key('dashboard-open-event-list'),
-          onTap: _openEventList,
-          borderRadius: BorderRadius.circular(10),
-          splashColor: AppTheme.primaryColor.withValues(alpha: 0.10),
-          child: const Padding(
-            // Tinggi pill ± 32 dp agar sejajar dengan teks judul seksi.
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  'Lihat semua',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-                SizedBox(width: 2),
-                Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: AppTheme.primaryColor,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
 
     if (showInlineCreateButton) {
       // Layar pendek: tombol tambah acara ditempatkan inline di dekat heading
@@ -491,12 +594,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(child: title),
-              seeAll,
-            ],
-          ),
+          title,
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -506,13 +604,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
       );
     }
 
-    return Row(
-      children: <Widget>[
-        Expanded(child: title),
-        const SizedBox(width: 8),
-        seeAll,
-      ],
-    );
+    return title;
   }
 
   Widget _buildEmptyEvents() {
@@ -520,11 +612,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
     return Container(
       key: const Key('dashboard-events-empty'),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.subtleGray),
-      ),
+      decoration: OrganizerSurface.cardDecoration(),
       child: Column(
         children: <Widget>[
           Container(
@@ -614,24 +702,9 @@ class _DashboardEventCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(16),
-        // Referensi tidak memakai garis tepi; kartu dipisahkan dari kanvas
-        // hangat hanya dengan shadow lembut.
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppTheme.offBlack.withValues(alpha: 0.06),
-            blurRadius: 18,
-            offset: const Offset(0, 7),
-          ),
-          BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      // Permukaan kartu memakai token bersama halaman Organizer (putih, radius
+      // 16, shadow lembut) sehingga tampilannya sama dengan Scan QR dan Profil.
+      decoration: OrganizerSurface.cardDecoration(),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -854,7 +927,7 @@ class _EventMetric extends StatelessWidget {
 /// Pill yang terlihat 30 dp (sedikit lebih kecil dari sebelumnya) dipusatkan di
 /// dalam area sentuh 44 dp. Karena area sentuh mengisi seluruh ruang antara
 /// divider dan tepi bawah kartu, jarak pill ke divider dan ke tepi bawah kartu
-/// otomatis sama besar — tombol duduk tepat di tengah area footer tanpa
+/// otomatis sama besar â€” tombol duduk tepat di tengah area footer tanpa
 /// mengubah ukuran kartu maupun informasi jumlah tiket/peserta.
 class _ManageEventButton extends StatelessWidget {
   const _ManageEventButton({required this.onPressed});
@@ -918,7 +991,7 @@ class _ManageEventButton extends StatelessWidget {
   }
 }
 
-/// Extended FAB `Tambah Acara` dengan gradasi hitam → oranye.
+/// Extended FAB `Tambah Acara` dengan gradasi hitam â†’ oranye.
 ///
 /// Memakai [AppTheme.actionGradient] agar identitas tombol utama konsisten
 /// dengan halaman lain. Callback pembuatan event diteruskan apa adanya.
@@ -1050,152 +1123,4 @@ class _InlineCreateEventButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Dekorasi latar Dashboard sebagai satu bidang penuh layar.
-///
-/// Dipasang di **belakang** [Scaffold] (lihat `OrganizerShell.background`)
-/// sehingga glow di belakang wordmark `E Ticket.` dan ikon notifikasi
-/// menyambung langsung ke area banner dan konten — tidak ada bidang background
-/// terpisah yang terpotong pada batas AppBar.
-class DashboardBackground extends StatelessWidget {
-  const DashboardBackground({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox.expand(
-      child: CustomPaint(painter: DashboardBackgroundPainter()),
-    );
-  }
-}
-
-/// Ornamen latar Dashboard.
-///
-/// Mengikuti referensi desain: kanvas off-white hangat (#FEFBFA) dengan glow
-/// peach lembut di kanan atas (menyambung AppBar) dan glow hangat di kiri bawah
-/// (di belakang FAB), ditambah dua lingkaran samar sebagai ornamen dekoratif.
-/// Semua elemen memakai warna [AppTheme] dengan opacity rendah sehingga terbaca
-/// sebagai dekorasi, bukan objek; painter hanya menggambar dan tidak menangkap
-/// sentuhan (dibungkus `IgnorePointer` oleh pemanggil).
-class DashboardBackgroundPainter extends CustomPainter {
-  const DashboardBackgroundPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    if (w <= 0 || h <= 0) return;
-
-    // 0. Kanvas hangat sebagai dasar satu-satunya bidang halaman.
-    canvas.drawRect(Offset.zero & size, Paint()..color = AppTheme.warmCanvas);
-
-    // Warna glow diturunkan dari aksen oranye tema (peach hangat), bukan
-    // terracotta pekat, agar latar terbaca sebagai dekorasi lembut.
-    const Color glowColor = Color(0xFFFD9A55);
-
-    // 1. Glow peach kanan atas: pusatnya di atas tepi layar sehingga gradasi
-    //    menyapu dari area wordmark/ikon notifikasi dan memudar sebelum
-    //    mencapai tengah layar. Opacity rendah agar terbaca sebagai dekorasi.
-    _drawGlow(
-      canvas,
-      center: Offset(w * 0.87, -h * 0.18),
-      radius: w * 0.76,
-      color: glowColor,
-      opacities: const <double>[0.30, 0.24, 0.17, 0.07, 0.02, 0],
-      stops: const <double>[0, 0.45, 0.58, 0.72, 0.85, 1],
-    );
-
-    // 2. Ornamen lingkaran samar kanan atas: hanya busurnya yang terlihat di
-    //    area header (sebagian tertutup banner), sesuai referensi.
-    _drawCircleOutline(
-      canvas,
-      center: Offset(w * 0.87, -h * 0.18),
-      radius: w * 0.76,
-      color: AppTheme.primaryColor,
-      opacity: 0.04,
-    );
-
-    // 3. Glow hangat kiri bawah: sapuan peach lebar dari sudut kiri bawah ke
-    //    atas, di belakang tombol Tambah Acara dan bottom navigation.
-    _drawGlow(
-      canvas,
-      center: Offset(-w * 0.06, h * 1.02),
-      radius: w * 0.72,
-      radiusY: w * 0.40,
-      color: glowColor,
-      opacities: const <double>[0.95, 0.82, 0.70, 0.62, 0.44, 0.22, 0],
-      stops: const <double>[0, 0.45, 0.62, 0.72, 0.86, 0.90, 1],
-    );
-
-    // 4. Ornamen lingkaran samar kiri bawah sebagai penyeimbang komposisi.
-    _drawCircleOutline(
-      canvas,
-      center: Offset(-w * 0.06, h * 1.02),
-      radius: w * 0.72,
-      radiusY: w * 0.40,
-      color: AppTheme.primaryColor,
-      opacity: 0.05,
-    );
-  }
-
-  /// Glow radial lembut dengan pusat dan radius tertentu.
-  ///
-  /// Bila [radiusY] diisi dan berbeda dari [radius], bentuknya menjadi elips
-  /// (lebar mengikuti layar, pendek secara vertikal) seperti sapuan cahaya pada
-  /// referensi.
-  void _drawGlow(
-    Canvas canvas, {
-    required Offset center,
-    required double radius,
-    required Color color,
-    required List<double> opacities,
-    required List<double> stops,
-    double? radiusY,
-  }) {
-    if (radius <= 0) return;
-    final colors = <Color>[
-      for (final opacity in opacities) color.withValues(alpha: opacity),
-    ];
-    final shader = RadialGradient(
-      colors: colors,
-      stops: stops,
-    ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius));
-
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    if (radiusY != null && radiusY > 0 && radiusY != radius) {
-      canvas.scale(1, radiusY / radius);
-    }
-    canvas.drawCircle(Offset.zero, radius, Paint()..shader = shader);
-    canvas.restore();
-  }
-
-  /// Tepi lingkaran (atau elips) tipis sebagai ornamen latar.
-  void _drawCircleOutline(
-    Canvas canvas, {
-    required Offset center,
-    required double radius,
-    required Color color,
-    required double opacity,
-    double? radiusY,
-  }) {
-    if (radius <= 0) return;
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    if (radiusY != null && radiusY > 0 && radiusY != radius) {
-      canvas.scale(1, radiusY / radius);
-    }
-    canvas.drawCircle(
-      Offset.zero,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = color.withValues(alpha: opacity),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(DashboardBackgroundPainter oldDelegate) => false;
 }

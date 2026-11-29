@@ -11,6 +11,7 @@ import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/operations/organizer_scan_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/screens/organizer_dashboard_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/screens/organizer_profile_screen.dart';
+import 'package:e_ticket_event_qr_scane/features/organizer/shell/organizer_page_background.dart';
 import 'package:e_ticket_event_qr_scane/models/event/event_model.dart';
 import 'package:e_ticket_event_qr_scane/providers/auth_provider.dart';
 import 'package:e_ticket_event_qr_scane/routes/app_routes.dart';
@@ -87,8 +88,11 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<_RouteLog> _pumpApp(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(420, 900);
+Future<_RouteLog> _pumpApp(
+  WidgetTester tester, {
+  Size size = const Size(420, 900),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -250,5 +254,93 @@ void main() {
     await tester.pageBack();
     await _settle(tester);
     expect(find.byType(OrganizerDashboardScreen), findsOneWidget);
+  });
+
+  testWidgets('posisi & tampilan header sama di Dashboard, Scan QR, dan Profil', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    /// Posisi vertikal ikon notifikasi (referensi: halaman Scan QR/Profil).
+    double bellTop() => tester.getRect(find.byTooltip('Notifikasi')).top;
+
+    /// Header tab utama memakai wordmark yang sama.
+    void expectBrandHeader() {
+      expect(
+        find.byKey(const Key('organizer-brand-wordmark')),
+        findsOneWidget,
+      );
+    }
+
+    expectBrandHeader();
+    final dashboardTop = bellTop();
+
+    await tester.tap(find.text('Scan QR'));
+    await _settle(tester);
+    expectBrandHeader();
+    final scanTop = bellTop();
+
+    await tester.tap(find.text('Profil'));
+    await _settle(tester);
+    expectBrandHeader();
+    final profileTop = bellTop();
+
+    // Tinggi toolbar dipakai bersama (60 dp) sehingga posisi ikon notifikasi
+    // tidak lagi berbeda antar halaman.
+    expect(scanTop, dashboardTop);
+    expect(profileTop, dashboardTop);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Scan QR dan Profil memakai dekorasi latar yang sama', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    expect(find.byType(OrganizerPageBackground), findsOneWidget);
+
+    await tester.tap(find.text('Scan QR'));
+    await _settle(tester);
+    expect(find.byType(OrganizerPageBackground), findsOneWidget);
+
+    await tester.tap(find.text('Profil'));
+    await _settle(tester);
+    expect(find.byType(OrganizerPageBackground), findsOneWidget);
+
+    // Kanvas hangat dipakai sebagai latar, bukan abu-abu netral.
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).last);
+    expect(scaffold.backgroundColor, Colors.transparent);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tiga tab utama tidak overflow di berbagai ukuran HP', (
+    tester,
+  ) async {
+    const sizes = <Size>[
+      Size(320, 568), // ponsel kecil
+      Size(360, 640), // ponsel umum
+      Size(390, 844), // ponsel tinggi
+      Size(412, 915), // ponsel besar
+      Size(768, 1024), // tablet portrait
+      Size(844, 390), // ponsel landscape
+    ];
+
+    for (final size in sizes) {
+      await _pumpApp(tester, size: size);
+      expect(tester.takeException(), isNull, reason: 'Dashboard $size');
+
+      await tester.tap(find.text('Scan QR').last);
+      await _settle(tester);
+      expect(tester.takeException(), isNull, reason: 'Scan QR $size');
+
+      await tester.tap(find.text('Profil').last);
+      await _settle(tester);
+      expect(tester.takeException(), isNull, reason: 'Profil $size');
+
+      // Bottom navigation tetap terlihat penuh di bagian bawah layar.
+      final navRect = tester.getRect(find.byType(NavigationBar).first);
+      expect(navRect.bottom, lessThanOrEqualTo(size.height));
+      expect(navRect.top, greaterThan(size.height * 0.7));
+    }
   });
 }

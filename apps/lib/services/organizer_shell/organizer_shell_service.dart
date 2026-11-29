@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import '../../models/event/event_model.dart';
 import '../organizer_events/organizer_event_contract.dart';
 import '../organizer_events/organizer_event_repository.dart';
 import '../organizer_events/organizer_event_repository_factory.dart';
@@ -21,7 +22,17 @@ class OrganizerDashboardMetrics {
   final int attendeesCheckedIn;
   final double grossSales;
   final double checkInRate;
+
+  /// Event terbaru untuk kartu Dashboard (maksimal yang dikirim backend).
   final List<Map<String, dynamic>> recentEvents;
+
+  /// Seluruh event milik Organizer dalam bentuk ringkas.
+  ///
+  /// Dipakai pencarian nama event pada Dashboard. Berbeda dari [recentEvents]
+  /// yang dibatasi backend (mis. 5 terbaru), daftar ini memuat semua event yang
+  /// benar-benar dimiliki Organizer sehingga pencarian tidak kehilangan hasil.
+  final List<Map<String, dynamic>> events;
+
   final List<String> moderationAlerts;
 
   const OrganizerDashboardMetrics({
@@ -37,6 +48,7 @@ class OrganizerDashboardMetrics {
     required this.grossSales,
     required this.checkInRate,
     required this.recentEvents,
+    required this.events,
     required this.moderationAlerts,
   });
 }
@@ -80,25 +92,10 @@ class OrganizerShellService {
           ? 0
           : overview.checkedIn / overview.participants,
       recentEvents: overview.recentEvents
-          .map((event) {
-            final summary = summaries[event.id];
-            return <String, dynamic>{
-              'id': event.id,
-              'title': event.title,
-              'category': event.category ?? '',
-              'status': event.status,
-              'poster_url': event.posterUrl ?? '',
-              'event_type': event.eventType,
-              'start_date': event.startDateTime
-                  .toLocal()
-                  .toString()
-                  .split(' ')
-                  .first,
-              'tickets_sold': summary?.ticketsSold ?? 0,
-              'participants': summary?.participants ?? 0,
-              'location': event.location ?? event.onlineUrl ?? '-',
-            };
-          })
+          .map((event) => _eventEntry(event, summaries[event.id]))
+          .toList(growable: false),
+      events: events
+          .map((event) => _eventEntry(event, summaries[event.id]))
           .toList(growable: false),
       moderationAlerts: events
           .where(
@@ -115,5 +112,28 @@ class OrganizerShellService {
           })
           .toList(growable: false),
     );
+  }
+
+  /// Bentuk ringkas satu event untuk kartu Dashboard.
+  ///
+  /// Dipakai bersama oleh [recentEvents] dan [events] agar kedua daftar memakai
+  /// field yang sama (`id`, `title`, `status`, `tickets_sold`, `participants`,
+  /// dst.) dan kartu tidak perlu tahu asal datanya.
+  static Map<String, dynamic> _eventEntry(
+    EventModel event,
+    OrganizerEventSummary? summary,
+  ) {
+    return <String, dynamic>{
+      'id': event.id,
+      'title': event.title,
+      'category': event.category ?? '',
+      'status': event.status,
+      'poster_url': event.posterUrl ?? '',
+      'event_type': event.eventType,
+      'start_date': event.startDateTime.toLocal().toString().split(' ').first,
+      'tickets_sold': summary?.ticketsSold ?? 0,
+      'participants': summary?.participants ?? 0,
+      'location': event.location ?? event.onlineUrl ?? '-',
+    };
   }
 }
