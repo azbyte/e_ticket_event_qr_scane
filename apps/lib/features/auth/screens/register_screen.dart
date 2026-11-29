@@ -74,7 +74,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      headerSubtitle: 'Daftar sekarang untuk mengakses e-tiket.',
+      headerSubtitle: 'Mulai kelola event dan tiket Anda dalam satu platform.',
       title: 'Daftar Akun',
       description:
           'Akun baru terdaftar sebagai Penyelenggara Acara. Hak Admin '

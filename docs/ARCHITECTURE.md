@@ -76,6 +76,40 @@ sebagai fallback.
   (`WrapAlignment.spaceBetween`) agar tidak overflow pada layar sempit atau saat
   ukuran teks diperbesar.
 
+### Konsistensi header, notifikasi, dan permukaan halaman Organizer
+
+- Header Dashboard, Scan QR, dan Profil berasal dari satu widget bersama
+  `features/organizer/shell/organizer_app_bar.dart` (`OrganizerAppBar`).
+  `toolbarHeight` tunggal 60 dp dipakai untuk header brand (wordmark `E Ticket.`)
+  maupun halaman turunan (judul + tombol kembali), sehingga posisi vertikal
+  ikon notifikasi identik di semua halaman. Sebelumnya Dashboard memakai 44 dp
+  (flag `brandHeader`) sementara Scan QR/Profil 60 dp.
+- Ketiga tab memakai tampilan header Dashboard: wordmark di kiri, AppBar
+  transparan tanpa garis pemisah, dan latar halaman
+  `OrganizerPageBackground` (`features/organizer/shell/organizer_page_background.dart`)
+  yang dipasang di belakang `Scaffold`. Isi tiap halaman tetap berbeda sesuai
+  fungsinya.
+- Permukaan kartu memakai token bersama `OrganizerSurface`
+  (`features/organizer/shell/organizer_surface.dart`): putih, radius 16 dp,
+  shadow dua lapis, serta gutter adaptif 16/24 dp. Kartu event Dashboard yang
+  sudah ada memakai token yang sama tanpa perubahan tampilan.
+- Badge notifikasi (`OrganizerNotificationBell`) membaca `NotificationProvider`
+  yang disediakan di `MyApp` (`MultiProvider`), sumber state yang sama dengan
+  halaman daftar notifikasi. Badge disembunyikan saat tidak ada yang belum
+  dibaca, menampilkan jumlah sebenarnya (ringkas `99+` di atas 99), menempel
+  pada sudut kanan atas glyph ikon, dan ikut berubah saat status baca berubah.
+  Sebelumnya angka diambil dari `OrganizerNotificationService.instance.unreadCount`
+  yang membaca daftar mock hardcoded (selalu 2) dan tidak reaktif; service
+  duplikat itu dihapus.
+- Backend mengirim `read_at` (bukan `is_read`). `NotificationService` kini
+  menormalkan baris API/mock ke bentuk yang sama (`is_read`, `message`, `type`)
+  agar jumlah belum dibaca benar; tanpa normalisasi seluruh baris API terhitung
+  belum dibaca.
+- Pencarian event Dashboard memakai `OrganizerDashboardMetrics.events` (seluruh
+  event milik Organizer, bukan hanya `recent_events` yang dibatasi backend 5
+  baris) dan menyaring nama event di memori. Pencarian tidak memanggil endpoint
+  tulis dan tidak mengubah data.
+
 ### Animasi navigasi
 
 - Navigasi tetap memakai `Navigator` + named routes (`AppRouter.generateRoute`).

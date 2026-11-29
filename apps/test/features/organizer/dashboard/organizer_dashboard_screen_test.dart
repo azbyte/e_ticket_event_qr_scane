@@ -1,5 +1,6 @@
 import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/screens/organizer_dashboard_screen.dart';
+import 'package:e_ticket_event_qr_scane/features/organizer/shell/organizer_page_background.dart';
 import 'package:e_ticket_event_qr_scane/models/event/event_model.dart';
 import 'package:e_ticket_event_qr_scane/providers/auth_provider.dart';
 import 'package:e_ticket_event_qr_scane/services/auth/auth_service.dart';
@@ -165,10 +166,12 @@ void main() {
       findsOneWidget,
     );
 
-    // Heading daftar acara + tautan Lihat semua.
+    // Heading daftar acara + kolom pencarian. Tautan "Lihat semua" sudah
+    // dihapus dari Dashboard sesuai permintaan penyempurnaan UI.
     expect(find.text('Event Milik Saya'), findsOneWidget);
-    expect(find.text('Lihat semua'), findsOneWidget);
-    expect(find.byKey(const Key('dashboard-open-event-list')), findsOneWidget);
+    expect(find.text('Lihat semua'), findsNothing);
+    expect(find.byKey(const Key('dashboard-open-event-list')), findsNothing);
+    expect(find.byKey(const Key('dashboard-event-search')), findsOneWidget);
 
     // Kartu acara: nama, status, tanggal, lokasi, jumlah, dan tombol Kelola.
     expect(find.text('FINIXIX'), findsOneWidget);
@@ -272,12 +275,10 @@ void main() {
     expect(find.text('Tambah Acara'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Tombol inline tidak menutupi heading "Lihat semua".
+    // Tombol inline tidak menutupi judul seksi.
     final inlineRect = tester.getRect(inline);
-    final seeAllRect = tester.getRect(
-      find.byKey(const Key('dashboard-open-event-list')),
-    );
-    expect(inlineRect.top, greaterThanOrEqualTo(seeAllRect.bottom));
+    final headingRect = tester.getRect(find.text('Event Milik Saya'));
+    expect(inlineRect.top, greaterThanOrEqualTo(headingRect.bottom));
   });
 
   testWidgets('layout tetap aman saat ukuran teks diperbesar', (tester) async {
@@ -306,13 +307,13 @@ void main() {
 
     // Wordmark `E Ticket.` berada pada AppBar (bukan header login) dan tidak
     // menggantikan judul tab pada bottom navigation.
-    expect(find.byKey(const Key('dashboard-brand-wordmark')), findsOneWidget);
+    expect(find.byKey(const Key('organizer-brand-wordmark')), findsOneWidget);
     expect(find.text('E Ticket.'), findsOneWidget);
     expect(find.text('Dashboard'), findsOneWidget);
 
     // Wordmark berada di area AppBar (atas layar), bukan di dalam kartu.
     final wordmarkRect = tester.getRect(
-      find.byKey(const Key('dashboard-brand-wordmark')),
+      find.byKey(const Key('organizer-brand-wordmark')),
     );
     final greetingRect = tester.getRect(
       find.byKey(const Key('dashboard-greeting')),
@@ -473,14 +474,18 @@ void main() {
 
     final ornament = find.byWidgetPredicate(
       (widget) =>
-          widget is CustomPaint && widget.painter is DashboardBackgroundPainter,
+          widget is CustomPaint &&
+          widget.painter is OrganizerPageBackgroundPainter,
     );
     expect(ornament, findsOneWidget);
 
-    // Ornamen dibenamkan lewat `DashboardBackground` di belakang Scaffold dan
-    // dibungkus IgnorePointer agar tidak menangkap sentuhan.
+    // Ornamen dibenamkan lewat `OrganizerPageBackground` di belakang Scaffold
+    // dan dibungkus IgnorePointer agar tidak menangkap sentuhan.
     expect(
-      find.ancestor(of: ornament, matching: find.byType(DashboardBackground)),
+      find.ancestor(
+        of: ornament,
+        matching: find.byType(OrganizerPageBackground),
+      ),
       findsOneWidget,
     );
     expect(
@@ -498,7 +503,7 @@ void main() {
     // AppBar juga: tidak ada bidang background terpisah di belakang wordmark
     // dan ikon notifikasi.
     final backgroundRect = tester.getRect(
-      find.byType(DashboardBackground).first,
+      find.byType(OrganizerPageBackground).first,
     );
     final scaffoldRect = tester.getRect(find.byType(Scaffold).first);
     expect(backgroundRect.top, lessThanOrEqualTo(scaffoldRect.top));
@@ -518,7 +523,7 @@ void main() {
     expect(stackChildren.first, isA<IgnorePointer>());
     expect(
       (stackChildren.first as IgnorePointer).child,
-      isA<DashboardBackground>(),
+      isA<OrganizerPageBackground>(),
     );
   });
 
@@ -543,5 +548,98 @@ void main() {
     await tester.drag(find.byType(ListView).first, const Offset(0, 200));
     await tester.pumpAndSettle();
     expect(fabOpacity().opacity, 1);
+  });
+
+  testWidgets('pencarian menyaring event berdasarkan nama lengkap & sebagian', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, repository: repository);
+
+    final searchField = find.byKey(const Key('dashboard-event-search'));
+    // Kartu acara dikenali dari key-nya (bukan teks) agar tidak bentrok dengan
+    // teks yang sedang diketik pada kolom pencarian.
+    final konserCard = find.byKey(const Key('dashboard-event-evt-2'));
+    final finixixCard = find.byKey(const Key('dashboard-event-evt-1'));
+
+    // Nama lengkap.
+    await tester.enterText(searchField, 'Konser Musik');
+    await tester.pumpAndSettle();
+    expect(konserCard, findsOneWidget);
+    expect(finixixCard, findsNothing);
+
+    // Sebagian nama, tanpa membedakan huruf besar/kecil.
+    await tester.enterText(searchField, 'finix');
+    await tester.pumpAndSettle();
+    expect(finixixCard, findsOneWidget);
+    expect(konserCard, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pencarian tanpa hasil menampilkan empty state dan bisa dihapus', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, repository: repository);
+
+    await tester.enterText(
+      find.byKey(const Key('dashboard-event-search')),
+      'event yang tidak ada',
+    );
+    await tester.pumpAndSettle();
+
+    // Empty state khusus pencarian (bukan "Belum ada event").
+    expect(find.byKey(const Key('dashboard-search-empty')), findsOneWidget);
+    expect(find.text('Event tidak ditemukan'), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-events-empty')), findsNothing);
+
+    // Tombol hapus mengembalikan seluruh event.
+    await tester.tap(find.byKey(const Key('dashboard-search-reset')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dashboard-search-empty')), findsNothing);
+    expect(find.text('FINIXIX'), findsOneWidget);
+    expect(find.text('Konser Musik'), findsOneWidget);
+  });
+
+  testWidgets('ikon hapus pada kolom pencarian mengosongkan kata kunci', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, repository: repository);
+
+    final clearButton = find.byKey(const Key('dashboard-event-search-clear'));
+    // Belum ada kata kunci: ikon hapus tidak ditampilkan.
+    expect(clearButton, findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('dashboard-event-search')),
+      'Konser',
+    );
+    await tester.pumpAndSettle();
+    expect(clearButton, findsOneWidget);
+
+    await tester.tap(clearButton);
+    await tester.pumpAndSettle();
+    expect(clearButton, findsNothing);
+    expect(find.text('FINIXIX'), findsOneWidget);
+  });
+
+  testWidgets('kartu event dan tombol Kelola tetap utuh saat mencari', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, repository: repository);
+
+    await tester.enterText(
+      find.byKey(const Key('dashboard-event-search')),
+      'Konser',
+    );
+    await tester.pumpAndSettle();
+
+    // Kartu tidak berubah desain: masih ada tombol Kelola dan metrik jumlah.
+    expect(find.byKey(const Key('dashboard-event-manage')), findsOneWidget);
+    expect(find.text('Kelola'), findsOneWidget);
+    expect(find.text('7 peserta'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('dashboard-event-manage-pill'))).height,
+      30,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

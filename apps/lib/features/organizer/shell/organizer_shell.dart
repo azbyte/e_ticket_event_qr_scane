@@ -1,10 +1,16 @@
 /// Kerangka halaman Organizer (FR-66).
 ///
-/// Menyediakan AppBar ringkas (identitas `E Ticket.` pada dashboard, judul
-/// halaman pada tab lain) serta navigasi utama yang konsisten:
+/// Menyediakan header bersama ([OrganizerAppBar]) serta navigasi utama yang
+/// konsisten:
 /// - Mobile: [NavigationBar] dengan tepat tiga tujuan (Dashboard, Scan QR,
 ///   Profil), dibingkai bentuk lengkung di tepi atas.
 /// - Web/desktop: sidebar dengan tiga tujuan yang sama.
+///
+/// Header seluruh halaman memakai tinggi toolbar dan susunan aksi yang sama
+/// ([OrganizerAppBar.toolbarHeight]), sehingga posisi ikon notifikasi identik
+/// di Dashboard, Scan QR, dan Profil. Tab utama memakai tampilan header
+/// Dashboard (wordmark `E Ticket.`), sedangkan halaman turunan memakai judul
+/// halaman + tombol kembali.
 ///
 /// AppBar dan bottom navigation selalu berada pada posisi tetap; saat berpindah
 /// tab hanya isi halaman yang memudar masuk (lihat [_TabContentTransition])
@@ -23,10 +29,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/navigation/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/brand_wordmark.dart';
 import '../../../routes/app_routes.dart';
-import '../../../services/organizer_notifications/organizer_notifications_service.dart';
-import '../../notifications/screens/notification_list_screen.dart';
+import 'organizer_app_bar.dart';
 
 /// Satu tujuan navigasi utama Organizer.
 class _OrganizerDestination {
@@ -64,9 +68,10 @@ class OrganizerShell extends StatelessWidget {
   final List<Widget>? actions;
   final Widget? floatingActionButton;
 
-  /// Menampilkan wordmark `E Ticket.` di kiri AppBar (dipakai Dashboard) alih-
-  /// alih judul halaman. Identitas aplikasi jadi menyatu dengan dashboard tanpa
-  /// menyerupai header halaman login.
+  /// Menampilkan wordmark `E Ticket.` di kiri AppBar alih-alih judul halaman.
+  ///
+  /// Dipakai seluruh tab utama (Dashboard, Scan QR, Profil) agar identitas
+  /// aplikasi menyatu dengan kanvas dan header terasa sama di semua tab.
   final bool brandHeader;
 
   /// Warna latar halaman; default mengikuti permukaan aplikasi.
@@ -106,38 +111,6 @@ class OrganizerShell extends StatelessWidget {
 
   static const double _desktopBreakpoint = 900;
 
-  /// Tombol ikon AppBar tanpa background.
-  ///
-  /// Ikon tampil langsung di atas latar halaman (tanpa lingkaran putih, shadow,
-  /// atau bidang tersendiri) sesuai desain header dashboard yang menyatu dengan
-  /// kanvas. Area sentuh tetap 44 dp agar tetap nyaman di perangkat mobile.
-  static Widget iconAction({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onPressed,
-    Key? key,
-  }) {
-    return IconButton(
-      key: key,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 22),
-      style: IconButton.styleFrom(
-        foregroundColor: AppTheme.offBlack,
-        // Tanpa bidang background: hanya ikon di atas latar halaman.
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.transparent,
-        elevation: 0,
-        minimumSize: const Size(44, 44),
-        fixedSize: const Size(44, 44),
-        padding: EdgeInsets.zero,
-        tapTargetSize: MaterialTapTargetSize.padded,
-        shape: const CircleBorder(),
-      ),
-    );
-  }
-
   /// Indeks tab aktif; `null` bila halaman ini bukan salah satu tab utama.
   int? get _selectedIndex {
     final index = _destinations.indexWhere(
@@ -156,59 +129,15 @@ class OrganizerShell extends StatelessWidget {
     final scaffold = Scaffold(
       backgroundColor: hasPageBackground
           ? Colors.transparent
-          : backgroundColor ?? const Color(0xFFF6F6F6),
-      appBar: AppBar(
-        // Tinggi ringkas agar daftar acara tetap menjadi fokus halaman.
-        // Untuk header brand, referensi memakai area ringkas tanpa divider
-        // sehingga wordmark duduk dekat dengan kartu sapaan.
-        toolbarHeight: brandHeader ? 44 : 60,
-        centerTitle: brandHeader ? false : null,
-        titleSpacing: brandHeader ? 20 : null,
-        title: brandHeader
-            ? const BrandWordmark(
-                key: Key('dashboard-brand-wordmark'),
-                fontSize: 22,
-              )
-            : Text(
-                title,
-                style: const TextStyle(
-                  color: Color(0xFF181818),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                ),
-              ),
-        // Tanpa `flexibleSpace` bergradasi: seluruh warna/ornamen latar berasal
-        // dari satu painter halaman di belakang Scaffold, sehingga tidak ada
-        // sambungan yang terlihat di bawah AppBar.
-        backgroundColor: hasPageBackground
-            ? Colors.transparent
-            : brandHeader
-            ? AppTheme.warmCanvas
-            : const Color(0xFFFFFFFF),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        // Tema global memberi garis bawah 1 dp pada setiap AppBar. Header yang
-        // menyatu dengan kanvas (brand `E Ticket.` dan latar halaman satu
-        // bidang) menimpanya agar tidak ada garis yang memisahkan header dari
-        // isi halaman di bawahnya.
-        shape: hasPageBackground || brandHeader ? const Border() : null,
-        iconTheme: const IconThemeData(color: Color(0xFF181818)),
-        bottom: brandHeader
-            ? null
-            : const PreferredSize(
-                preferredSize: Size.fromHeight(1.0),
-                child: Divider(
-                  height: 1.0,
-                  thickness: 1.0,
-                  color: Color(0xFFE2E2E2),
-                ),
-              ),
-        actions: <Widget>[
-          ...?actions,
-          _buildNotificationAction(context),
-          const SizedBox(width: 12),
-        ],
+          : backgroundColor ?? AppTheme.surfaceColor,
+      // Header bersama: satu definisi tinggi toolbar (60 dp) dan susunan aksi
+      // untuk seluruh halaman, sehingga posisi ikon notifikasi tidak lagi
+      // berbeda antara Dashboard, Scan QR, dan Profil.
+      appBar: OrganizerAppBar(
+        title: title,
+        brandHeader: brandHeader,
+        transparent: hasPageBackground,
+        actions: actions,
       ),
       body: Row(
         children: <Widget>[
@@ -243,59 +172,6 @@ class OrganizerShell extends StatelessWidget {
     );
   }
 
-  Widget _buildNotificationAction(BuildContext context) {
-    final unreadCount = OrganizerNotificationService.instance.unreadCount;
-    return SizedBox(
-      width: 44,
-      height: 44,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: <Widget>[
-          iconAction(
-            icon: Icons.notifications_outlined,
-            tooltip: 'Notifikasi',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => const NotificationListScreen(),
-              ),
-            ),
-          ),
-          if (unreadCount > 0)
-            Positioned(
-              top: -2,
-              right: -2,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  constraints: const BoxConstraints(
-                    minWidth: 18,
-                    minHeight: 18,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppTheme.errorColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.pureWhite, width: 1.5),
-                  ),
-                  child: Text(
-                    unreadCount > 9 ? '9+' : '$unreadCount',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFFFFFFF),
-                      fontSize: 10,
-                      height: 1,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   /// Latar bottom navigation (identitas gelap aplikasi).
   static const Color _navBackground = Color(0xFF1D1C1C);

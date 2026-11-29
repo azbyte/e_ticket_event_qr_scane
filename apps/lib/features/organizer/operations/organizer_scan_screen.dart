@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
 import '../../../models/event/event_model.dart';
 import '../../../providers/auth_provider.dart';
@@ -23,7 +24,9 @@ import '../events/widgets/organizer_event_status_chip.dart';
 import '../events/widgets/organizer_feedback_view.dart';
 import '../screens/event_form_screen.dart';
 import '../shell/organizer_content_frame.dart';
+import '../shell/organizer_page_background.dart';
 import '../shell/organizer_shell.dart';
+import '../shell/organizer_surface.dart';
 import 'organizer_scanner_screen.dart';
 
 class OrganizerScanScreen extends StatefulWidget {
@@ -111,6 +114,12 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
     return OrganizerShell(
       currentRoute: AppRoutes.organizerScan,
       title: 'Pindai Tiket',
+      // Header, kanvas, dan ornamen latar memakai identitas yang sama dengan
+      // Dashboard agar ketiga tab terasa satu aplikasi. Susunan isi halaman
+      // tetap khas fungsi pemindaian tiket.
+      brandHeader: true,
+      backgroundColor: AppTheme.warmCanvas,
+      background: const OrganizerPageBackground(),
       child: _buildBody(context),
     );
   }
@@ -136,39 +145,50 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
 
     return RefreshIndicator(
       onRefresh: _loadEvents,
-      child: OrganizerContentFrame(
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: <Widget>[
-            const OrganizerInfoBanner(
-              message:
-                  'Pilih event yang sedang berlangsung. Validasi tiket dilakukan '
-                  'per event agar check-in tercatat pada acara yang tepat.',
-              backgroundColor: Color(0xFFEAEAEA),
-              borderColor: Color(0xFFE2E2E2),
-              iconColor: Color(0xFFC94426),
-              textColor: Color(0xFF181818),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Jarak tepi mengikuti lebar layar seperti Dashboard (16/24 dp) agar
+          // margin konten terasa sama pada semua ukuran perangkat.
+          final gutter = OrganizerSurface.gutterFor(constraints.maxWidth);
+          return OrganizerContentFrame(
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 24),
+              children: <Widget>[
+                const OrganizerInfoBanner(
+                  message:
+                      'Pilih event yang sedang berlangsung. Validasi tiket '
+                      'dilakukan per event agar check-in tercatat pada acara '
+                      'yang tepat.',
+                  backgroundColor: AppTheme.pureWhite,
+                  borderColor: AppTheme.subtleGray,
+                  iconColor: AppTheme.primaryColor,
+                  textColor: AppTheme.offBlack,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Pilih event',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    letterSpacing: -0.3,
+                    height: 1.25,
+                    color: AppTheme.offBlack,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Ketuk event untuk membuka kamera pemindai QR tiket.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.slateGray,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ..._events.map(_buildEventTile),
+              ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Pilih event',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF181818),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Ketuk event untuk membuka kamera pemindai QR tiket.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF7A7A7A),
-              ),
-            ),
-            const SizedBox(height: 12),
-            ..._events.map(_buildEventTile),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -179,59 +199,63 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
         ? (event.location ?? 'Lokasi belum diisi')
         : (event.onlineUrl ?? 'Acara online');
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
-      color: const Color(0xFFFFFFFF),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E2E2), width: 1),
-      ),
-      child: InkWell(
-        key: Key('scan-event-${event.id}'),
-        onTap: () => _openScanner(event),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-          child: Row(
-            children: <Widget>[
-              const CircleAvatar(
-                backgroundColor: Color(0xFFEAEAEA),
-                child: Icon(Icons.qr_code_scanner, color: Color(0xFFC94426)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      event.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF181818),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${core.DateUtils.formatDateTime(event.startDateTime)}'
-                      ' • $location',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF7A7A7A),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    OrganizerEventStatusChip(status: event.status),
-                  ],
+      // Permukaan kartu sama dengan kartu event Dashboard (putih, radius 16,
+      // shadow lembut) agar daftar event pada tab Scan QR terasa satu keluarga.
+      decoration: OrganizerSurface.cardDecoration(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: Key('scan-event-${event.id}'),
+          onTap: () => _openScanner(event),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: <Widget>[
+                const CircleAvatar(
+                  backgroundColor: AppTheme.softTerracottaBg,
+                  child: Icon(Icons.qr_code_scanner, color: AppTheme.primaryColor),
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, size: 20, color: Color(0xFF7A7A7A)),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        event.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.offBlack,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${core.DateUtils.formatDateTime(event.startDateTime)}'
+                        ' • $location',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.slateGray,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OrganizerEventStatusChip(status: event.status),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: AppTheme.slateGray,
+                ),
+              ],
+            ),
           ),
         ),
       ),

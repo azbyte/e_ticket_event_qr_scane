@@ -25,7 +25,18 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
   void initState() {
     super.initState();
     _provider = widget.notificationProvider ?? NotificationProvider();
-    _provider.loadNotifications();
+    // Halaman ini adalah sumber kebenaran isi notifikasi: muat ulang saat dibuka
+    // agar notifikasi yang baru masuk ikut tampil dan angka badge pada header
+    // (state yang sama) kembali sinkron.
+    //
+    // Dijalankan setelah frame pertama karena `loadNotifications` memberi tahu
+    // listener segera (status loading); bila dipanggil saat initState, badge pada
+    // AppBar halaman sebelumnya bisa ditandai perlu dibangun ulang di tengah
+    // proses build route ini.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _provider.loadNotifications(force: true);
+    });
   }
 
   IconData _getIconForType(String? type) {
@@ -82,7 +93,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
             ],
           ),
           body: RefreshIndicator(
-            onRefresh: () => _provider.loadNotifications(),
+            onRefresh: () => _provider.loadNotifications(force: true),
             child: _provider.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : notifications.isEmpty
