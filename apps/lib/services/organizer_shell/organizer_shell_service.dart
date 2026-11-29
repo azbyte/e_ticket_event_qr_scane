@@ -70,12 +70,24 @@ class OrganizerShellService {
   final OrganizerEventRepository _repository;
 
   /// Loads a summary for events owned by [organizerId].
+  ///
+  /// Ketiga permintaan hanya membutuhkan [organizerId] dan tidak saling
+  /// bergantung, jadi dijalankan paralel. Sebelumnya dipanggil berurutan
+  /// sehingga waktu muat Dashboard = jumlah ketiga round-trip; sekarang =
+  /// round-trip terlama. `Future.wait` meneruskan error pertama apa adanya
+  /// sehingga pesan kegagalan ke UI tidak berubah.
   Future<OrganizerDashboardMetrics> getDashboardMetrics(
     String organizerId,
   ) async {
-    final events = await _repository.listEvents(ownerId: organizerId);
-    final summaries = await _repository.eventSummaries(ownerId: organizerId);
-    final overview = await _repository.overview(ownerId: organizerId);
+    final responses = await Future.wait<Object>([
+      _repository.listEvents(ownerId: organizerId),
+      _repository.eventSummaries(ownerId: organizerId),
+      _repository.overview(ownerId: organizerId),
+    ]);
+    final events = responses[0] as List<EventModel>;
+    final summaries =
+        responses[1] as Map<String, OrganizerEventSummary>;
+    final overview = responses[2] as OrganizerOverview;
 
     return OrganizerDashboardMetrics(
       totalEvents: events.length,

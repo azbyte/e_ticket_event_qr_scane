@@ -76,6 +76,33 @@ sebagai fallback.
   (`WrapAlignment.spaceBetween`) agar tidak overflow pada layar sempit atau saat
   ukuran teks diperbesar.
 
+### Halaman awal pendaftaran publik (tautan `/e/{eventId}`)
+
+- `features/public_event/screens/public_event_screen.dart` adalah halaman awal
+  yang dilihat calon peserta sebelum mengisi formulir: banner dari `poster_url`
+  (gambar yang sama dengan kartu event Dashboard Organizer), chip kategori dan
+  format pelaksanaan, judul, penyelenggara, jadwal, lokasi/keterangan daring,
+  deskripsi + `public_info`, kategori tiket, serta kartu kontak panitia.
+- Poster ditampilkan utuh (`BoxFit.contain`) di atas salinan poster yang
+  diburamkan, sehingga rasio gambar terjaga dan tidak terpotong berlebihan.
+  Event tanpa poster memakai gradasi identitas sebagai banner alternatif.
+- Kontak panitia dibaca **hanya** dari `contact_info` event: email dikenali dari
+  pola email, nomor dari pola Indonesia (`08…`, `62…`, `+62…`). Email membuka
+  `mailto:`, nomor seluler membuka `wa.me`, nomor lain membuka `tel:`. Bila tidak
+  ada email/nomor, teks kontak ditampilkan apa adanya; bila `contact_info`
+  kosong, kartu kontak tidak ditampilkan sama sekali (tidak ada data fiktif).
+- Tombol `Daftar Sekarang` tetap memanggil
+  `Navigator.pushNamed(AppRoutes.publicEventRegisterPath(eventId))`; formulir,
+  validasi, dan alur pesanan tidak berubah.
+- Bar aksi bawah **tidak** memakai `ResponsivePage`/`LayoutBuilder`: keduanya
+  mengisi seluruh tinggi yang tersedia sehingga bar menjadi setinggi layar dan
+  body halaman menyusut ke 0 dp (gejala: halaman hanya menampilkan tombol
+  daftar). Bar memakai `Align(heightFactor: 1)` dan
+  `Column(mainAxisSize: MainAxisSize.min)` agar setinggi isinya.
+- Regresi: `apps/test/features/public_event/public_event_screen_test.dart`
+  (informasi acara, banner/fallback, kontak opsional, tujuan tombol daftar,
+  tiket kosong/habis, dan layout 320/390/768/1440 dp).
+
 ### Konsistensi header, notifikasi, dan permukaan halaman Organizer
 
 - Header Dashboard, Scan QR, dan Profil berasal dari satu widget bersama

@@ -59,7 +59,17 @@ class StaffSessionStore {
 
   StaffSession? _memorySession;
 
+  /// Apakah [_memorySession] sudah mencerminkan isi penyimpanan.
+  ///
+  /// [readToken] dipanggil pada setiap request yang melewati kanal staf.
+  /// Tanpa penanda ini, setiap request melakukan pembacaan
+  /// `flutter_secure_storage` + `jsonDecode` hanya untuk mendapatkan token yang
+  /// sama. Semua mutasi sesi melewati [save]/[clear] yang memperbarui memori
+  /// lebih dulu, sehingga nilai cache tidak dapat basi.
+  bool _loaded = false;
+
   Future<StaffSession?> read() async {
+    if (_loaded) return _memorySession;
     try {
       final raw = await _storage.read(key: _key);
       if (raw != null && raw.isNotEmpty) {
@@ -70,13 +80,13 @@ class StaffSessionStore {
           );
           if (session.token.isNotEmpty) {
             _memorySession = session;
-            return session;
           }
         }
       }
     } catch (_) {
       // Secure storage tidak tersedia; gunakan cadangan memori.
     }
+    _loaded = true;
     return _memorySession;
   }
 
@@ -90,6 +100,7 @@ class StaffSessionStore {
 
   Future<void> save(StaffSession session) async {
     _memorySession = session;
+    _loaded = true;
     try {
       await _storage
           .write(key: _key, value: jsonEncode(session.toJson()))
@@ -101,6 +112,7 @@ class StaffSessionStore {
 
   Future<void> clear() async {
     _memorySession = null;
+    _loaded = true;
     try {
       await _storage.delete(key: _key);
     } catch (_) {

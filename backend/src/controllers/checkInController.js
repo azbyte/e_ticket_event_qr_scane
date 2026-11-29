@@ -781,8 +781,11 @@ const getEventOrders = asyncHandler(async (req, res) => {
   const pageLimit = Math.min(Number(limit) || 20, 100);
   const pageOffset = Number(offset) || 0;
 
-  const rows = await query(
-    `SELECT
+  // Daftar halaman dan hitungan total independen; hitungan tidak bergantung pada
+  // LIMIT/OFFSET sehingga aman dijalankan bersamaan (menghemat satu round-trip).
+  const [rows, countRow] = await Promise.all([
+    query(
+      `SELECT
       eo.id, eo.order_number, eo.event_id, eo.purchaser_id, eo.status::text AS order_status,
       eo.subtotal, eo.service_fee, eo.guest_name, eo.guest_email, eo.guest_phone,
       eo.created_at,
@@ -795,31 +798,42 @@ const getEventOrders = asyncHandler(async (req, res) => {
      WHERE ${whereStr}
      ORDER BY eo.created_at DESC
      LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-    [...params, pageLimit, pageOffset]
-  );
-
-  const countRow = await getOne(
-    `SELECT COUNT(DISTINCT eo.id)::bigint AS total
+      [...params, pageLimit, pageOffset]
+    ),
+    getOne(
+      `SELECT COUNT(DISTINCT eo.id)::bigint AS total
      FROM event_orders eo
      LEFT JOIN LATERAL (
        SELECT * FROM order_payments WHERE order_id = eo.id ORDER BY created_at DESC LIMIT 1
      ) op ON true
      WHERE ${whereStr}`,
-    params
-  );
+      params
+    ),
+  ]);
 
   const orderIds = rows.map((r) => r.id);
   const itemsByOrder = {};
   const attendeesByOrder = {};
 
   if (orderIds.length > 0) {
-    const items = await query(
-      `SELECT oi.*, tt.name AS ticket_type_name
+    // Item dan peserta diambil dengan dua query `ANY(...)` independen sehingga
+    // dapat berjalan bersamaan (bukan dua round-trip berurutan).
+    const [items, attendees] = await Promise.all([
+      query(
+        `SELECT oi.*, tt.name AS ticket_type_name
        FROM order_items oi
        LEFT JOIN ticket_types tt ON tt.id = oi.ticket_type_id
        WHERE oi.order_id = ANY($1::uuid[])`,
-      [orderIds]
-    );
+        [orderIds]
+      ),
+      query(
+        `SELECT a.*, oi.order_id
+       FROM attendees a
+       JOIN order_items oi ON oi.id = a.order_item_id
+       WHERE oi.order_id = ANY($1::uuid[])`,
+        [orderIds]
+      ),
+    ]);
     for (const it of items) {
       if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
       itemsByOrder[it.order_id].push({
@@ -832,13 +846,6 @@ const getEventOrders = asyncHandler(async (req, res) => {
       });
     }
 
-    const attendees = await query(
-      `SELECT a.*, oi.order_id
-       FROM attendees a
-       JOIN order_items oi ON oi.id = a.order_item_id
-       WHERE oi.order_id = ANY($1::uuid[])`,
-      [orderIds]
-    );
     for (const att of attendees) {
       if (!attendeesByOrder[att.order_id]) attendeesByOrder[att.order_id] = [];
       attendeesByOrder[att.order_id].push({

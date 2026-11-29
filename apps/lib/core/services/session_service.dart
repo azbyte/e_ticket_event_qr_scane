@@ -25,6 +25,17 @@ class SessionService {
   String? _memoryProfileName;
   final Map<String, String> _memoryOrderTokens = {};
 
+  /// Menandai bahwa nilai token di memori sudah sinkron dengan penyimpanan.
+  ///
+  /// [readToken] dipanggil pada SETIAP request HTTP (lihat `ApiClient`).
+  /// Sebelumnya setiap request melakukan satu pembacaan `flutter_secure_storage`,
+  /// yaitu pemanggilan platform channel (Keystore di Android, `crypto.subtle`
+  /// di Web) yang jauh lebih mahal daripada request jaringan lokal. Setelah
+  /// pembacaan pertama, nilai di memori menjadi sumber kebenaran selama proses
+  /// hidup: semua penulisan token melewati [saveToken]/[clear] yang memperbarui
+  /// memori lebih dulu, sehingga cache tidak dapat basi.
+  bool _tokenLoaded = false;
+
   /// Dipancarkan ketika credential auth dinyatakan tidak berlaku lagi oleh
   /// server (HTTP 401), sehingga pemegang state sesi dapat keluar tanpa harus
   /// menunggu aplikasi dibuka ulang.
@@ -36,17 +47,23 @@ class SessionService {
   }
 
   Future<String?> readToken() async {
+    // Jalur cepat: setelah pembacaan pertama, tidak ada platform channel lagi.
+    if (_tokenLoaded) return _memoryToken;
     try {
       final value = await _storage.read(key: _tokenKey);
-      if (value != null) return value;
+      if (value != null) _memoryToken = value;
     } catch (_) {
       // Secure storage tidak tersedia pada konteks ini; pakai cadangan memori.
+      // Status "sudah dimuat" tetap diset agar pembacaan yang selalu gagal
+      // (mis. Web non-secure context) tidak diulang pada setiap request.
     }
+    _tokenLoaded = true;
     return _memoryToken;
   }
 
   Future<void> saveToken(String token, {bool persist = true}) async {
     _memoryToken = token;
+    _tokenLoaded = true;
     if (!persist) {
       // Opsi "Tetap masuk" tidak dicentang: sesi hanya berlaku selama aplikasi
       // berjalan. Token yang mungkin tersimpan dari sesi sebelumnya dihapus agar
@@ -116,6 +133,9 @@ class SessionService {
   Future<void> clear() async {
     _memoryToken = null;
     _memoryProfileName = null;
+    // Token kosong adalah nilai valid: tandai sudah dimuat agar pembacaan
+    // berikutnya tidak menyentuh secure storage hanya untuk menemukan null.
+    _tokenLoaded = true;
     try {
       await _storage.delete(key: _tokenKey);
       await _storage.delete(key: _profileNameKey);

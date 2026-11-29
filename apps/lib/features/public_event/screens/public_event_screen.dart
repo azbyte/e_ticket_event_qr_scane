@@ -1,4 +1,7 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
@@ -11,6 +14,12 @@ import '../../organizer/events/widgets/organizer_summary_widgets.dart';
 
 /// Landing publik event — dibuka guest tanpa login lewat tautan
 /// `/e/{eventId}` (PRD §6.1, §7; D1-4).
+///
+/// Halaman ini adalah **halaman awal pendaftaran**: banner acara, informasi
+/// pelaksanaan, kategori tiket, dan kontak panitia ditampilkan sebelum peserta
+/// menekan `Daftar Sekarang`. Tombol tersebut tetap membuka
+/// [PublicRegistrationScreen] lewat route dan parameter yang sama, sehingga
+/// formulir, validasi, serta alur pesanan tidak berubah.
 class PublicEventScreen extends StatefulWidget {
   const PublicEventScreen({super.key, required this.eventId, this.service});
 
@@ -73,6 +82,92 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
 
   String _priceLabel(double value) =>
       value <= 0 ? 'Gratis' : OrganizerFormatters.rupiah(value);
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Membuka tautan eksternal untuk kontak panitia (email/WhatsApp/telepon).
+  ///
+  /// Hanya dipakai oleh kartu kontak; alur pendaftaran tidak tersentuh.
+  /// Kegagalan membuka tautan cukup diberitahukan lewat SnackBar.
+  Future<void> _openExternal(Uri uri, String label) async {
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) _showMessage('Tautan $label tidak dapat dibuka.');
+    } catch (_) {
+      _showMessage('Tautan $label tidak dapat dibuka.');
+    }
+  }
+
+  /// Label jam `HH:mm` pada waktu lokal perangkat.
+  String _timeLabel(DateTime value) {
+    final local = value.toLocal();
+    return '${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')}';
+  }
+
+  /// Tanggal dan rentang waktu pelaksanaan dalam satu nilai ringkas.
+  String _scheduleLabel(EventModel event) {
+    final start = event.startDateTime.toLocal();
+    final end = event.endDateTime.toLocal();
+    final sameDay =
+        start.year == end.year &&
+        start.month == end.month &&
+        start.day == end.day;
+    final date = sameDay
+        ? core.DateUtils.formatDate(start)
+        : '${core.DateUtils.formatDate(start)} - '
+              '${core.DateUtils.formatDate(end)}';
+    return '$date\n${_timeLabel(start)} - ${_timeLabel(end)}';
+  }
+
+  bool _isOnline(EventModel event) =>
+      event.eventType.trim().toLowerCase() == 'online';
+
+  IconData _locationIcon(EventModel event) {
+    switch (event.eventType.trim().toLowerCase()) {
+      case 'online':
+        return Icons.videocam_outlined;
+      case 'hybrid':
+        return Icons.cell_tower;
+      default:
+        return Icons.location_on_outlined;
+    }
+  }
+
+  String _locationTitle(EventModel event) =>
+      _isOnline(event) ? 'Acara online' : 'Lokasi acara';
+
+  /// Lokasi fisik atau keterangan acara daring — tidak mengarang alamat.
+  String _locationValue(EventModel event) {
+    final location = event.location?.trim() ?? '';
+    final onlineUrl = event.onlineUrl?.trim() ?? '';
+    if (_isOnline(event)) {
+      return onlineUrl.isEmpty
+          ? 'Diselenggarakan secara online'
+          : 'Online\n$onlineUrl';
+    }
+    if (location.isNotEmpty) {
+      return onlineUrl.isEmpty ? location : '$location\nJuga tersedia online';
+    }
+    if (onlineUrl.isNotEmpty) return onlineUrl;
+    return 'Akan diumumkan oleh penyelenggara';
+  }
+
+  /// Label format pelaksanaan yang tampil sebagai chip.
+  String _formatLabel(EventModel event) {
+    switch (event.eventType.trim().toLowerCase()) {
+      case 'online':
+        return 'ONLINE';
+      case 'hybrid':
+        return 'HYBRID';
+      default:
+        return 'OFFLINE';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -158,213 +253,211 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
     final event = data.event;
     final now = DateTime.now();
     final sellable = data.sellableTypes(now);
+    final contact = _OrganizerContact.parse(event.contactInfo);
 
     return ResponsivePage(
       child: ListView(
         key: const Key('public-event-content'),
-        padding: ResponsiveLayout.pagePadding(context),
+        padding: ResponsiveLayout.pagePadding(context, bottom: 28),
         children: <Widget>[
-          _buildHero(context, event),
+          _buildHero(event),
+          const SizedBox(height: 18),
+          _buildTitleBlock(event),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              if (event.category != null)
-                _badge(event.category!, AppTheme.primaryColor),
-              _badge(
-                event.eventType.toUpperCase(),
-                Colors.grey.shade700,
-                background: Colors.grey.shade200,
-              ),
-              if (event.organizerName != null)
-                _badge(event.organizerName!, AppTheme.successColor),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            event.title,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          ),
+          _buildFacts(event),
           const SizedBox(height: 16),
-          _infoTile(
-            icon: Icons.calendar_today,
-            color: AppTheme.primaryColor,
-            title: 'Waktu pelaksanaan',
-            subtitle:
-                '${core.DateUtils.formatDateTime(event.startDateTime)} - '
-                '${core.DateUtils.formatDateTime(event.endDateTime)}',
-          ),
-          const SizedBox(height: 10),
-          _infoTile(
-            icon: Icons.location_on,
-            color: AppTheme.primaryDarkColor,
-            title: 'Lokasi / platform',
-            subtitle:
-                event.location ??
-                event.onlineUrl ??
-                'Akan diumumkan oleh penyelenggara',
-          ),
-          if (event.contactInfo != null && event.contactInfo!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _infoTile(
-              icon: Icons.contact_support_outlined,
-              color: AppTheme.successColor,
-              title: 'Kontak penyelenggara',
-              subtitle: event.contactInfo!,
-            ),
-          ],
-          const Divider(height: 36),
-          const Text(
-            'Tentang acara ini',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            event.description?.trim().isNotEmpty == true
-                ? event.description!
-                : 'Belum ada deskripsi untuk acara ini.',
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.6,
-              color: Colors.grey.shade800,
-            ),
-          ),
-          if (event.publicInfo?.trim().isNotEmpty == true) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                event.publicInfo!,
-                style: const TextStyle(fontSize: 13, height: 1.5),
-              ),
-            ),
-          ],
-          const Divider(height: 36),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              const Text(
-                'Kategori tiket',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
-              Text(
-                '${data.ticketTypes.length} kategori',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (data.ticketTypes.isEmpty)
-            Container(
-              key: const Key('public-event-empty-tickets'),
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'Belum ada kategori tiket untuk acara ini.',
-                style: TextStyle(color: Colors.grey),
-              ),
-            )
-          else
-            ...data.ticketTypes.map((type) => _ticketCard(type, now)),
-          if (data.ticketTypes.isNotEmpty && sellable.isEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Semua kategori sedang tidak dapat dipesan (habis atau di luar '
-              'periode penjualan).',
-              style: TextStyle(fontSize: 12, color: Colors.red.shade700),
-            ),
+          _buildAboutCard(event),
+          const SizedBox(height: 22),
+          _buildTicketSection(data, now, sellable),
+          if (contact != null && !contact.isEmpty) ...<Widget>[
+            const SizedBox(height: 22),
+            _buildContactCard(event, contact),
           ],
         ],
       ),
     );
   }
 
-  /// Poster event dengan tinggi yang mengikuti lebar layar.
+  /// Banner event memakai `poster_url` — gambar yang sama dengan kartu event
+  /// pada dashboard Organizer.
   ///
-  /// Di ponsel sempit poster dibuat lebih pendek agar judul dan tombol
-  /// pendaftaran tetap terlihat tanpa perlu banyak menggulir.
-  Widget _buildHero(BuildContext context, EventModel event) {
-    final width = MediaQuery.sizeOf(context).width;
-    final height = width < 400
-        ? 148.0
-        : width < ResponsiveLayout.compactBreakpoint
-        ? 176.0
-        : 220.0;
+  /// Poster ditampilkan utuh (`BoxFit.contain`) di atas salinan poster yang
+  /// diburamkan sebagai latar, sehingga rasio asli terjaga dan tidak ada bagian
+  /// penting yang terpotong. Event tanpa poster memakai gradasi identitas.
+  Widget _buildHero(EventModel event) {
+    final poster = event.posterUrl?.trim() ?? '';
+    final compact = ResponsiveLayout.isCompact(context);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: SizedBox(
-        height: height,
-        child: event.posterUrl != null && event.posterUrl!.isNotEmpty
-            ? Image.network(
-                event.posterUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _heroFallback(),
-              )
-            : _heroFallback(),
+      borderRadius: BorderRadius.circular(20),
+      child: AspectRatio(
+        aspectRatio: compact ? 16 / 10 : 16 / 9,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (poster.isEmpty)
+              _buildHeroFallback()
+            else ...<Widget>[
+              // Latar gelap selama gambar dimuat agar banner tidak kosong.
+              const ColoredBox(color: AppTheme.offBlack),
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Image.network(
+                  poster,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      const ColoredBox(color: AppTheme.offBlack),
+                ),
+              ),
+              ColoredBox(color: AppTheme.offBlack.withValues(alpha: 0.42)),
+              Image.network(
+                poster,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => _buildHeroFallback(),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _heroFallback() => Container(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        colors: [AppTheme.secondaryColor, AppTheme.primaryColor],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+  Widget _buildHeroFallback() => DecoratedBox(
+    key: const Key('public-event-hero-fallback'),
+    decoration: BoxDecoration(gradient: AppTheme.brandGradient),
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            Icons.confirmation_number_outlined,
+            size: 54,
+            color: Colors.white.withValues(alpha: 0.9),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'E-Ticket Event',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ],
       ),
-    ),
-    child: const Center(
-      child: Icon(Icons.confirmation_number, size: 64, color: Colors.white54),
     ),
   );
 
-  Widget _badge(String label, Color color, {Color? background}) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: background ?? color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        color: color,
-        fontWeight: FontWeight.bold,
-        fontSize: 11.5,
-      ),
-    ),
-  );
+  /// Kategori, format pelaksanaan, judul, dan penyelenggara.
+  Widget _buildTitleBlock(EventModel event) {
+    final category = event.category?.trim() ?? '';
+    final organizer = event.organizerName?.trim() ?? '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            if (category.isNotEmpty) _badge(category, AppTheme.primaryColor),
+            _badge(
+              _formatLabel(event),
+              AppTheme.offBlack,
+              background: AppTheme.warmLightGray,
+              icon: _locationIcon(event),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          event.title,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            height: 1.25,
+            letterSpacing: -0.3,
+          ),
+        ),
+        if (organizer.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.account_circle_outlined,
+                size: 16,
+                color: AppTheme.slateGray,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Diselenggarakan oleh $organizer',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.slateGray,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 
-  Widget _infoTile({
+  /// Jadwal dan lokasi: berdampingan pada layar lebar, bertumpuk di ponsel.
+  Widget _buildFacts(EventModel event) {
+    final schedule = _factCard(
+      icon: Icons.calendar_month_outlined,
+      label: 'Tanggal & waktu',
+      value: _scheduleLabel(event),
+    );
+    final location = _factCard(
+      icon: _locationIcon(event),
+      label: _locationTitle(event),
+      value: _locationValue(event),
+    );
+    if (ResponsiveLayout.isCompact(context)) {
+      return Column(
+        children: <Widget>[schedule, const SizedBox(height: 10), location],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(child: schedule),
+          const SizedBox(width: 12),
+          Expanded(child: location),
+        ],
+      ),
+    );
+  }
+
+  Widget _factCard({
     required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
+    required String label,
+    required String value,
   }) => Container(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: Colors.grey.shade200),
+      color: AppTheme.pureWhite,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppTheme.subtleGray),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        CircleAvatar(
-          radius: 17,
-          backgroundColor: color.withValues(alpha: 0.12),
-          child: Icon(icon, size: 17, color: color),
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppTheme.softTerracottaBg,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: AppTheme.primaryColor),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -372,21 +465,389 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                title,
-                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
+                label,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: AppTheme.slateGray,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                  color: AppTheme.offBlack,
                 ),
               ),
             ],
           ),
         ),
       ],
+    ),
+  );
+
+  Widget _badge(
+    String label,
+    Color color, {
+    Color? background,
+    IconData? icon,
+  }) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: icon == null ? 10 : 9,
+      vertical: 4,
+    ),
+    decoration: BoxDecoration(
+      color: background ?? color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (icon != null) ...<Widget>[
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 5),
+        ],
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.bold,
+            fontSize: 11.5,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// Deskripsi acara dan informasi tambahan dari penyelenggara.
+  Widget _buildAboutCard(EventModel event) {
+    final description = event.description?.trim() ?? '';
+    final publicInfo = event.publicInfo?.trim() ?? '';
+    final hasDescription = description.isNotEmpty;
+    final hasPublicInfo = publicInfo.isNotEmpty;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.subtleGray),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Row(
+            children: <Widget>[
+              Icon(Icons.info_outline, size: 18, color: AppTheme.primaryColor),
+              SizedBox(width: 8),
+              Text(
+                'Tentang acara',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasDescription
+                ? description
+                : 'Penyelenggara belum menambahkan deskripsi untuk acara ini.',
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.65,
+              color: hasDescription ? AppTheme.offBlack : AppTheme.slateGray,
+            ),
+          ),
+          if (hasPublicInfo) ...<Widget>[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.softTerracottaBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(
+                    Icons.campaign_outlined,
+                    size: 16,
+                    color: AppTheme.primaryColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      publicInfo,
+                      style: const TextStyle(fontSize: 12.5, height: 1.55),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Daftar kategori tiket yang tayang untuk calon peserta.
+  Widget _buildTicketSection(
+    PublicEventData data,
+    DateTime now,
+    List<TicketTypeModel> sellable,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Row(
+        children: <Widget>[
+          const Expanded(
+            child: Text(
+              'Kategori tiket',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Text(
+            '${data.ticketTypes.length} kategori',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.slateGray,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      if (data.ticketTypes.isEmpty)
+        Container(
+          key: const Key('public-event-empty-tickets'),
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: AppTheme.pureWhite,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppTheme.subtleGray),
+          ),
+          child: const Text(
+            'Belum ada kategori tiket untuk acara ini.',
+            style: TextStyle(color: AppTheme.slateGray),
+          ),
+        )
+      else
+        ...data.ticketTypes.map((type) => _ticketCard(type, now)),
+      if (data.ticketTypes.isNotEmpty && sellable.isEmpty)
+        Text(
+          'Semua kategori sedang tidak dapat dipesan (habis atau di luar '
+          'periode penjualan).',
+          style: const TextStyle(fontSize: 12, color: AppTheme.errorColor),
+        ),
+    ],
+  );
+
+  /// Kontak panitia — hanya tampil bila `contact_info` event memuat email atau
+  /// nomor telepon. Tidak ada kontak yang dibuat di sisi aplikasi.
+  Widget _buildContactCard(EventModel event, _OrganizerContact contact) {
+    final organizer = event.organizerName?.trim() ?? '';
+    final subject = Uri.encodeComponent('Tanya acara ${event.title}');
+    final chatText = Uri.encodeComponent(
+      'Halo, saya ingin bertanya tentang ${event.title}.',
+    );
+    final rows = <Widget>[];
+    for (var index = 0; index < contact.emails.length; index++) {
+      final email = contact.emails[index];
+      rows.add(
+        _contactRow(
+          key: Key('public-event-contact-email-$index'),
+          icon: Icons.mail_outline,
+          label: 'Email panitia',
+          value: email,
+          actionLabel: 'Kirim email',
+          onTap: () => _openExternal(
+            Uri(scheme: 'mailto', path: email, query: 'subject=$subject'),
+            'email',
+          ),
+        ),
+      );
+    }
+    for (var index = 0; index < contact.whatsAppNumbers.length; index++) {
+      final number = contact.whatsAppNumbers[index];
+      rows.add(
+        _contactRow(
+          key: Key('public-event-contact-whatsapp-$index'),
+          icon: Icons.chat_bubble_outline,
+          label: 'WhatsApp panitia',
+          value: '+$number',
+          actionLabel: 'Chat',
+          onTap: () => _openExternal(
+            Uri.parse('https://wa.me/$number?text=$chatText'),
+            'WhatsApp',
+          ),
+        ),
+      );
+    }
+    for (var index = 0; index < contact.phoneNumbers.length; index++) {
+      final number = contact.phoneNumbers[index];
+      rows.add(
+        _contactRow(
+          key: Key('public-event-contact-phone-$index'),
+          icon: Icons.call_outlined,
+          label: 'Telepon panitia',
+          value: number,
+          actionLabel: 'Telepon',
+          onTap: () =>
+              _openExternal(Uri(scheme: 'tel', path: number), 'telepon'),
+        ),
+      );
+    }
+    final note = contact.note;
+    if (note != null && note.isNotEmpty) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            note,
+            style: const TextStyle(
+              fontSize: 12.5,
+              height: 1.5,
+              color: AppTheme.slateGray,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('public-event-contact-card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.subtleGray),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppTheme.softGreenBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.support_agent,
+                  size: 19,
+                  color: AppTheme.successColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Kontak panitia',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      organizer.isEmpty
+                          ? 'Hubungi panitia bila butuh bantuan'
+                          : 'Hubungi $organizer bila butuh bantuan',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.slateGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          ...rows,
+        ],
+      ),
+    );
+  }
+
+  Widget _contactRow({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required String value,
+    required String actionLabel,
+    required VoidCallback onTap,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.subtleGray),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(icon, size: 18, color: AppTheme.primaryColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.slateGray,
+                      ),
+                    ),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.offBlack,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                actionLabel,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+              const SizedBox(width: 2),
+              const Icon(
+                Icons.open_in_new,
+                size: 14,
+                color: AppTheme.primaryColor,
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 
@@ -466,93 +927,221 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               .reduce((left, right) => left < right ? left : right);
     final buttonLabel = enabled ? 'Daftar Sekarang' : 'Tiket tidak tersedia';
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontal = screenWidth < 380 ? 16.0 : 20.0;
+    final contentWidth =
+        (screenWidth < ResponsiveLayout.maxContentWidth
+            ? screenWidth
+            : ResponsiveLayout.maxContentWidth) -
+        horizontal * 2;
+    // Layar sangat sempit: tombol turun ke baris sendiri agar label dan harga
+    // tidak saling menekan.
+    final stackAction = contentWidth < 320;
+
+    final priceColumn = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Text(
+          'Mulai dari',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: AppTheme.slateGray,
+          ),
+        ),
+        Text(
+          _priceLabel(cheapest),
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.primaryColor,
+          ),
+        ),
+      ],
+    );
+
+    final action = ElevatedButton(
+      key: const Key('public-event-register-button'),
+      onPressed: enabled ? () => _openRegistration(data.event) : null,
+      style: ElevatedButton.styleFrom(
+        minimumSize: const Size(0, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        elevation: enabled ? 4 : 0,
+        shadowColor: AppTheme.primaryColor.withValues(alpha: 0.4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: Text(
+        buttonLabel,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+      ),
+    );
+
+    final content = stackAction
+        ? Column(
+            // `MainAxisSize.min` wajib: tanpa ini Column mengisi seluruh tinggi
+            // yang tersedia dan membuat bar aksi setinggi layar.
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[priceColumn, const SizedBox(height: 10), action],
+          )
+        : Row(
+            children: <Widget>[
+              Expanded(child: priceColumn),
+              const SizedBox(width: 12),
+              Flexible(child: action),
+            ],
+          );
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
+        border: const Border(top: BorderSide(color: AppTheme.subtleGray)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            offset: const Offset(0, -3),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.08),
+            offset: const Offset(0, -4),
+            blurRadius: 16,
           ),
         ],
       ),
       child: SafeArea(
         top: false,
-        child: ResponsivePage(
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.sizeOf(context).width < 380 ? 16 : 20,
-              vertical: 12,
+        // `ResponsivePage`/`LayoutBuilder` tidak dipakai di sini: keduanya
+        // mengisi seluruh tinggi yang tersedia, sehingga bar aksi menjadi
+        // setinggi layar dan body halaman (banner + informasi acara) menyusut
+        // ke 0 dp — penyebab halaman hanya menampilkan tombol daftar.
+        // `Align(heightFactor: 1)` membuat bar ini setinggi isinya saja.
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ResponsiveLayout.maxContentWidth,
             ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final priceColumn = Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Mulai dari',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                    Text(
-                      _priceLabel(cheapest),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
-                      ),
-                    ),
-                  ],
-                );
-                final action = ElevatedButton(
-                  key: const Key('public-event-register-button'),
-                  onPressed: enabled
-                      ? () => _openRegistration(data.event)
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    buttonLabel,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                );
-
-                // Layar sangat sempit: tombol turun ke baris sendiri agar label
-                // dan harga tidak saling menekan.
-                if (constraints.maxWidth < 320) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      priceColumn,
-                      const SizedBox(height: 10),
-                      action,
-                    ],
-                  );
-                }
-                return Row(
-                  children: <Widget>[
-                    Expanded(child: priceColumn),
-                    const SizedBox(width: 12),
-                    action,
-                  ],
-                );
-              },
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontal,
+                vertical: 12,
+              ),
+              child: content,
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Kontak panitia yang dibaca dari `contact_info` event.
+///
+/// Nilai hanya diambil dari data event (email/telepon yang diisi Organizer);
+/// tidak ada alamat atau nomor yang dibuat di sisi aplikasi. Teks yang bukan
+/// email/nomor tetap ditampilkan sebagai catatan agar informasi penyelenggara
+/// tidak hilang.
+class _OrganizerContact {
+  const _OrganizerContact({
+    this.emails = const <String>[],
+    this.whatsAppNumbers = const <String>[],
+    this.phoneNumbers = const <String>[],
+    this.note,
+  });
+
+  final List<String> emails;
+
+  /// Nomor WhatsApp format internasional tanpa `+` (mis. `6281234567890`).
+  final List<String> whatsAppNumbers;
+
+  /// Nomor telepon siap pakai untuk tautan `tel:` (mis. `+62211234567`).
+  final List<String> phoneNumbers;
+
+  /// Teks kontak yang bukan email/nomor (mis. jam layanan panitia).
+  final String? note;
+
+  bool get isEmpty =>
+      emails.isEmpty &&
+      whatsAppNumbers.isEmpty &&
+      phoneNumbers.isEmpty &&
+      (note == null || note!.isEmpty);
+
+  static final RegExp _emailPattern = RegExp(
+    r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}',
+  );
+
+  /// Nomor Indonesia: `08xx`, `628xx`, atau `+628xx`.
+  static final RegExp _phonePattern = RegExp(
+    r'(?:\+?62|0)[0-9\-\s().]{6,16}[0-9]',
+  );
+
+  /// Membaca email dan nomor telepon dari teks kontak bebas.
+  static _OrganizerContact? parse(String? raw) {
+    final text = raw?.trim() ?? '';
+    if (text.isEmpty) return null;
+
+    final emails = <String>[];
+    var withoutEmails = text;
+    for (final match in _emailPattern.allMatches(text)) {
+      final email = match.group(0)!;
+      if (!emails.contains(email)) emails.add(email);
+      withoutEmails = withoutEmails.replaceFirst(email, ' ');
+    }
+
+    final whatsAppNumbers = <String>[];
+    final phoneNumbers = <String>[];
+    var withoutPhones = withoutEmails;
+    for (final match in _phonePattern.allMatches(withoutEmails)) {
+      final rawNumber = match.group(0)!;
+      final digits = rawNumber.replaceAll(RegExp(r'[^0-9]'), '');
+      final international = digits.startsWith('62')
+          ? digits
+          : digits.startsWith('0')
+          ? '62${digits.substring(1)}'
+          : digits;
+      // Nomor terlalu pendek/panjang bukan kontak yang bisa dihubungi.
+      if (international.length < 9 || international.length > 15) continue;
+      if (international.startsWith('628')) {
+        if (!whatsAppNumbers.contains(international)) {
+          whatsAppNumbers.add(international);
+        }
+      } else if (!phoneNumbers.contains('+$international')) {
+        phoneNumbers.add('+$international');
+      }
+      withoutPhones = withoutPhones.replaceFirst(rawNumber, ' ');
+    }
+
+    final leftover = withoutPhones
+        .replaceAll(RegExp(r'[|,;/•·]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    // Sisa teks hanya ditampilkan bila benar-benar berisi keterangan; label
+    // seperti "WA" atau "email" dibuang agar tidak menjadi baris tanpa makna.
+    final normalized = leftover.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+    const labels = <String>{
+      'wa',
+      'whatsapp',
+      'email',
+      'mail',
+      'telp',
+      'telepon',
+      'phone',
+      'hp',
+      'kontak',
+      'contact',
+      'cp',
+      'call',
+      'chat',
+    };
+    final note =
+        RegExp(r'[A-Za-z]').hasMatch(leftover) && !labels.contains(normalized)
+        ? leftover
+        : null;
+
+    return _OrganizerContact(
+      emails: emails,
+      whatsAppNumbers: whatsAppNumbers,
+      phoneNumbers: phoneNumbers,
+      note: note,
     );
   }
 }

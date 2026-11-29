@@ -517,16 +517,38 @@ const removeDesignFile = async (filePath) => {
   }
 };
 
+/**
+ * Cache path template yang sudah terbukti ada.
+ *
+ * `templatePathFor` dipanggil pada setiap render PDF/PNG tiket. Sebelumnya ia
+ * memanggil `fs.existsSync` (I/O sinkron) satu hingga dua kali per render,
+ * sehingga menahan event loop selama proses render yang memang CPU-bound.
+ * Template adalah aset statis yang ikut repository, jadi hasil positif aman
+ * di-cache. Hasil negatif (template belum digenerate) TIDAK di-cache agar
+ * template yang muncul kemudian tetap terdeteksi tanpa restart server.
+ */
+const templatePathCache = new Map();
+
 /** Path template PNG bawaan sistem per orientasi (null bila belum digenerate). */
 const templatePathFor = (format, orientation) => {
   const normalized = String(format || '').toLowerCase();
   if (normalized === 'png') {
     const orientationName = orientationOrDefault(orientation);
+    const cacheKey = `${normalized}:${orientationName}`;
+    const cached = templatePathCache.get(cacheKey);
+    if (cached) return cached;
+
     const candidate = path.join(TEMPLATE_DIR, `ticket-template-${orientationName}.png`);
-    if (fs.existsSync(candidate)) return candidate;
+    if (fs.existsSync(candidate)) {
+      templatePathCache.set(cacheKey, candidate);
+      return candidate;
+    }
     // Fallback HANYA untuk landscape: `ticket-template.png` adalah salinan
     // template landscape, sehingga tidak boleh dikirim sebagai template portrait.
-    if (orientationName === 'landscape' && fs.existsSync(TEMPLATE_PNG)) return TEMPLATE_PNG;
+    if (orientationName === 'landscape' && fs.existsSync(TEMPLATE_PNG)) {
+      templatePathCache.set(cacheKey, TEMPLATE_PNG);
+      return TEMPLATE_PNG;
+    }
     return null;
   }
   return null; // PDF dirender dinamis agar konsisten dengan layout QR default.

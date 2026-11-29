@@ -44,5 +44,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Cache Gradle/Kotlin tingkat proyek (dibuat ulang saat build berikutnya)
+/android/.gradle/
+/android/.kotlin/
+.kotlin/
+
 # Widget Preview related
 .widget_preview/
