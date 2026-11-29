@@ -61,8 +61,18 @@ class AppConstants {
   static const String reportStatusClosed = 'closed';
 
   // ----------------------------------------------------------------
-  // Miscellaneous limits
+  // Miscellaneous limits & fixed platform fees
   // ----------------------------------------------------------------
   static const int maxTicketsPerOrder = 10;
   static const int defaultPageSize = 20;
+
+  /// Biaya layanan tetap platform per order berbayar (sesuai fungsi DB
+  /// `public.create_event_order` dan kebijakan produk C-01).
+  static const double fixedServiceFee = 5000.0;
+
+  static double serviceFeeForSubtotal(double subtotal) =>
+      subtotal > 0 ? fixedServiceFee : 0.0;
+
+  static double grandTotalForSubtotal(double subtotal) =>
+      subtotal + serviceFeeForSubtotal(subtotal);
 }
