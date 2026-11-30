@@ -432,9 +432,9 @@ class MockAttendeeRepository {
       throw ValidationException('Silakan pilih minimal 1 tiket untuk melanjutkan.');
     }
 
-    // Free event has no service fee; paid event has 5000 IDR service fee
-    final serviceFee = totalAmount > 0 ? 5000.0 : 0.0;
-    final grandTotal = totalAmount + serviceFee;
+    // Free event has no service fee; paid event has fixed service fee
+    final serviceFee = AppConstants.serviceFeeForSubtotal(totalAmount);
+    final grandTotal = AppConstants.grandTotalForSubtotal(totalAmount);
 
     // Generate simulated Virtual Account number
     final vaNumber = '8809${DateTime.now().millisecondsSinceEpoch.toString().substring(3)}';
