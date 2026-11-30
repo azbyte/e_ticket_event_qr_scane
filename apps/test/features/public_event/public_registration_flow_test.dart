@@ -281,6 +281,105 @@ void main() {
       expect(attendees['email'], 'budi@example.com');
       expect(orders.lastPayload!['attendee_email'], 'budi@example.com');
     });
+
+    testWidgets(
+      'pendaftaran dan konfirmasi data menampilkan biaya layanan serta total Virtual Account',
+      (tester) async {
+        final orders = _FakeOrderService();
+        await _pumpApp(
+          tester,
+          PublicRegistrationScreen(
+            eventId: 'evt-1',
+            service: _FakePublicEventService(_data(price: 10000)),
+            orderProvider: OrderProvider(orders),
+          ),
+        );
+
+        final ticket = find.byKey(const Key('public-registration-ticket-tt-1'));
+        await tester.ensureVisible(ticket);
+        await tester.tap(ticket);
+        await tester.pump();
+
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-registration-service-fee')))
+              .data,
+          'Rp 5.000',
+        );
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-registration-grand-total')))
+              .data,
+          'Rp 15.000',
+        );
+
+        await _fillAndSubmit(tester);
+
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-confirm-service-fee')))
+              .data,
+          'Rp 5.000',
+        );
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-confirm-grand-total')))
+              .data,
+          'Rp 15.000',
+        );
+      },
+    );
+
+    testWidgets(
+      'pendaftaran dan konfirmasi tiket gratis tidak menambah biaya layanan',
+      (tester) async {
+        final orders = _FakeOrderService(
+          status: AppConstants.orderStatusPaid,
+          grandTotal: 0,
+        );
+        await _pumpApp(
+          tester,
+          PublicRegistrationScreen(
+            eventId: 'evt-1',
+            service: _FakePublicEventService(_data(price: 0)),
+            orderProvider: OrderProvider(orders),
+          ),
+        );
+
+        final ticket = find.byKey(const Key('public-registration-ticket-tt-1'));
+        await tester.ensureVisible(ticket);
+        await tester.tap(ticket);
+        await tester.pump();
+
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-registration-service-fee')))
+              .data,
+          'Gratis',
+        );
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-registration-grand-total')))
+              .data,
+          'Gratis',
+        );
+
+        await _fillAndSubmit(tester);
+
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-confirm-service-fee')))
+              .data,
+          'Gratis',
+        );
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('public-confirm-grand-total')))
+              .data,
+          'Gratis',
+        );
+      },
+    );
   });
 
   group('Pemberitahuan setelah pembayaran berhasil', () {

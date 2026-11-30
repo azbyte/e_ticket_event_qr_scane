@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
 import '../../../core/widgets/responsive_layout.dart';
@@ -358,43 +359,100 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
             const SizedBox(height: 20),
             _sectionTitle('3. Ringkasan biaya'),
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Column(
-                children: <Widget>[
-                  Row(
+            Builder(
+              builder: (context) {
+                final ticketPrice = selected?.price ?? 0.0;
+                final hasSelection = selected != null;
+                final serviceFee = hasSelection
+                    ? AppConstants.serviceFeeForSubtotal(ticketPrice)
+                    : 0.0;
+                final grandTotal = hasSelection
+                    ? AppConstants.grandTotalForSubtotal(ticketPrice)
+                    : 0.0;
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      // Nama kategori dibiarkan menyusut agar harga tidak
-                      // terdorong keluar layar pada ponsel sempit.
-                      Expanded(
-                        child: Text(
-                          selected?.name ?? 'Belum memilih tiket',
-                          style: TextStyle(color: Colors.grey.shade700),
-                        ),
+                      Row(
+                        children: <Widget>[
+                          // Nama kategori dibiarkan menyusut agar harga tidak
+                          // terdorong keluar layar pada ponsel sempit.
+                          Expanded(
+                            child: Text(
+                              selected?.name ?? 'Belum memilih tiket',
+                              style: TextStyle(color: Colors.grey.shade700),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            hasSelection ? _priceLabel(ticketPrice) : 'Rp 0',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'Biaya layanan',
+                              style: TextStyle(color: Colors.grey.shade700),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            !hasSelection
+                                ? 'Rp 0'
+                                : serviceFee > 0
+                                    ? OrganizerFormatters.rupiah(serviceFee)
+                                    : 'Gratis',
+                            key: const Key('public-registration-service-fee'),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 18),
+                      Row(
+                        children: <Widget>[
+                          const Expanded(
+                            child: Text(
+                              'Total pembayaran',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            hasSelection ? _priceLabel(grandTotal) : 'Rp 0',
+                            key: const Key('public-registration-grand-total'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
                       Text(
-                        _priceLabel(selected?.price ?? 0),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        !hasSelection
+                            ? 'Pilih kategori tiket untuk melihat rincian biaya layanan dan total pembayaran.'
+                            : ticketPrice > 0
+                                ? 'Sudah termasuk biaya layanan ${OrganizerFormatters.rupiah(serviceFee)} untuk pembayaran Virtual Account.'
+                                : 'Tiket gratis tidak dikenakan biaya layanan.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Biaya layanan dan total final dihitung oleh server pada '
-                    'langkah pembayaran.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
             const SizedBox(height: 24),
             ResponsiveActions(

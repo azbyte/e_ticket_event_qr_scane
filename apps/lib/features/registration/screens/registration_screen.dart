@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/event/attendee_field_definition.dart';
 import '../../../models/event/event_model.dart';
@@ -535,45 +536,93 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               const SizedBox(height: 24),
 
               // Section 3: Order Summary
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Ringkasan Biaya',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
+              Builder(
+                builder: (context) {
+                  final hasSelection = _selectedTicketType != null;
+                  final serviceFee = hasSelection
+                      ? AppConstants.serviceFeeForSubtotal(_subtotalAmount)
+                      : 0.0;
+                  final grandTotal = hasSelection
+                      ? AppConstants.grandTotalForSubtotal(_subtotalAmount)
+                      : 0.0;
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.grey.shade200),
                     ),
-                    const Divider(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Jumlah Tiket (${_selectedTicketType == null ? 0 : 1} tiket)',
-                          style: TextStyle(color: Colors.grey.shade700),
+                        const Text(
+                          'Ringkasan Biaya',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
                         ),
-                        Text(_formatCurrency(_subtotalAmount)),
+                        const Divider(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Jumlah Tiket (${hasSelection ? 1 : 0} tiket)',
+                              style: TextStyle(color: Colors.grey.shade700),
+                            ),
+                            Text(hasSelection ? _formatCurrency(_subtotalAmount) : 'Rp 0'),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Biaya Layanan',
+                              style: TextStyle(color: Colors.grey.shade700),
+                            ),
+                            Text(
+                              !hasSelection
+                                  ? 'Rp 0'
+                                  : serviceFee > 0
+                                      ? _formatCurrency(serviceFee)
+                                      : 'Gratis',
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 18),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Total Pembayaran',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              hasSelection ? _formatCurrency(grandTotal) : 'Rp 0',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          !hasSelection
+                              ? 'Pilih kategori tiket untuk melihat rincian biaya layanan dan total pembayaran.'
+                              : _subtotalAmount > 0
+                                  ? 'Sudah termasuk biaya layanan ${_formatCurrency(serviceFee)} untuk pembayaran Virtual Account.'
+                                  : 'Tiket gratis tidak dikenakan biaya layanan.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Biaya layanan dan total final dihitung oleh server pada '
-                      'langkah pembayaran.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
 
               const SizedBox(height: 28),
