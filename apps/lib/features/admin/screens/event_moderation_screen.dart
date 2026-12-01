@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../models/event/event_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_audit_log_service.dart';
@@ -16,11 +17,23 @@ import '../../../services/organizer_events/organizer_event_repository.dart';
 import '../../../services/organizer_events/organizer_event_repository_factory.dart';
 import '../../../services/organizer_events/mock_organizer_event_repository.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class EventModerationScreen extends StatefulWidget {
-  const EventModerationScreen({super.key, this.repository});
+  const EventModerationScreen({
+    super.key,
+    this.repository,
+    this.embedded = false,
+  });
 
   final OrganizerEventRepository? repository;
+
+  /// `true` bila halaman dirender sebagai tab (kerangka halaman sudah
+  /// disediakan `AdminTabController`).
+  final bool embedded;
 
   /// Reset mock events ke kondisi default awal (berguna untuk testing).
   static void resetMockEvents() {
@@ -435,140 +448,122 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
       return true;
     }).toList();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Moderasi & Event Platform'),
-      ),
-      body: Column(
-        children: [
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Cari judul event, kategori, penyelenggara...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
+          child: Column(
+            children: <Widget>[
+              // Judul halaman, pencarian, dan filter berada di atas daftar agar
+              // mudah dijangkau tanpa menggulir.
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter == 16 ? 0 : 8,
+                  gutter,
+                  10,
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const SizedBox(height: 14),
+                    AdminSearchField(
+                      controller: _searchController,
+                      hintText:
+                          'Cari judul event, kategori, penyelenggara...',
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 10),
+                    // Filter Chips (FR-86, FR-12)
+                    // Filter Chips (FR-86, FR-12)
+                    AdminFilterChipBar(
+                      children: <Widget>[
+                        AdminFilterChip(
+                          label: 'Menunggu Review',
+                          selected:
+                              _filter == OrganizerEventStatus.pendingReview,
+                          onSelected: (_) => setState(
+                            () => _filter = OrganizerEventStatus.pendingReview,
+                          ),
+                        ),
+                        AdminFilterChip(
+                          label: 'Butuh Revisi',
+                          selected:
+                              _filter ==
+                              OrganizerEventStatus.revisionRequested,
+                          onSelected: (_) => setState(
+                            () => _filter =
+                                OrganizerEventStatus.revisionRequested,
+                          ),
+                        ),
+                        AdminFilterChip(
+                          label: 'Disetujui/Tayang',
+                          selected: _filter == OrganizerEventStatus.published,
+                          onSelected: (_) => setState(
+                            () => _filter = OrganizerEventStatus.published,
+                          ),
+                        ),
+                        AdminFilterChip(
+                          label: 'Ditangguhkan',
+                          selected: _filter == OrganizerEventStatus.suspended,
+                          onSelected: (_) => setState(
+                            () => _filter = OrganizerEventStatus.suspended,
+                          ),
+                        ),
+                        AdminFilterChip(
+                          label: 'Ditolak',
+                          selected: _filter == OrganizerEventStatus.rejected,
+                          onSelected: (_) => setState(
+                            () => _filter = OrganizerEventStatus.rejected,
+                          ),
+                        ),
+                        AdminFilterChip(
+                          label: 'Semua Event',
+                          selected: _filter == 'all',
+                          onSelected: (_) => setState(() => _filter = 'all'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
 
-          // Filter Chips (FR-86, FR-12)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 6.0,
-            ),
-            child: Row(
-              children: [
-                ChoiceChip(
-                  label: const Text('Menunggu Review'),
-                  selected: _filter == OrganizerEventStatus.pendingReview,
-                  onSelected: (_) => setState(
-                    () => _filter = OrganizerEventStatus.pendingReview,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Butuh Revisi'),
-                  selected: _filter == OrganizerEventStatus.revisionRequested,
-                  onSelected: (_) => setState(
-                    () => _filter = OrganizerEventStatus.revisionRequested,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Disetujui/Tayang'),
-                  selected: _filter == OrganizerEventStatus.published,
-                  onSelected: (_) =>
-                      setState(() => _filter = OrganizerEventStatus.published),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Ditangguhkan'),
-                  selected: _filter == OrganizerEventStatus.suspended,
-                  onSelected: (_) =>
-                      setState(() => _filter = OrganizerEventStatus.suspended),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Ditolak'),
-                  selected: _filter == OrganizerEventStatus.rejected,
-                  onSelected: (_) =>
-                      setState(() => _filter = OrganizerEventStatus.rejected),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Semua Event'),
-                  selected: _filter == 'all',
-                  onSelected: (_) => setState(() => _filter = 'all'),
-                ),
-              ],
-            ),
+              // Events List
+              Expanded(
+                child: _isLoading
+                    ? const AdminLoadingView(message: 'Memuat data event...')
+                    : _loadError != null
+                    ? AdminErrorView(
+                        title: 'Gagal memuat event',
+                        message: _loadError!,
+                        onRetry: _loadEvents,
+                      )
+                    : events.isEmpty
+                    ? const AdminEmptyView(
+                        icon: Icons.event_busy,
+                        title: 'Tidak ada event pada filter ini',
+                        message:
+                            'Ubah filter status atau kata kunci pencarian '
+                            'untuk melihat event lain.',
+                      )
+                    : ListView.separated(
+                        padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
+                        itemCount: events.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) =>
+                            _buildEventCard(events[index]),
+                      ),
+              ),
+            ],
           ),
+        );
+      },
+    );
 
-          const Divider(height: 1),
-
-          // Events List
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _loadError != null
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text('Gagal memuat event.'),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: _loadEvents,
-                          child: const Text('Coba lagi'),
-                        ),
-                      ],
-                    ),
-                  )
-                : events.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.event_busy,
-                          size: 64,
-                          color: Colors.grey.shade400,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text('Tidak ada event pada filter ini.'),
-                      ],
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16.0),
-                    itemCount: events.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final item = events[index];
-                      return _buildEventCard(item);
-                    },
-                  ),
-          ),
-        ],
-      ),
+    if (widget.embedded) return content;
+    return AdminShell(
+      title: 'Moderasi & Event Platform',
+      child: content,
     );
   }
 
@@ -578,149 +573,166 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
         item.status == OrganizerEventStatus.approved;
     final isSuspended = item.status == OrganizerEventStatus.suspended;
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    item.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                _buildBadge(item.status),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Kategori: ${item.category ?? "Umum"} • Format: ${item.eventType.toUpperCase()} • Penyelenggara: ${item.organizerName ?? item.organizerId}',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              item.description ?? 'Tidak ada deskripsi acara.',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(Icons.place_outlined, size: 14, color: Colors.grey),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    item.location ?? 'Online Event',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ),
-              ],
-            ),
-
-            // Penangguhan reason
-            if (item.reviewNote != null && item.reviewNote!.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.amber.shade200),
-                ),
+    return AdminCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
                 child: Text(
-                  'Alasan: "${item.reviewNote}"',
-                  style: TextStyle(fontSize: 11, color: Colors.amber.shade900),
+                  item.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5,
+                    height: 1.3,
+                    letterSpacing: -0.2,
+                    color: AppTheme.offBlack,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _buildBadge(item.status),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Kategori: ${item.category ?? "Umum"} • Format: '
+            '${item.eventType.toUpperCase()} • Penyelenggara: '
+            '${item.organizerName ?? item.organizerId}',
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: AppTheme.slateGray,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            item.description ?? 'Tidak ada deskripsi acara.',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: AppTheme.offBlack,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.place_outlined,
+                  size: 14,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  item.location ?? 'Online Event',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    color: AppTheme.slateGray,
+                  ),
                 ),
               ),
             ],
+          ),
 
-            const Divider(height: 24),
-
-            // Moderation Actions Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  icon: const Icon(Icons.info_outline, size: 16),
-                  label: const Text('Detail'),
-                  onPressed: () => _showDetailModal(item),
+          // Penangguhan reason
+          if (item.reviewNote != null && item.reviewNote!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.softAmberBg.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'Alasan: "${item.reviewNote}"',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  height: 1.35,
+                  color: AppTheme.warningColor,
                 ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    if (isPublished) ...[
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.red,
-                          side: const BorderSide(color: Colors.red),
-                        ),
-                        onPressed: () => _showSuspendDialog(item),
-                        child: const Text('Tangguhkan'),
-                      ),
-                    ],
-                    if (isSuspended) ...[
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.green,
-                          side: const BorderSide(color: Colors.green),
-                        ),
-                        onPressed: () => _showRestoreDialog(item),
-                        child: const Text('Pulihkan'),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
+              ),
             ),
           ],
-        ),
+
+          const Divider(height: 24),
+
+          // Moderation Actions Row
+          Row(
+            children: <Widget>[
+              TextButton.icon(
+                icon: const Icon(Icons.info_outline, size: 16),
+                label: const Text('Detail'),
+                onPressed: () => _showDetailModal(item),
+              ),
+              const Spacer(),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
+                children: <Widget>[
+                  if (isPublished)
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.errorColor,
+                        side: const BorderSide(color: AppTheme.errorColor),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => _showSuspendDialog(item),
+                      child: const Text('Tangguhkan'),
+                    ),
+                  if (isSuspended)
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.successColor,
+                        side: const BorderSide(color: AppTheme.successColor),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => _showRestoreDialog(item),
+                      child: const Text('Pulihkan'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildBadge(String status) {
-    Color bg;
-    Color fg;
-    String label = OrganizerEventStatus.label(status);
-
+    final AdminTone tone;
     switch (status) {
       case OrganizerEventStatus.published:
       case OrganizerEventStatus.approved:
-        bg = Colors.green.shade50;
-        fg = Colors.green.shade800;
-        break;
+        tone = AdminTone.success;
       case OrganizerEventStatus.suspended:
-        bg = Colors.red.shade50;
-        fg = Colors.red.shade800;
-        break;
+      case OrganizerEventStatus.rejected:
+        tone = AdminTone.danger;
+      case OrganizerEventStatus.pendingReview:
+      case OrganizerEventStatus.revisionRequested:
+        tone = AdminTone.warning;
       default:
-        bg = Colors.grey.shade100;
-        fg = Colors.grey.shade800;
+        tone = AdminTone.neutral;
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold),
-      ),
+    return AdminStatusChip(
+      label: OrganizerEventStatus.label(status),
+      tone: tone,
     );
   }
 }

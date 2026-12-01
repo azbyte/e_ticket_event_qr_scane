@@ -18,6 +18,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/csv_download.dart';
 import '../../../../core/utils/date_utils.dart' as core;
+import '../../../../models/event/attendee_field_definition.dart';
 import '../../../../services/organizer_operations/event_registration_service.dart';
 
 class OrganizerRegisteredAttendeesSection extends StatefulWidget {
@@ -362,6 +363,7 @@ class _OrganizerRegisteredAttendeesSectionState
           ),
           child: _RegistrationRow(
             registration: page.registrations[index],
+            fieldDefinitions: page.attendeeFields,
             index: index + 1,
           ),
         ),
@@ -447,13 +449,53 @@ class _OrganizerRegisteredAttendeesSectionState
 /// Pada layar sempit kategori tiket dan waktu turun ke bawah nama/email agar
 /// teks tidak terpotong atau berdesakan.
 class _RegistrationRow extends StatelessWidget {
-  const _RegistrationRow({required this.registration, required this.index});
+  const _RegistrationRow({
+    required this.registration,
+    required this.fieldDefinitions,
+    required this.index,
+  });
 
   final EventRegistration registration;
+  final List<AttendeeFieldDefinition> fieldDefinitions;
   final int index;
 
   @override
   Widget build(BuildContext context) {
+    final configuredKeys = <String>{};
+    final dynamicAnswers = <String>[];
+    for (final field in fieldDefinitions) {
+      configuredKeys.add(field.key);
+      if (field.key == 'name' || field.key == 'email') continue;
+      final value = field.key == 'phone'
+          ? registration.phone
+          : registration.customFields[field.key] ??
+                (field.key == 'organization'
+                    ? registration.organization
+                    : null);
+      dynamicAnswers.add(
+        '${field.label}: ${value == null || value.toString().isEmpty ? '—' : value}',
+      );
+    }
+    for (final entry in registration.customFields.entries) {
+      if (configuredKeys.contains(entry.key) ||
+          entry.key == 'name' ||
+          entry.key == 'email' ||
+          entry.key == 'phone') {
+        continue;
+      }
+      dynamicAnswers.add('${entry.key}: ${entry.value ?? '—'}');
+    }
+    if (!configuredKeys.contains('phone') &&
+        registration.phone != null &&
+        registration.phone!.isNotEmpty) {
+      dynamicAnswers.add('Nomor telepon: ${registration.phone}');
+    }
+    if (!configuredKeys.contains('organization') &&
+        registration.organization != null &&
+        registration.organization!.isNotEmpty) {
+      dynamicAnswers.add('Instansi/organisasi: ${registration.organization}');
+    }
+
     final nameAndEmail = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -476,6 +518,14 @@ class _RegistrationRow extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
         ),
+        if (dynamicAnswers.isNotEmpty) ...[
+          const SizedBox(height: 3),
+          Text(
+            dynamicAnswers.join(' · '),
+            key: Key('registered-attendee-fields-$index'),
+            style: const TextStyle(fontSize: 11, color: AppTheme.slateGray),
+          ),
+        ],
       ],
     );
 

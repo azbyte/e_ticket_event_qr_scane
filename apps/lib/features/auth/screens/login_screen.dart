@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/validators/input_validator.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
@@ -37,11 +38,6 @@ class _LoginScreenState extends State<LoginScreen> {
   /// ditemukan." pada identitas dan "Password salah." pada password).
   String? _identityError;
   String? _passwordError;
-
-  /// Opsi `Tetap masuk`. Bila dicentang, token disimpan ke secure storage
-  /// sehingga sesi dipulihkan saat aplikasi dibuka kembali. Bila tidak,
-  /// token hanya berlaku selama aplikasi berjalan.
-  bool _rememberMe = true;
 
   @override
   void dispose() {
@@ -83,18 +79,12 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    // Navigator/messenger diambil sebelum `await`: setelah login berhasil
-    // AuthGate mengganti LoginScreen dengan dashboard sehingga `context` layar
-    // ini tidak lagi terpasang.
+    // Navigator diambil sebelum `await`: setelah login berhasil AuthGate
+    // mengganti LoginScreen dengan dashboard sehingga context layar ini lepas.
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     // Identitas dikirim apa adanya: backend menerima email ATAU username.
     final identity = _identity.text.trim();
-    final success = await auth.login(
-      email: identity,
-      password: _password.text,
-      persistSession: _rememberMe,
-    );
+    final success = await auth.login(email: identity, password: _password.text);
     if (!success) {
       if (!mounted) return;
       // Pesan ditempatkan pada field yang dilaporkan provider (identitas atau
@@ -120,9 +110,6 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     if (!navigator.mounted) return;
-    if (messenger.mounted) {
-      messenger.showSnackBar(const SnackBar(content: Text('Berhasil masuk.')));
-    }
     final redirect = widget.redirectRoute;
     // AuthGate (`/`) mengarahkan ke dashboard sesuai role pengguna; deep link
     // yang eksplisit tetap diprioritaskan.
@@ -208,14 +195,26 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: (value) =>
                     InputValidator.required(value, field: 'Password'),
               ),
-              AuthRememberMeRow(
-                checkboxKey: const Key('login-remember-me-checkbox'),
-                forgotPasswordKey: const Key('login-forgot-password-link'),
-                value: _rememberMe,
-                onChanged: auth.isLoading
-                    ? null
-                    : (value) => setState(() => _rememberMe = value),
-                onForgotPassword: auth.isLoading ? null : _openForgotPassword,
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const Key('login-forgot-password-link'),
+                    onPressed: auth.isLoading ? null : _openForgotPassword,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.primaryColor,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 40),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: const Text('Lupa Password?'),
+                  ),
+                ),
               ),
               // Banner selalu menampilkan pesan kegagalan login apa pun, agar
               // pengguna tidak pernah melihat "tidak terjadi apa-apa" ketika

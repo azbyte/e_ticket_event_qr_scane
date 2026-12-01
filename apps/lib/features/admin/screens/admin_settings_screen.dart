@@ -4,10 +4,15 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../models/admin/admin_settings_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_settings_service.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class AdminSettingsScreen extends StatefulWidget {
   const AdminSettingsScreen({super.key});
@@ -191,59 +196,41 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pengaturan Platform'),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _loadError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.cloud_off, size: 40, color: Colors.redAccent),
-                        const SizedBox(height: 12),
-                        Text(
-                          _loadError!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.redAccent),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Pastikan backend berjalan dan terhubung ke database.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton.tonal(
-                          onPressed: _loadSettings,
-                          child: const Text('Muat ulang'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+    final Widget body;
+    if (_isLoading) {
+      body = const AdminLoadingView(message: 'Memuat pengaturan platform...');
+    } else if (_loadError != null) {
+      body = AdminErrorView(
+        title: 'Gagal memuat pengaturan',
+        message:
+            '$_loadError!\nPastikan backend berjalan dan terhubung ke '
+            'database.',
+        onRetry: _loadSettings,
+      );
+    } else {
+      body = LayoutBuilder(
+        builder: (context, constraints) {
+          final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+          return AdminContentFrame(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                gutter,
+                gutter == 16 ? 8 : 16,
+                gutter,
+                32,
+              ),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+                  children: <Widget>[
                     // General Identity
                     _buildSectionHeader('Identitas & Kontak Platform', Icons.badge_outlined),
-                    Card(
-                      elevation: 1,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            TextFormField(
-                              controller: _nameCtrl,
+                    AdminCard(
+                      child: Column(
+                        children: <Widget>[
+                          TextFormField(
+                            controller: _nameCtrl,
                               decoration: const InputDecoration(
                                 labelText: 'Nama Platform *',
                                 border: OutlineInputBorder(),
@@ -271,109 +258,92 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                               ),
                               validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 20),
 
                     // Monetization & Fees (FR-102, FR-103)
                     _buildSectionHeader('Konfigurasi Tarif Komisi & Biaya (FR-103)', Icons.monetization_on_outlined),
-                    Card(
-                      elevation: 1,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEAEAEA),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFE2E2E2)),
-                              ),
-                              child: const Row(
-                                children: [
-                                  Icon(Icons.info_outline, size: 18, color: Color(0xFFC94426)),
-                                  SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Sesuai keputusan produk C-01: Komisi platform (5%) dan biaya layanan tetap (Rp 5.000) bersifat tetap (read-only).',
-                                      style: TextStyle(fontSize: 12, color: Color(0xFF181818)),
-                                    ),
+                    AdminCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          AdminInfoBanner(
+                            tone: AdminTone.brand,
+                            icon: Icons.info_outline,
+                            message:
+                                'Sesuai keputusan produk C-01: Komisi platform '
+                                '(5%) dan biaya layanan tetap (Rp 5.000) '
+                                'bersifat tetap (read-only).',
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _commCtrl,
+                                  readOnly: true,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText:
+                                        'Komisi Tiket (%) [Read-Only]',
+                                    suffixText: '%',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                    filled: true,
                                   ),
-                                ],
+                                  validator: (v) =>
+                                      (v == null || v.trim().isEmpty)
+                                      ? 'Wajib diisi'
+                                      : null,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _commCtrl,
-                                    readOnly: true,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Komisi Tiket (%) [Read-Only]',
-                                      suffixText: '%',
-                                      border: OutlineInputBorder(),
-                                      isDense: true,
-                                      filled: true,
-                                    ),
-                                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _fixedFeeCtrl,
+                                  readOnly: true,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText:
+                                        'Biaya Layanan Tetap [Read-Only]',
+                                    prefixText: 'Rp ',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                    filled: true,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _fixedFeeCtrl,
-                                    readOnly: true,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Biaya Layanan Tetap [Read-Only]',
-                                      prefixText: 'Rp ',
-                                      border: OutlineInputBorder(),
-                                      isDense: true,
-                                      filled: true,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _timeoutCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Batas Waktu Pembayaran Order (Menit)',
-                                suffixText: 'menit',
-                                border: OutlineInputBorder(),
-                                isDense: true,
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _timeoutCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText:
+                                  'Batas Waktu Pembayaran Order (Menit)',
+                              suffixText: 'menit',
+                              border: OutlineInputBorder(),
+                              isDense: true,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 20),
 
                     // Policy Summary
                     _buildSectionHeader('Kebijakan Pengembalian Dana (Refund)', Icons.policy_outlined),
-                    Card(
-                      elevation: 1,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: TextFormField(
-                          controller: _refundCtrl,
-                          maxLines: 3,
-                          decoration: const InputDecoration(
-                            labelText: 'Ringkasan Kebijakan Refund',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
+                    AdminCard(
+                      child: TextFormField(
+                        controller: _refundCtrl,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Ringkasan Kebijakan Refund',
+                          border: OutlineInputBorder(),
+                          isDense: true,
                         ),
                       ),
                     ),
@@ -396,27 +366,58 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                     // Fee Adjustment History Section (FR-103)
                     _buildSectionHeader('Riwayat Penyesuaian Tarif Komisi (FR-103)', Icons.history),
                     if (_feeHistory.isEmpty)
-                      const Text('Belum ada riwayat perubahan tarif.', style: TextStyle(color: Colors.grey))
+                      const Text(
+                        'Belum ada riwayat perubahan tarif.',
+                        style: TextStyle(color: AppTheme.slateGray),
+                      )
                     else
                       ..._feeHistory.map(
-                        (h) => Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Colors.teal.shade50,
-                              child: const Icon(Icons.trending_up, color: Colors.teal, size: 20),
+                        (h) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: AdminCard(
+                            padding: EdgeInsets.zero,
+                            child: ListTile(
+                              leading: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.softTerracottaBg,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.trending_up,
+                                  color: AppTheme.primaryColor,
+                                  size: 18,
+                                ),
+                              ),
+                              title: Text(
+                                'Komisi: ${h.oldCommissionRate}% -> '
+                                '${h.newCommissionRate}%',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: AppTheme.offBlack,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${h.reason}\nOleh: ${h.actorName} • '
+                                '${h.timestamp.day}/${h.timestamp.month}/'
+                                '${h.timestamp.year}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.slateGray,
+                                ),
+                              ),
+                              trailing: h.newFixedFee > 0
+                                  ? Text(
+                                      'Rp ${h.newFixedFee.toInt()}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.offBlack,
+                                      ),
+                                    )
+                                  : null,
                             ),
-                            title: Text(
-                              'Komisi: ${h.oldCommissionRate}% → ${h.newCommissionRate}%',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            subtitle: Text(
-                              '${h.reason}\nOleh: ${h.actorName} • ${h.timestamp.day}/${h.timestamp.month}/${h.timestamp.year}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            trailing: h.newFixedFee > 0
-                                ? Text('Rp ${h.newFixedFee.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold))
-                                : null,
                           ),
                         ),
                       ),
@@ -424,18 +425,20 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ),
               ),
             ),
-    );
+          );
+        },
+      );
+    }
+
+    return AdminShell(child: body);
   }
 
   Widget _buildSectionHeader(String title, IconData icon) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: Theme.of(context).primaryColor),
-          const SizedBox(width: 8),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        ],
+      child: AdminSectionHeader(
+        title: title,
+        trailing: Icon(icon, size: 18, color: AppTheme.primaryColor),
       ),
     );
   }

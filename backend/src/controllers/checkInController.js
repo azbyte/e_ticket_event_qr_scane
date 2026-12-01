@@ -2,6 +2,7 @@ const asyncHandler = require('express-async-handler');
 const { query, getOne, pool } = require('../config/db');
 const ticketTokens = require('../services/ticketTokenService');
 const ticketCodes = require('../services/ticketCodeService');
+const { buildAttendeeFormCsv } = require('../utils/attendeeCsv');
 
 const SCAN_RESULTS = {
   VALID: 'VALID',
@@ -447,18 +448,6 @@ const recordCheckIn = asyncHandler(async (req, res) => {
     ticket: { ...(await ticketTokens.presentTicket(ticket)), status: 'checked_in', checked_in_at: checkedInAt },
   });
 });
-const escapeCsvValue = (val) => {
-  if (val === null || val === undefined) return '';
-  let str = String(val);
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
-  if (/[",\n\r]/.test(str)) {
-    str = `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-};
-
 const listEventAttendees = asyncHandler(async (req, res) => {
   const user = req.user;
   if (!user || !user.id) {
@@ -622,6 +611,10 @@ const exportEventAttendeesCsv = asyncHandler(async (req, res) => {
   }
   const eventId = req.params.id || req.params.eventId;
   await assertExportPermission(eventId, user);
+  const event = await getOne(
+    'SELECT attendee_fields FROM events WHERE id = $1',
+    [eventId]
+  );
 
   const rows = await query(
     `WITH event_attendees AS (
@@ -715,32 +708,7 @@ const exportEventAttendeesCsv = asyncHandler(async (req, res) => {
     [eventId]
   );
 
-  const headers = [
-    'ID', 'Nama', 'Email', 'No_HP', 'Kategori_Tiket', 'Kode_Tiket',
-    'No_Pesanan', 'Metode', 'Status_Tiket', 'Status_Pembayaran', 'CheckIn', 'Waktu_CheckIn'
-  ];
-
-  const lines = [headers.join(',')];
-  for (const r of rows) {
-    const isCheckedIn = Boolean(r.checked_in_at || r.used_at || r.ticket_status === 'used');
-    const row = [
-      escapeCsvValue(r.attendee_order_item_id || r.attendee_id || r.ticket_id),
-      escapeCsvValue(r.attendee_name || '-'),
-      escapeCsvValue(r.attendee_email || '-'),
-      escapeCsvValue(r.attendee_phone || '-'),
-      escapeCsvValue(r.ticket_type_name || '-'),
-      escapeCsvValue(r.ticket_code || '-'),
-      escapeCsvValue(r.order_number || '-'),
-      escapeCsvValue('SELF_SERVICE'),
-      escapeCsvValue(normalizeTicketStatus(r.ticket_status || 'active')),
-      escapeCsvValue(String(r.payment_status || 'PENDING').toUpperCase()),
-      isCheckedIn ? 'YA' : 'TIDAK',
-      escapeCsvValue(r.checked_in_at ? new Date(r.checked_in_at).toISOString() : (r.used_at ? new Date(r.used_at).toISOString() : '-')),
-    ];
-    lines.push(row.join(','));
-  }
-
-  const csv = lines.join('\r\n');
+  const csv = buildAttendeeFormCsv(event?.attendee_fields, rows);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="attendees-${eventId}.csv"`);
   res.status(200).send(csv);

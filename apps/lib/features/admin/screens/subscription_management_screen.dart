@@ -4,10 +4,15 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../models/admin/admin_subscription_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_subscription_service.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class SubscriptionManagementScreen extends StatefulWidget {
   const SubscriptionManagementScreen({super.key});
@@ -239,7 +244,13 @@ class _SubscriptionManagementScreenState
                   (c) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.change_circle_outlined, color: Color(0xFFC94426)),
-                    title: Text('${c.fromPlan} → ${c.toPlan}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                    title: Text(
+                      '${c.fromPlan} → ${c.toPlan}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     subtitle: Text('${c.reason}\n${_formatDate(c.changedAt)}', style: const TextStyle(fontSize: 11)),
                   ),
                 ),
@@ -259,7 +270,10 @@ class _SubscriptionManagementScreenState
                     child: ListTile(
                       leading: const Icon(Icons.receipt_long, color: Colors.green),
                       title: Text(p.invoiceNumber, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      subtitle: Text('${p.paymentMethod} • ${_formatDate(p.paidAt)}', style: const TextStyle(fontSize: 11)),
+                      subtitle: Text(
+                        '${p.paymentMethod} • ${_formatDate(p.paidAt)}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       trailing: Text('Rp ${p.amount.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
                     ),
                   ),
@@ -288,225 +302,277 @@ class _SubscriptionManagementScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Manajemen Langganan Organizer'),
-      ),
-      body: Column(
-        children: [
-          // Search & Filters bar
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchCtrl,
-                  decoration: InputDecoration(
-                    hintText: 'Cari organizer, email, atau paket...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchCtrl.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              _loadSubscriptions();
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    isDense: true,
-                  ),
-                  onSubmitted: (_) => _loadSubscriptions(),
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
+          child: Column(
+            children: <Widget>[
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter == 16 ? 8 : 16,
+                  gutter,
+                  10,
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _statusFilter,
-                        decoration: const InputDecoration(
-                          labelText: 'Filter Status',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'ALL', child: Text('Semua Status')),
-                          DropdownMenuItem(value: 'ACTIVE', child: Text('ACTIVE')),
-                          DropdownMenuItem(value: 'PENDING_PAYMENT', child: Text('PENDING PAYMENT')),
-                          DropdownMenuItem(value: 'EXPIRED', child: Text('EXPIRED')),
-                          DropdownMenuItem(value: 'SUSPENDED', child: Text('SUSPENDED')),
-                          DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) {
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const AdminPageHeader(
+                      title: 'Manajemen Langganan Organizer',
+                      subtitle:
+                          'Pantau status langganan paket, perpanjang masa '
+                          'aktif, dan tangguhkan langganan bermasalah.',
+                    ),
+                    const SizedBox(height: 14),
+                    AdminSearchField(
+                      controller: _searchCtrl,
+                      hintText: 'Cari organizer, email, atau paket...',
+                      onSubmitted: (_) => _loadSubscriptions(),
+                      onClear: _loadSubscriptions,
+                    ),
+                    const SizedBox(height: 10),
+                    LayoutBuilder(
+                      builder: (context, inner) {
+                        final stacked = inner.maxWidth < 520;
+                        final statusFilter = AdminDropdownField<String>(
+                          value: _statusFilter,
+                          items: const <DropdownMenuItem<String>>[
+                            DropdownMenuItem(
+                              value: 'ALL',
+                              child: Text('Semua Status'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'ACTIVE',
+                              child: Text('ACTIVE'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'PENDING_PAYMENT',
+                              child: Text('PENDING PAYMENT'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'EXPIRED',
+                              child: Text('EXPIRED'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'SUSPENDED',
+                              child: Text('SUSPENDED'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'CANCELLED',
+                              child: Text('CANCELLED'),
+                            ),
+                          ],
+                          onChanged: (val) {
+                            if (val == null) return;
                             setState(() => _statusFilter = val);
                             _loadSubscriptions();
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _planFilter,
-                        decoration: const InputDecoration(
-                          labelText: 'Filter Paket',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'ALL', child: Text('Semua Paket')),
-                          DropdownMenuItem(value: 'pkg-starter', child: Text('Starter')),
-                          DropdownMenuItem(value: 'pkg-pro', child: Text('Professional')),
-                          DropdownMenuItem(value: 'pkg-enterprise', child: Text('Enterprise')),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) {
+                          },
+                        );
+                        final planFilter = AdminDropdownField<String>(
+                          value: _planFilter,
+                          items: const <DropdownMenuItem<String>>[
+                            DropdownMenuItem(
+                              value: 'ALL',
+                              child: Text('Semua Paket'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'pkg-starter',
+                              child: Text('Starter'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'pkg-pro',
+                              child: Text('Professional'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'pkg-enterprise',
+                              child: Text('Enterprise'),
+                            ),
+                          ],
+                          onChanged: (val) {
+                            if (val == null) return;
                             setState(() => _planFilter = val);
                             _loadSubscriptions();
-                          }
-                        },
+                          },
+                        );
+                        if (stacked) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              statusFilter,
+                              const SizedBox(height: 8),
+                              planFilter,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: <Widget>[
+                            Expanded(child: statusFilter),
+                            const SizedBox(width: 10),
+                            Expanded(child: planFilter),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              Expanded(
+                child: _isLoading
+                    ? const AdminLoadingView(
+                        message: 'Memuat langganan organizer...',
+                      )
+                    : _subscriptions.isEmpty
+                    ? const AdminEmptyView(
+                        icon: Icons.card_membership_outlined,
+                        title: 'Tidak ada data langganan organizer',
+                        message:
+                            'Belum ada langganan yang cocok dengan filter saat '
+                            'ini.',
+                      )
+                    : ListView.builder(
+                        padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
+                        itemCount: _subscriptions.length,
+                        itemBuilder: (context, index) =>
+                            _buildSubscriptionCard(_subscriptions[index]),
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    return AdminShell(child: content);
+  }
+
+  /// Satu kartu langganan organizer pada permukaan kartu standar.
+  Widget _buildSubscriptionCard(AdminSubscriptionModel sub) {
+    return AdminCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppTheme.softTerracottaBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.business,
+                  color: AppTheme.primaryColor,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      sub.organizerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: AppTheme.offBlack,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      sub.organizerEmail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.slateGray,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              _buildStatusBadge(sub.status),
+            ],
           ),
-          const Divider(height: 1),
-
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _subscriptions.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.card_membership_outlined, size: 64, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Tidak ada data langganan organizer.',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              AdminStatusChip(label: sub.planName, tone: AdminTone.brand),
+              Text(
+                'Berakhir: ${_formatDate(sub.endDate)} '
+                '(${sub.remainingDays} hari lagi)',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.slateGray,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.end,
+            children: <Widget>[
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(Icons.history, size: 16),
+                label: const Text('Detail & Riwayat'),
+                onPressed: () => _showDetailHistoryModal(sub),
+              ),
+              if (sub.isActive)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.errorColor,
+                    side: const BorderSide(color: AppTheme.errorColor),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () => _showSuspendDialog(sub),
+                  child: const Text('Tangguhkan'),
+                )
+              else if (sub.isSuspended)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final auth = context.read<AuthProvider>();
+                    await _service.activateSubscription(
+                      sub.id,
+                      actorId: auth.user?.id ?? 'usr-admin-01',
+                      actorName: auth.user?.name ?? 'Super Admin',
+                    );
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Langganan ${sub.organizerName} telah diaktifkan '
+                          'kembali.',
                         ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _subscriptions.length,
-                        itemBuilder: (context, index) {
-                          final sub = _subscriptions[index];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            elevation: 1,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const CircleAvatar(
-                                        backgroundColor: Color(0xFFFDF3F1),
-                                        child: Icon(Icons.business, color: Color(0xFFC94426)),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              sub.organizerName,
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                            ),
-                                            Text(
-                                              sub.organizerEmail,
-                                              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      _buildStatusBadge(sub.status),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFDF3F1),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          sub.planName,
-                                          style: const TextStyle(
-                                            color: Color(0xFFC94426),
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Text(
-                                        'Berakhir: ${_formatDate(sub.endDate)} (${sub.remainingDays} hari lagi)',
-                                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                                      ),
-                                    ],
-                                  ),
-                                  const Divider(height: 20),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      TextButton.icon(
-                                        icon: const Icon(Icons.history, size: 16),
-                                        label: const Text('Detail & Riwayat'),
-                                        onPressed: () => _showDetailHistoryModal(sub),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      if (sub.isActive)
-                                        OutlinedButton(
-                                          style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
-                                          onPressed: () => _showSuspendDialog(sub),
-                                          child: const Text('Tangguhkan'),
-                                        )
-                                      else if (sub.isSuspended)
-                                        FilledButton(
-                                          style: FilledButton.styleFrom(backgroundColor: Colors.green),
-                                          onPressed: () async {
-                                            final messenger = ScaffoldMessenger.of(context);
-                                            final auth = context.read<AuthProvider>();
-                                            await _service.activateSubscription(
-                                              sub.id,
-                                              actorId: auth.user?.id ?? 'usr-admin-01',
-                                              actorName: auth.user?.name ?? 'Super Admin',
-                                            );
-                                            messenger.showSnackBar(
-                                              SnackBar(content: Text('Langganan ${sub.organizerName} telah diaktifkan kembali.')),
-                                            );
-                                            _loadSubscriptions();
-                                          },
-                                          child: const Text('Aktifkan'),
-                                        ),
-                                      const SizedBox(width: 8),
-                                      IconButton(
-                                        tooltip: 'Perpanjang Masa Aktif',
-                                        icon: const Icon(Icons.more_time),
-                                        onPressed: () => _showExtendDialog(sub),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
                       ),
+                    );
+                    _loadSubscriptions();
+                  },
+                  child: const Text('Aktifkan'),
+                ),
+              IconButton(
+                tooltip: 'Perpanjang Masa Aktif',
+                icon: const Icon(Icons.more_time),
+                onPressed: () => _showExtendDialog(sub),
+              ),
+            ],
           ),
         ],
       ),
@@ -514,28 +580,16 @@ class _SubscriptionManagementScreenState
   }
 
   Widget _buildStatusBadge(String status) {
-    Color bg = Colors.green.shade50;
-    Color fg = Colors.green.shade800;
-
+    final AdminTone tone;
     if (status == 'SUSPENDED') {
-      bg = Colors.red.shade50;
-      fg = Colors.red.shade800;
+      tone = AdminTone.danger;
     } else if (status == 'EXPIRED') {
-      bg = Colors.grey.shade200;
-      fg = Colors.grey.shade800;
+      tone = AdminTone.neutral;
     } else if (status == 'PENDING_PAYMENT') {
-      bg = Colors.orange.shade50;
-      fg = Colors.orange.shade800;
+      tone = AdminTone.warning;
+    } else {
+      tone = AdminTone.success;
     }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(
-        status,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: fg),
-      ),
-    );
+    return AdminStatusChip(label: status, tone: tone);
   }
 }
-

@@ -1,10 +1,15 @@
-/// Platform transaction and revenue monitoring screen (PRD Section 6.7, FR-89 s.d. FR-93).
+﻿/// Platform transaction and revenue monitoring screen (PRD Section 6.7, FR-89 s.d. FR-93).
 library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../models/admin/admin_transaction_revenue_model.dart';
 import '../../../services/admin/admin_revenue_service.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class TransactionRevenueScreen extends StatefulWidget {
   const TransactionRevenueScreen({super.key});
@@ -72,134 +77,215 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Transaksi & Pendapatan Platform'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(icon: Icon(Icons.analytics_outlined), text: 'Pendapatan'),
-            Tab(icon: Icon(Icons.confirmation_number_outlined), text: 'Transaksi Tiket'),
-            Tab(icon: Icon(Icons.receipt_outlined), text: 'Pembayaran Paket'),
-          ],
-        ),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildRevenueSummaryTab(),
-                _buildTicketTransactionsTab(),
-                _buildPackageTransactionsTab(),
-              ],
-            ),
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
+          child: Column(
+            children: <Widget>[
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter == 16 ? 8 : 16,
+                  gutter,
+                  4,
+                ),
+                child: const AdminPageHeader(
+                  title: 'Transaksi & Pendapatan Platform',
+                  subtitle:
+                      'Pendapatan riil platform dipisahkan dari penjualan tiket '
+                      'kotor Organizer (FR-90, FR-93).',
+                ),
+              ),
+              TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: const <Widget>[
+                  Tab(
+                    icon: Icon(Icons.analytics_outlined),
+                    text: 'Pendapatan',
+                  ),
+                  Tab(
+                    icon: Icon(Icons.confirmation_number_outlined),
+                    text: 'Transaksi Tiket',
+                  ),
+                  Tab(
+                    icon: Icon(Icons.receipt_outlined),
+                    text: 'Pembayaran Paket',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: _isLoading
+                    ? const AdminLoadingView(
+                        message: 'Memuat transaksi & pendapatan...',
+                      )
+                    : TabBarView(
+                        controller: _tabController,
+                        children: <Widget>[
+                          _buildRevenueSummaryTab(gutter),
+                          _buildTicketTransactionsTab(gutter),
+                          _buildPackageTransactionsTab(gutter),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
     );
+
+    return AdminShell(child: content);
   }
 
   // TAB 1: REVENUE SUMMARY (FR-90, FR-93)
-  Widget _buildRevenueSummaryTab() {
+  Widget _buildRevenueSummaryTab(double gutter) {
     final s = _summary;
     if (s == null) return const SizedBox.shrink();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        children: <Widget>[
           // Period Selector
-          Card(
-            elevation: 1,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  const Icon(Icons.date_range, color: Color(0xFFC94426)),
-                  const SizedBox(width: 10),
-                  const Text('Periode Analisis:', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const Spacer(),
-                  DropdownButton<String>(
-                    value: _selectedPeriod,
-                    underline: const SizedBox.shrink(),
-                    items: const [
-                      DropdownMenuItem(value: 'all', child: Text('Semua Waktu')),
-                      DropdownMenuItem(value: 'today', child: Text('Hari Ini')),
-                      DropdownMenuItem(value: 'this_week', child: Text('Minggu Ini')),
-                      DropdownMenuItem(value: 'this_month', child: Text('Bulan Ini')),
-                      DropdownMenuItem(value: 'this_year', child: Text('Tahun Ini')),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() => _selectedPeriod = val);
-                        _loadAllData();
-                      }
-                    },
+          AdminCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.date_range_outlined,
+                  size: 18,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Periode Analisis',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.offBlack,
+                    ),
                   ),
-                ],
-              ),
+                ),
+                AdminDropdownField<String>(
+                  value: _selectedPeriod,
+                  items: const <DropdownMenuItem<String>>[
+                    DropdownMenuItem(value: 'all', child: Text('Semua Waktu')),
+                    DropdownMenuItem(value: 'today', child: Text('Hari Ini')),
+                    DropdownMenuItem(
+                      value: 'this_week',
+                      child: Text('Minggu Ini'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'this_month',
+                      child: Text('Bulan Ini'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'this_year',
+                      child: Text('Tahun Ini'),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    if (val == null) return;
+                    setState(() => _selectedPeriod = val);
+                    _loadAllData();
+                  },
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
 
           // Total Platform Revenue Main Banner (FR-90)
-          Card(
-            color: const Color(0xFF1E1E1E),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: const Color(0xFFC94426).withValues(alpha: 0.45)),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: AppTheme.brandGradient,
+              borderRadius: BorderRadius.circular(AdminSurface.cardRadius),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.18),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const Expanded(
+                      child: Text(
                         'Total Pendapatan Bersih Platform',
-                        style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(6),
+                        style: TextStyle(
+                          color: AppTheme.pureWhite,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
-                        child: const Text('Komisi + Paket', style: TextStyle(color: Colors.white, fontSize: 11)),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _formatRp(s.totalPlatformRevenue),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
                     ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.pureWhite.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Komisi + Paket',
+                        style: TextStyle(
+                          color: AppTheme.pureWhite,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _formatRp(s.totalPlatformRevenue),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.pureWhite,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Akumulasi dari ${s.totalTicketOrders} order tiket berbayar dan ${s.totalPackageInvoices} faktur langganan organizer.',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Akumulasi dari ${s.totalTicketOrders} order tiket berbayar '
+                  'dan ${s.totalPackageInvoices} faktur langganan organizer.',
+                  style: TextStyle(
+                    color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                    fontSize: 12,
+                    height: 1.35,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
 
           // Segregated Metric Grid (FR-90, FR-93)
           Row(
-            children: [
+            children: <Widget>[
               Expanded(
                 child: _buildMetricCard(
                   title: 'Komisi Tiket Platform',
                   subtitle: '5% snapshot per order',
                   amount: _formatRp(s.ticketCommissionRevenue),
-                  color: Colors.teal,
+                  color: AppTheme.primaryColor,
                   icon: Icons.percent,
                 ),
               ),
@@ -209,7 +295,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   title: 'Pendapatan Paket Layanan',
                   subtitle: 'Langganan bulanan/tahunan',
                   amount: _formatRp(s.packageRevenue),
-                  color: Colors.blue,
+                  color: AppTheme.successColor,
                   icon: Icons.card_membership,
                 ),
               ),
@@ -218,53 +304,67 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
           const SizedBox(height: 12),
 
           // Gross Ticket Sales (Segregated & explicitly identified as organizer gross)
-          Card(
-            elevation: 1,
-            color: Colors.amber.shade50,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: Colors.amber.shade300),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.softAmberBg.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(AdminSurface.cardRadius),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: Colors.amber.shade100,
-                    child: Icon(Icons.account_balance_wallet, color: Colors.amber.shade900),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppTheme.warningColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total Penjualan Kotor Tiket (Gross Sales)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber.shade900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _formatRp(s.grossTicketSales),
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber.shade900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Hak bersih Organizer setelah dikurangi komisi platform. Gross sales BUKAN pendapatan platform.',
-                          style: TextStyle(fontSize: 11, color: Colors.amber.shade900),
-                        ),
-                      ],
-                    ),
+                  child: const Icon(
+                    Icons.account_balance_wallet,
+                    size: 20,
+                    color: AppTheme.warningColor,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Text(
+                        'Total Penjualan Kotor Tiket (Gross Sales)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.offBlack,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _formatRp(s.grossTicketSales),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: AppTheme.offBlack,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Hak bersih Organizer setelah dikurangi komisi platform. '
+                        'Gross sales BUKAN pendapatan platform.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: AppTheme.slateGray,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -279,197 +379,330 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
     required Color color,
     required IconData icon,
   }) {
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, color: color, size: 22),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
-                  child: Icon(Icons.check, size: 12, color: color),
+    return AdminCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-              ],
+                child: Icon(icon, color: color, size: 18),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.3,
+              color: AppTheme.slateGray,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 12),
-            Text(title, style: TextStyle(fontSize: 12, color: Colors.grey.shade700, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(amount, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-            const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            amount,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
+          ),
+        ],
       ),
     );
   }
 
   // TAB 2: TICKET TRANSACTIONS (FR-89, FR-91)
-  Widget _buildTicketTransactionsTab() {
+  Widget _buildTicketTransactionsTab(double gutter) {
     return Column(
-      children: [
+      children: <Widget>[
         Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
+          padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 10),
+          child: AdminSearchField(
             controller: _searchCtrl,
-            decoration: InputDecoration(
-              hintText: 'Cari order, event, pembeli, organizer...',
-              prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              isDense: true,
-            ),
+            hintText: 'Cari order, event, pembeli, organizer...',
             onSubmitted: (_) => _loadAllData(),
+            onClear: _loadAllData,
           ),
         ),
-        const Divider(height: 1),
         Expanded(
           child: _ticketTrxs.isEmpty
-              ? const Center(child: Text('Tidak ada riwayat transaksi tiket.'))
+              ? const AdminEmptyView(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'Tidak ada riwayat transaksi tiket',
+                  message: 'Transaksi tampil setelah ada penjualan tiket.',
+                )
               : ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
                   itemCount: _ticketTrxs.length,
-                  itemBuilder: (context, index) {
-                    final t = _ticketTrxs[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Order: ${t.orderId}',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                ),
-                                _buildTrxBadge(t.status),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              t.eventTitle,
-                              style: TextStyle(color: Theme.of(context).primaryColor, fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              'Penyelenggara: ${t.organizerName} • Pembeli: ${t.customerName}',
-                              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                            ),
-                            const Divider(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Gross Penjualan', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                                    Text(_formatRp(t.grossAmount), style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Komisi Platform (${(t.commissionRateSnapshot * 100).toInt()}%)', style: const TextStyle(fontSize: 11, color: Colors.teal)),
-                                    Text(_formatRp(t.commissionAmount), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.teal)),
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    const Text('Bersih Organizer', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                                    Text(_formatRp(t.netOrganizerAmount), style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${t.paymentMethod} • ${_formatDate(t.createdAt)}',
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                  itemBuilder: (context, index) =>
+                      _buildTicketTrxCard(_ticketTrxs[index]),
                 ),
         ),
       ],
     );
   }
 
+  /// Satu kartu transaksi tiket.
+  Widget _buildTicketTrxCard(AdminTicketTransactionModel t) {
+    return AdminCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'Order: ${t.orderId}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppTheme.offBlack,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildTrxBadge(t.status),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            t.eventTitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppTheme.primaryColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              height: 1.3,
+            ),
+          ),
+          Text(
+            'Penyelenggara: ${t.organizerName} • Pembeli: ${t.customerName}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppTheme.slateGray,
+              fontSize: 12,
+              height: 1.3,
+            ),
+          ),
+          const Divider(height: 18),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Gross Penjualan',
+                      style: TextStyle(fontSize: 11, color: AppTheme.ashGray),
+                    ),
+                    Text(
+                      _formatRp(t.grossAmount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.offBlack,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Komisi '
+                      '(${(t.commissionRateSnapshot * 100).toInt()}%)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.slateGray,
+                      ),
+                    ),
+                    Text(
+                      _formatRp(t.commissionAmount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    const Text(
+                      'Bersih Organizer',
+                      style: TextStyle(fontSize: 11, color: AppTheme.ashGray),
+                    ),
+                    Text(
+                      _formatRp(t.netOrganizerAmount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.offBlack,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${t.paymentMethod} • ${_formatDate(t.createdAt)}',
+            style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
+          ),
+        ],
+      ),
+    );
+  }
+
+
   // TAB 3: PACKAGE SUBSCRIPTION TRANSACTIONS (FR-89, FR-93)
-  Widget _buildPackageTransactionsTab() {
-    return Column(
-      children: [
-        Expanded(
-          child: _packageTrxs.isEmpty
-              ? const Center(child: Text('Tidak ada riwayat pembayaran paket.'))
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _packageTrxs.length,
-                  itemBuilder: (context, index) {
-                    final p = _packageTrxs[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Colors.blue,
-                          child: Icon(Icons.receipt_long, color: Colors.white),
-                        ),
-                        title: Text(p.planName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text(
-                          '${p.invoiceNumber}\n${p.organizerName}\n${p.paymentMethod} • ${_formatDate(p.createdAt)}',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                        ),
-                        isThreeLine: true,
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              _formatRp(p.amount),
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.blue),
-                            ),
-                            const SizedBox(height: 4),
-                            _buildTrxBadge(p.status),
-                          ],
+  Widget _buildPackageTransactionsTab(double gutter) {
+    return _packageTrxs.isEmpty
+        ? const AdminEmptyView(
+            icon: Icons.receipt_outlined,
+            title: 'Tidak ada riwayat pembayaran paket',
+            message: 'Faktur langganan organizer akan tampil di sini.',
+          )
+        : ListView.builder(
+            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 32),
+            itemCount: _packageTrxs.length,
+            itemBuilder: (context, index) =>
+                _buildPackageTrxCard(_packageTrxs[index]),
+          );
+  }
+
+  /// Satu kartu pembayaran paket langganan.
+  Widget _buildPackageTrxCard(AdminPackageTransactionModel p) {
+    return AdminCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppTheme.softTerracottaBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.receipt_long,
+              size: 20,
+              color: AppTheme.primaryColor,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        p.planName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: AppTheme.offBlack,
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _formatRp(p.amount),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  ],
                 ),
-        ),
-      ],
+                const SizedBox(height: 4),
+                Text(
+                  p.invoiceNumber,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.slateGray,
+                  ),
+                ),
+                Text(
+                  '${p.organizerName} • ${p.paymentMethod} • '
+                  '${_formatDate(p.createdAt)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    height: 1.3,
+                    color: AppTheme.slateGray,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _buildTrxBadge(p.status),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildTrxBadge(String status) {
-    Color bg = Colors.green.shade50;
-    Color fg = Colors.green.shade800;
-
+    final AdminTone tone;
     if (status == 'PENDING') {
-      bg = Colors.orange.shade50;
-      fg = Colors.orange.shade800;
+      tone = AdminTone.warning;
     } else if (status == 'REFUNDED' || status == 'FAILED') {
-      bg = Colors.red.shade50;
-      fg = Colors.red.shade800;
+      tone = AdminTone.danger;
+    } else {
+      tone = AdminTone.success;
     }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
-      child: Text(status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: fg)),
-    );
+    return AdminStatusChip(label: status, tone: tone, dense: true);
   }
 }
+
 

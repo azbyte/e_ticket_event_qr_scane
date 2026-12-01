@@ -1,13 +1,11 @@
 /// Admin platform tab navigation controller (PRD section 6.1, 7.6).
 ///
-/// Seamless navigation between Admin Overview Dashboard, Event Moderation & Global Events,
-/// Account Management, Support Center, and Admin Profile.
+/// Navigasi antar-Dashboard, Moderasi, Akun, Bantuan, dan Profil Admin.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../../../core/navigation/app_motion.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../providers/report_provider.dart';
 import '../../../services/organizer_events/organizer_event_repository.dart';
 import '../screens/account_management_screen.dart';
@@ -15,6 +13,7 @@ import '../screens/admin_dashboard_screen.dart';
 import '../screens/admin_profile_screen.dart';
 import '../screens/event_moderation_screen.dart';
 import '../screens/report_management_screen.dart';
+import '../shell/admin_shell.dart';
 
 class AdminTabController extends StatefulWidget {
   const AdminTabController({
@@ -68,7 +67,7 @@ class _AdminTabControllerState extends State<AdminTabController>
   }
 
   void _selectTab(int index, int tabCount) {
-    if (index >= tabCount || index == _currentIndex) return;
+    if (index < 0 || index >= tabCount || index == _currentIndex) return;
     setState(() => _currentIndex = index);
     // Mulai dari opasitas rendah lalu naik cepat; tidak ada rebuild tambahan
     // pada halaman tab karena hanya pembungkus yang berubah.
@@ -78,84 +77,37 @@ class _AdminTabControllerState extends State<AdminTabController>
   @override
   Widget build(BuildContext context) {
     final defaultScreens = <Widget>[
-      const AdminDashboardScreen(),
-      EventModerationScreen(repository: widget.eventRepository),
-      const AccountManagementScreen(),
-      ReportManagementScreen(reportProvider: _reportProvider),
-      const AdminProfileScreen(),
+      const AdminDashboardScreen(embedded: true),
+      EventModerationScreen(repository: widget.eventRepository, embedded: true),
+      const AccountManagementScreen(embedded: true),
+      ReportManagementScreen(reportProvider: _reportProvider, embedded: true),
+      const AdminProfileScreen(embedded: true),
     ];
 
     final screens = widget.customScreens ?? defaultScreens;
-    final visibleIndex = _currentIndex < screens.length ? _currentIndex : 0;
+    final visibleIndex = _currentIndex >= 0 && _currentIndex < screens.length
+        ? _currentIndex
+        : 0;
+    final title = switch (visibleIndex) {
+      1 => 'Moderasi & Event Platform',
+      2 => 'Pengelolaan Akun Platform',
+      3 => 'Pusat Bantuan Admin',
+      4 => 'Profil Administrator',
+      _ => null,
+    };
 
-    return Scaffold(
-      backgroundColor: AppTheme.surfaceColor,
-      body: FadeTransition(
+    // Kerangka (AppBar bersama, sidebar/desktop, bottom navigation) identik
+    // dengan halaman Organizer. Hanya isi halaman yang memudar saat tab
+    // berganti, sehingga AppBar dan navigasi tetap diam.
+    return AdminShell(
+      brandHeader: visibleIndex == 0,
+      title: title,
+      selectedIndex: visibleIndex,
+      tabCount: screens.length,
+      onTabSelected: (index) => _selectTab(index, screens.length),
+      child: FadeTransition(
         opacity: _tabFade,
-        child: IndexedStack(
-          index: visibleIndex,
-          children: screens,
-        ),
-      ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: AppTheme.secondaryColor,
-          surfaceTintColor: Colors.transparent,
-          indicatorColor: AppTheme.primaryColor,
-          iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const IconThemeData(color: AppTheme.pureWhite);
-            }
-            return const IconThemeData(color: AppTheme.ashGray);
-          }),
-          labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const TextStyle(
-                color: AppTheme.pureWhite,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              );
-            }
-            return const TextStyle(
-              color: AppTheme.ashGray,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            );
-          }),
-        ),
-        child: NavigationBar(
-          selectedIndex: visibleIndex,
-          backgroundColor: AppTheme.secondaryColor,
-          indicatorColor: AppTheme.primaryColor,
-          onDestinationSelected: (idx) => _selectTab(idx, screens.length),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.admin_panel_settings_outlined),
-              selectedIcon: Icon(Icons.admin_panel_settings),
-              label: 'Dashboard',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.approval_outlined),
-              selectedIcon: Icon(Icons.approval),
-              label: 'Moderasi',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.manage_accounts_outlined),
-              selectedIcon: Icon(Icons.manage_accounts),
-              label: 'Akun',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.support_agent_outlined),
-              selectedIcon: Icon(Icons.support_agent),
-              label: 'Support',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'Profil',
-            ),
-          ].take(screens.length).toList(),
-        ),
+        child: IndexedStack(index: visibleIndex, children: screens),
       ),
     );
   }

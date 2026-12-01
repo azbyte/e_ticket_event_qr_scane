@@ -1,10 +1,15 @@
-/// Administrative audit log viewer screen (PRD Section 6.11, FR-104, FR-105, FR-106).
+﻿/// Administrative audit log viewer screen (PRD Section 6.11, FR-104, FR-105, FR-106).
 library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../models/admin/admin_audit_log_model.dart';
 import '../../../services/admin/admin_audit_log_service.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class AuditLogScreen extends StatefulWidget {
   const AuditLogScreen({super.key});
@@ -56,176 +61,194 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Audit Log Tindakan Admin'),
-      ),
-      body: Column(
-        children: [
-          // Search & Filter header
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchCtrl,
-                  decoration: InputDecoration(
-                    hintText: 'Cari tindakan, aktor, ID entitas, alasan...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchCtrl.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              _loadLogs();
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    isDense: true,
-                  ),
-                  onSubmitted: (_) => _loadLogs(),
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
+          child: Column(
+            children: <Widget>[
+              // Judul, pencarian, dan filter entitas.
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter == 16 ? 8 : 16,
+                  gutter,
+                  10,
                 ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterChip('Semua Entitas', 'ALL'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Event', 'EVENT'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Akun User', 'USER'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Paket', 'PACKAGE'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Langganan', 'SUBSCRIPTION'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Pengaturan', 'SETTINGS'),
-                    ],
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const AdminPageHeader(
+                      title: 'Audit Log Tindakan Admin',
+                      subtitle:
+                          'Riwayat tindakan admin pada event, akun, paket, '
+                          'langganan, dan pengaturan platform.',
+                    ),
+                    const SizedBox(height: 14),
+                    AdminSearchField(
+                      controller: _searchCtrl,
+                      hintText: 'Cari tindakan, aktor, ID entitas, alasan...',
+                      onSubmitted: (_) => _loadLogs(),
+                      onClear: _loadLogs,
+                    ),
+                    const SizedBox(height: 10),
+                    AdminFilterChipBar(
+                      children: <Widget>[
+                        _buildFilterChip('Semua Entitas', 'ALL'),
+                        _buildFilterChip('Event', 'EVENT'),
+                        _buildFilterChip('Akun User', 'USER'),
+                        _buildFilterChip('Paket', 'PACKAGE'),
+                        _buildFilterChip('Langganan', 'SUBSCRIPTION'),
+                        _buildFilterChip('Pengaturan', 'SETTINGS'),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
+              ),
 
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _logs.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.history_toggle_off, size: 64, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Tidak ada catatan audit log yang cocok.',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          ],
-                        ),
+              Expanded(
+                child: _isLoading
+                    ? const AdminLoadingView(message: 'Memuat audit log...')
+                    : _logs.isEmpty
+                    ? const AdminEmptyView(
+                        icon: Icons.history_toggle_off,
+                        title: 'Tidak ada catatan audit log',
+                        message:
+                            'Belum ada tindakan yang cocok dengan filter atau '
+                            'kata kunci saat ini.',
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
                         itemCount: _logs.length,
-                        itemBuilder: (context, index) {
-                          final log = _logs[index];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            elevation: 1,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      _buildActionIcon(log.action),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                _buildActionBadge(log.action),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  log.entityType,
-                                                  style: TextStyle(
-                                                    color: Colors.grey.shade600,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              log.details ?? log.action,
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Text(
-                                        _formatDate(log.timestamp),
-                                        style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
-                                      ),
-                                    ],
-                                  ),
-                                  if (log.reason != null && log.reason!.isNotEmpty) ...[
-                                    const SizedBox(height: 10),
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: Colors.amber.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: Colors.amber.shade200),
-                                      ),
-                                      child: Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Icon(Icons.info_outline, size: 16, color: Colors.amber.shade900),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              'Alasan: ${log.reason}',
-                                              style: TextStyle(fontSize: 12, color: Colors.amber.shade900),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                  const Divider(height: 16),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Aktor: ${log.actorName} (${log.actorRole})',
-                                        style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
-                                      ),
-                                      Text(
-                                        'ID: ${log.entityId}',
-                                        style: TextStyle(
-                                          color: Colors.grey.shade600,
-                                          fontFamily: 'monospace',
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                        itemBuilder: (context, index) =>
+                            _buildLogCard(_logs[index]),
                       ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    return AdminShell(child: content);
+  }
+
+  /// Satu entri audit log pada permukaan kartu standar.
+  Widget _buildLogCard(AdminAuditLogEntry log) {
+    return AdminCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _buildActionIcon(log.action),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        _buildActionBadge(log.action),
+                        Text(
+                          log.entityType,
+                          style: const TextStyle(
+                            color: AppTheme.slateGray,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      log.details ?? log.action,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        height: 1.35,
+                        color: AppTheme.offBlack,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _formatDate(log.timestamp),
+                style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
+              ),
+            ],
+          ),
+          if (log.reason != null && log.reason!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.softAmberBg.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.info_outline,
+                      size: 14,
+                      color: AppTheme.warningColor,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Alasan: ${log.reason}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        height: 1.35,
+                        color: AppTheme.warningColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const Divider(height: 20),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'Aktor: ${log.actorName} (${log.actorRole})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.slateGray,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'ID: ${log.entityId}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.ashGray,
+                  fontFamily: 'monospace',
+                  fontSize: 11,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -233,10 +256,9 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   Widget _buildFilterChip(String label, String value) {
-    final selected = _entityFilter == value;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
+    return AdminFilterChip(
+      label: label,
+      selected: _entityFilter == value,
       onSelected: (val) {
         if (val) {
           setState(() => _entityFilter = value);
@@ -248,49 +270,47 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
 
   Widget _buildActionIcon(String action) {
     IconData icon = Icons.check_circle_outline;
-    Color color = Colors.green;
+    Color color = AppTheme.successColor;
 
-    if (action.contains('SUSPEND') || action.contains('DEACTIVATE') || action.contains('REJECT')) {
+    if (action.contains('SUSPEND') ||
+        action.contains('DEACTIVATE') ||
+        action.contains('REJECT')) {
       icon = Icons.cancel_outlined;
-      color = Colors.red;
+      color = AppTheme.errorColor;
     } else if (action.contains('FEE') || action.contains('SETTINGS')) {
       icon = Icons.settings_outlined;
-      color = Colors.orange;
+      color = AppTheme.warningColor;
     } else if (action.contains('PACKAGE')) {
       icon = Icons.inventory_2_outlined;
-      color = const Color(0xFFC94426);
+      color = AppTheme.primaryColor;
     }
 
-    return CircleAvatar(
-      radius: 18,
-      backgroundColor: color.withValues(alpha: 0.1),
-      child: Icon(icon, color: color, size: 20),
+    final (Color background, _) = (color.withValues(alpha: 0.10), color);
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, color: color, size: 18),
     );
   }
 
   Widget _buildActionBadge(String action) {
-    Color bg = Colors.green.shade50;
-    Color fg = Colors.green.shade800;
-
+    final AdminTone tone;
     if (action.contains('SUSPEND') || action.contains('REJECT')) {
-      bg = Colors.red.shade50;
-      fg = Colors.red.shade800;
+      tone = AdminTone.danger;
     } else if (action.contains('SETTINGS') || action.contains('FEE')) {
-      bg = Colors.orange.shade50;
-      fg = Colors.orange.shade800;
+      tone = AdminTone.warning;
     } else if (action.contains('PACKAGE')) {
-      bg = const Color(0xFFFDF3F1);
-      fg = const Color(0xFFC94426);
+      tone = AdminTone.brand;
+    } else {
+      tone = AdminTone.success;
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
-      child: Text(
-        action,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: fg),
-      ),
-    );
+    return AdminStatusChip(label: action, tone: tone, dense: true);
   }
 }
+
 

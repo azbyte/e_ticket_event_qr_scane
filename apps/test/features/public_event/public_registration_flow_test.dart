@@ -7,6 +7,7 @@ import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
 import 'package:e_ticket_event_qr_scane/features/payments/screens/payment_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/payments/screens/payment_status_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/public_event/screens/public_registration_screen.dart';
+import 'package:e_ticket_event_qr_scane/models/event/attendee_field_definition.dart';
 import 'package:e_ticket_event_qr_scane/models/event/event_model.dart';
 import 'package:e_ticket_event_qr_scane/models/event/ticket_type_model.dart';
 import 'package:e_ticket_event_qr_scane/models/payment/email_delivery_model.dart';
@@ -91,7 +92,10 @@ class _FakePaymentService extends PaymentService {
       };
 }
 
-EventModel _event() => EventModel(
+EventModel _event({
+  List<AttendeeFieldDefinition> attendeeFieldDefinitions =
+      const <AttendeeFieldDefinition>[],
+}) => EventModel(
   id: 'evt-1',
   organizerId: 'org-1',
   title: 'Konser Musik',
@@ -101,6 +105,7 @@ EventModel _event() => EventModel(
   location: 'Padang',
   status: 'published',
   isPublic: true,
+  attendeeFieldDefinitions: attendeeFieldDefinitions,
 );
 
 TicketTypeModel _ticket({double price = 50000}) => TicketTypeModel(
@@ -111,8 +116,12 @@ TicketTypeModel _ticket({double price = 50000}) => TicketTypeModel(
   quota: 20,
 );
 
-PublicEventData _data({double price = 50000}) => PublicEventData(
-  event: _event(),
+PublicEventData _data({
+  double price = 50000,
+  List<AttendeeFieldDefinition> attendeeFieldDefinitions =
+      const <AttendeeFieldDefinition>[],
+}) => PublicEventData(
+  event: _event(attendeeFieldDefinitions: attendeeFieldDefinitions),
   ticketTypes: <TicketTypeModel>[_ticket(price: price)],
 );
 
@@ -161,7 +170,10 @@ Future<_RouteLog> _pumpApp(
 }
 
 /// Mengisi formulir lalu membuka halaman konfirmasi.
-Future<void> _fillAndSubmit(WidgetTester tester) async {
+Future<void> _fillAndSubmit(
+  WidgetTester tester, {
+  Map<String, String> customAnswers = const <String, String>{},
+}) async {
   // Layar kecil membuat sebagian isian berada di luar viewport; gulirkan dulu
   // agar dapat diketuk seperti interaksi pengguna sebenarnya.
   Future<void> reveal(Finder finder) async {
@@ -181,6 +193,11 @@ Future<void> _fillAndSubmit(WidgetTester tester) async {
   final email = find.byKey(const Key('public-registration-field-email'));
   await reveal(email);
   await tester.enterText(email, 'budi@example.com');
+  for (final entry in customAnswers.entries) {
+    final field = find.byKey(Key('public-registration-field-${entry.key}'));
+    await reveal(field);
+    await tester.enterText(field, entry.value);
+  }
   await tester.pump();
 
   final submit = find.byKey(const Key('public-registration-submit'));
@@ -280,6 +297,65 @@ void main() {
       expect(attendees['name'], 'Budi Santoso');
       expect(attendees['email'], 'budi@example.com');
       expect(orders.lastPayload!['attendee_email'], 'budi@example.com');
+    });
+
+    testWidgets('mengirim jawaban field kustom saat membuat pesanan', (
+      tester,
+    ) async {
+      final orders = _FakeOrderService(
+        status: AppConstants.orderStatusPaid,
+        grandTotal: 0,
+      );
+      await _pumpApp(
+        tester,
+        PublicRegistrationScreen(
+          eventId: 'evt-1',
+          service: _FakePublicEventService(
+            _data(
+              price: 0,
+              attendeeFieldDefinitions: const <AttendeeFieldDefinition>[
+                AttendeeFieldDefinition(
+                  key: 'name',
+                  label: 'Nama lengkap',
+                  required: true,
+                ),
+                AttendeeFieldDefinition(
+                  key: 'email',
+                  label: 'Email',
+                  required: true,
+                ),
+                AttendeeFieldDefinition(
+                  key: 'nim',
+                  label: 'NIM',
+                  required: true,
+                ),
+                AttendeeFieldDefinition(
+                  key: 'organization',
+                  label: 'Instansi',
+                  required: false,
+                ),
+              ],
+            ),
+          ),
+          orderProvider: OrderProvider(orders),
+        ),
+      );
+      await _fillAndSubmit(
+        tester,
+        customAnswers: const <String, String>{
+          'nim': '12345',
+          'organization': 'Kampus A',
+        },
+      );
+      await tester.tap(find.byKey(const Key('public-confirm-continue')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final attendees = (orders.lastPayload!['attendees'] as List).first as Map;
+      expect(attendees['custom_fields'], {
+        'nim': '12345',
+        'organization': 'Kampus A',
+      });
     });
 
     testWidgets(

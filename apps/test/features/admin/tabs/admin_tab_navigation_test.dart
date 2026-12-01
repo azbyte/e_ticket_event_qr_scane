@@ -31,8 +31,7 @@ class _StubEventRepository implements OrganizerEventRepository {
   Future<List<EventModel>> listPlatformEvents({
     OrganizerEventFilter filter = OrganizerEventFilter.all,
     String search = '',
-  }) async =>
-      const <EventModel>[];
+  }) async => const <EventModel>[];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -46,10 +45,21 @@ class _StubReportProvider extends ReportProvider {
   List<SupportReportModel> get reports => const <SupportReportModel>[];
 }
 
+void _expectAccountTitleSearchSpacing(WidgetTester tester) {
+  final titleRect = tester.getRect(find.text('Pengelolaan Akun Platform'));
+  final searchRect = tester.getRect(find.byType(TextField).first);
+  expect(searchRect.top - titleRect.bottom, closeTo(titleRect.top, 1));
+}
+
 void main() {
   testWidgets(
     'navbar admin mengganti Bisnis dengan Profil dan menghapus tombol profil kiri atas dashboard',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await tester.pumpWidget(
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => AuthProvider(_FakeAuthService())..restoreSession(),
@@ -70,8 +80,10 @@ void main() {
       expect(find.text('Dashboard'), findsOneWidget);
       expect(find.text('Moderasi'), findsOneWidget);
       expect(find.text('Akun'), findsOneWidget);
-      expect(find.text('Support'), findsOneWidget);
+      expect(find.text('Bantuan'), findsOneWidget);
       expect(find.text('Profil'), findsOneWidget);
+      expect(find.byKey(const Key('admin-brand-wordmark')), findsOneWidget);
+      expect(find.byTooltip('Notifikasi'), findsOneWidget);
 
       // Tombol Profil di kiri atas AppBar dashboard tidak ada lagi.
       expect(
@@ -94,15 +106,76 @@ void main() {
       expect(find.text('Pengelolaan akun'), findsNothing);
       expect(find.text('Moderasi & Semua Event Platform'), findsNothing);
 
-      // Ketuk tab Akun -> menampilkan Pengelolaan Akun Platform tanpa TabBar role di atas.
+      await tester.tap(find.text('Moderasi'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.descendant(
+          of: find.byType(AppBar).first,
+          matching: find.text('Moderasi & Event Platform'),
+        ),
+        findsOneWidget,
+      );
+
+      // Tab Akun menampilkan daftar tanpa filter peran terpisah.
       await tester.tap(find.text('Akun'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      expect(find.byKey(const Key('admin-brand-wordmark')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar).first,
+          matching: find.text('Pengelolaan Akun Platform'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Text>(find.text('Pengelolaan Akun Platform'))
+            .style
+            ?.fontSize,
+        22,
+      );
+      _expectAccountTitleSearchSpacing(tester);
+
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pump();
+      _expectAccountTitleSearchSpacing(tester);
+
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pump();
       expect(find.text('Pengelolaan Akun Platform'), findsOneWidget);
       expect(find.byType(TabBar), findsNothing);
       expect(find.text('Semua Akun'), findsNothing);
       expect(find.text('Participant'), findsNothing);
+      expect(find.text('Peran: Semua'), findsNothing);
+
+      final accountList = find.byType(Scrollable).last;
+      await tester.scrollUntilVisible(
+        find.text('Organizer Event Nusantara'),
+        250,
+        scrollable: accountList,
+      );
+      expect(find.text('Organizer Event Nusantara'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Budi Santoso'),
+        250,
+        scrollable: accountList,
+      );
+      expect(find.text('Budi Santoso'), findsOneWidget);
+
+      await tester.tap(find.text('Bantuan'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('admin-brand-wordmark')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar).first,
+          matching: find.text('Pusat Bantuan Admin'),
+        ),
+        findsOneWidget,
+      );
 
       // Ketuk tab Profil pada navbar bawah -> menampilkan AdminProfileScreen.
       await tester.tap(find.text('Profil'));

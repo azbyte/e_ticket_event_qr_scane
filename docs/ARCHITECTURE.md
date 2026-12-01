@@ -103,6 +103,18 @@ sebagai fallback.
   (informasi acara, banner/fallback, kontak opsional, tujuan tombol daftar,
   tiket kosong/habis, dan layout 320/390/768/1440 dp).
 
+### Form registrasi dan data peserta
+
+- `events.attendee_fields` adalah sumber konfigurasi form per event. Form publik
+  merender dan memvalidasi field sesuai urutan konfigurasi; jawaban selain nama,
+  email, dan telepon disimpan pada `attendees.custom_fields` dalam transaksi
+  pembuatan order.
+- API daftar peserta menyertakan definisi form event dan jawaban tersimpan.
+  Ekspor CSV memakai label dan urutan field dari konfigurasi event saat ini;
+  field opsional yang kosong tetap memiliki kolom kosong, sedangkan field yang
+  sudah tidak dikonfigurasi tidak menambah kolom CSV. Jawaban lama yang masih
+  tersimpan tetap dapat dilihat pada daftar peserta.
+
 ### Konsistensi header, notifikasi, dan permukaan halaman Organizer
 
 - Header Dashboard, Scan QR, dan Profil berasal dari satu widget bersama
@@ -132,6 +144,9 @@ sebagai fallback.
   menormalkan baris API/mock ke bentuk yang sama (`is_read`, `message`, `type`)
   agar jumlah belum dibaca benar; tanpa normalisasi seluruh baris API terhitung
   belum dibaca.
+- `AdminAppBar` memakai `OrganizerNotificationBell` yang sama, sehingga semua
+  halaman Admin membuka `NotificationListScreen` melalui `NotificationProvider`
+  global dan tetap memakai sumber notifikasi/API yang sama tanpa state duplikat.
 - Pencarian event Dashboard memakai `OrganizerDashboardMetrics.events` (seluruh
   event milik Organizer, bukan hanya `recent_events` yang dibatasi backend 5
   baris) dan menyaring nama event di memori. Pencarian tidak memanggil endpoint

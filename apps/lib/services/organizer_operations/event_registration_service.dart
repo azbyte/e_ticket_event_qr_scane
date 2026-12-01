@@ -18,6 +18,7 @@ import 'package:http/http.dart' as http;
 import '../../core/config/app_config.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/services/session_service.dart';
+import '../../models/event/attendee_field_definition.dart';
 
 /// Satu peserta yang berhasil mendaftar.
 class EventRegistration {
@@ -26,6 +27,8 @@ class EventRegistration {
     required this.name,
     required this.email,
     this.phone,
+    this.organization,
+    this.customFields = const <String, dynamic>{},
     required this.ticketType,
     required this.ticketPrice,
     required this.paymentStatus,
@@ -38,6 +41,8 @@ class EventRegistration {
   final String name;
   final String email;
   final String? phone;
+  final String? organization;
+  final Map<String, dynamic> customFields;
   final String ticketType;
   final double ticketPrice;
 
@@ -55,6 +60,10 @@ class EventRegistration {
     name: (json['name'] ?? '-').toString().trim(),
     email: (json['email'] ?? '-').toString().trim(),
     phone: (json['phone'] as String?)?.trim(),
+    organization: (json['organization'] as String?)?.trim(),
+    customFields: json['custom_fields'] is Map
+        ? Map<String, dynamic>.from(json['custom_fields'] as Map)
+        : const <String, dynamic>{},
     ticketType: (json['ticket_type'] ?? '-').toString().trim(),
     ticketPrice: (json['ticket_price'] as num? ?? 0).toDouble(),
     paymentStatus: (json['payment_status'] ?? 'PAID').toString(),
@@ -69,6 +78,7 @@ class EventRegistrationPage {
     required this.registrations,
     required this.totalCount,
     required this.isFreeEvent,
+    this.attendeeFields = const <AttendeeFieldDefinition>[],
   });
 
   final List<EventRegistration> registrations;
@@ -76,6 +86,7 @@ class EventRegistrationPage {
   /// Jumlah seluruh peserta yang berhasil (dasar status tombol unduh).
   final int totalCount;
   final bool isFreeEvent;
+  final List<AttendeeFieldDefinition> attendeeFields;
 
   bool get isEmpty => totalCount == 0;
 }
@@ -123,6 +134,9 @@ class EventRegistrationService {
     };
     final data = await _getJson(eventId, query: query);
     final rows = (data['registrations'] as List?) ?? const <dynamic>[];
+    final attendeeFields = AttendeeFieldDefinition.ensureRequiredFields(
+      AttendeeFieldDefinition.listFromJson(data['attendee_fields']),
+    );
     return EventRegistrationPage(
       registrations: rows
           .map(
@@ -133,6 +147,7 @@ class EventRegistrationService {
           .toList(growable: false),
       totalCount: (data['count'] as num? ?? rows.length).toInt(),
       isFreeEvent: data['is_free_event'] == true,
+      attendeeFields: attendeeFields,
     );
   }
 
