@@ -339,10 +339,12 @@ class AppTheme {
         textColor: offBlack,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: secondaryColor,
-        contentTextStyle: const TextStyle(color: pureWhite),
+        backgroundColor: warmLightGray,
+        contentTextStyle: const TextStyle(color: offBlack),
+        actionTextColor: primaryDarkColor,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

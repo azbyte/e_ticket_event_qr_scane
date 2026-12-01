@@ -103,9 +103,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             key: Key('attendee-field-${field.key}'),
             contentPadding: EdgeInsets.zero,
             value: _checkboxValues[field.key] ?? false,
-            onChanged: (checked) => setState(
-              () => _checkboxValues[field.key] = checked ?? false,
-            ),
+            onChanged: (checked) =>
+                setState(() => _checkboxValues[field.key] = checked ?? false),
             title: Text(field.required ? '${field.label} *' : field.label),
             controlAffinity: ListTileControlAffinity.leading,
           ),
@@ -254,9 +253,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final ticketType = _selectedTicketType;
     if (ticketType == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pemesanan harus berisi tepat 1 tiket.'),
-        ),
+        const SnackBar(content: Text('Pemesanan harus berisi tepat 1 tiket.')),
       );
       return;
     }
@@ -302,7 +299,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           content: Text(
             OrderProvider.instance.error ?? 'Gagal membuat pesanan.',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.softRedBg,
         ),
       );
       return;
@@ -318,7 +315,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       return;
     }
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => PaymentScreen(orderId: newOrder.id)),
+      MaterialPageRoute<void>(
+        builder: (_) => PaymentScreen(orderId: newOrder.id),
+      ),
     );
   }
 
@@ -529,7 +528,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               const SizedBox(height: 14),
 
               if (_selectedTicketType == null)
-                const Text('Pilih kategori tiket untuk menambahkan data peserta.')
+                const Text(
+                  'Pilih kategori tiket untuk menambahkan data peserta.',
+                )
               else
                 ..._buildAttendeeForms(event),
 
@@ -570,7 +571,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               'Jumlah Tiket (${hasSelection ? 1 : 0} tiket)',
                               style: TextStyle(color: Colors.grey.shade700),
                             ),
-                            Text(hasSelection ? _formatCurrency(_subtotalAmount) : 'Rp 0'),
+                            Text(
+                              hasSelection
+                                  ? _formatCurrency(_subtotalAmount)
+                                  : 'Rp 0',
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -585,8 +590,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               !hasSelection
                                   ? 'Rp 0'
                                   : serviceFee > 0
-                                      ? _formatCurrency(serviceFee)
-                                      : 'Gratis',
+                                  ? _formatCurrency(serviceFee)
+                                  : 'Gratis',
                             ),
                           ],
                         ),
@@ -599,7 +604,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                             Text(
-                              hasSelection ? _formatCurrency(grandTotal) : 'Rp 0',
+                              hasSelection
+                                  ? _formatCurrency(grandTotal)
+                                  : 'Rp 0',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.primaryColor,
@@ -612,8 +619,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           !hasSelection
                               ? 'Pilih kategori tiket untuk melihat rincian biaya admin 10% dan total pembayaran.'
                               : _subtotalAmount > 0
-                                  ? 'Sudah termasuk biaya admin 10% (${_formatCurrency(serviceFee)}) untuk pembayaran Virtual Account.'
-                                  : 'Tiket gratis tidak dikenakan biaya admin.',
+                              ? 'Sudah termasuk biaya admin 10% (${_formatCurrency(serviceFee)}) untuk pembayaran Virtual Account.'
+                              : 'Tiket gratis tidak dikenakan biaya admin.',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: Colors.grey.shade600,

@@ -84,7 +84,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
           content: Text(
             'Akses Ditolak: Anda tidak memiliki izin EXPORT_PARTICIPANTS.',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.softRedBg,
         ),
       );
       return;
@@ -132,7 +132,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal mengekspor: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.softRedBg,
         ),
       );
     }
@@ -225,11 +225,14 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
       );
     }
 
-    final report = _apiReport ??
+    final report =
+        _apiReport ??
         (AppConfig.mockMode
             ? _repo.getEventReport(
                 widget.eventId,
-                ticketType: _selectedTierFilter == 'Semua' ? null : _selectedTierFilter,
+                ticketType: _selectedTierFilter == 'Semua'
+                    ? null
+                    : _selectedTierFilter,
                 from: _selectedDateRange?.start,
                 through: _selectedDateRange == null
                     ? null

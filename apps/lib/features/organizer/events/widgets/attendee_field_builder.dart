@@ -7,8 +7,9 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../../../../models/event/attendee_field_definition.dart';
 import '../../../../core/navigation/app_dialogs.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../models/event/attendee_field_definition.dart';
 
 class AttendeeFieldBuilder extends StatefulWidget {
   const AttendeeFieldBuilder({
@@ -165,8 +166,9 @@ class _AttendeeFieldBuilderState extends State<AttendeeFieldBuilder> {
                   IconButton(
                     tooltip: 'Turunkan',
                     icon: const Icon(Icons.arrow_downward, size: 18),
-                    onPressed:
-                        i == _fields.length - 1 ? null : () => _move(i, 1),
+                    onPressed: i == _fields.length - 1
+                        ? null
+                        : () => _move(i, 1),
                   ),
                   IconButton(
                     tooltip: 'Ubah',
@@ -178,8 +180,8 @@ class _AttendeeFieldBuilderState extends State<AttendeeFieldBuilder> {
                     icon: const Icon(Icons.delete_outline, size: 18),
                     onPressed:
                         AttendeeFieldBuilder.lockedKeys.contains(_fields[i].key)
-                            ? null
-                            : () => _removeField(_fields[i]),
+                        ? null
+                        : () => _removeField(_fields[i]),
                   ),
                 ],
               ),
@@ -233,8 +235,9 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
     final existing = widget.existing;
     _keyController = TextEditingController(text: existing?.key ?? '');
     _labelController = TextEditingController(text: existing?.label ?? '');
-    _optionsController =
-        TextEditingController(text: existing?.options.join(', ') ?? '');
+    _optionsController = TextEditingController(
+      text: existing?.options.join(', ') ?? '',
+    );
     _type = _locked
         ? AttendeeFieldDefinition.typeText
         : existing?.type ?? AttendeeFieldDefinition.typeText;
@@ -347,9 +350,37 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Wajib diisi'),
               subtitle: _locked
-                  ? const Text('Selalu wajib: dipakai untuk identitas & pengiriman tiket.')
+                  ? const Text(
+                      'Selalu wajib: dipakai untuk identitas & pengiriman tiket.',
+                    )
                   : null,
               value: _required,
+              thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
+                if (states.contains(WidgetState.disabled)) {
+                  return AppTheme.ashGray;
+                }
+                return states.contains(WidgetState.selected)
+                    ? AppTheme.primaryColor
+                    : AppTheme.slateGray;
+              }),
+              trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
+                if (states.contains(WidgetState.disabled)) {
+                  return AppTheme.warmLightGray;
+                }
+                return states.contains(WidgetState.selected)
+                    ? AppTheme.primaryColor.withValues(alpha: 0.35)
+                    : AppTheme.warmLightGray;
+              }),
+              trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((
+                states,
+              ) {
+                if (states.contains(WidgetState.disabled)) {
+                  return AppTheme.ashGray;
+                }
+                return states.contains(WidgetState.selected)
+                    ? AppTheme.primaryColor
+                    : AppTheme.slateGray;
+              }),
               onChanged: _locked
                   ? null
                   : (value) => setState(() => _required = value),

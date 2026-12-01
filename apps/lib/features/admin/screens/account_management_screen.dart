@@ -391,7 +391,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Gagal menangguhkan akun: $e'),
-            backgroundColor: Colors.red.shade800,
+            backgroundColor: AppTheme.softRedBg,
           ),
         );
         return;
@@ -422,7 +422,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
         content: Text(
           'Akun "${account.name}" berhasil ditangguhkan. Alasan dicatat ke AuditLog.',
         ),
-        backgroundColor: Colors.red.shade800,
+        backgroundColor: AppTheme.softRedBg,
       ),
     );
   }
@@ -489,7 +489,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('Gagal mengaktifkan kembali akun: $e'),
-                      backgroundColor: Colors.red.shade800,
+                      backgroundColor: AppTheme.softRedBg,
                     ),
                   );
                   return;

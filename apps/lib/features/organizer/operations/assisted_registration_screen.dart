@@ -103,7 +103,7 @@ class _AssistedRegistrationScreenState
           content: Text(
             'Akses Ditolak: Anda tidak memiliki izin ASSIST_REGISTRATION.',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.softRedBg,
         ),
       );
       return;
@@ -124,7 +124,7 @@ class _AssistedRegistrationScreenState
     final result = OrganizerOperationsRepository.instance
         .createAssistedRegistration(
           eventId: widget.eventId,
-      context: widget.contextScope,
+          context: widget.contextScope,
           ordererName: _ordererNameController.text.trim(),
           ordererEmail: _ordererEmailController.text.trim(),
           ordererPhone: _ordererPhoneController.text.trim(),
@@ -142,7 +142,10 @@ class _AssistedRegistrationScreenState
 
     if (!result.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(result.message),
+          backgroundColor: AppTheme.softRedBg,
+        ),
       );
     }
   }

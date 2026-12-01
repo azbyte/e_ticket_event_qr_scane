@@ -16,9 +16,12 @@ void main() {
             ],
             "registrations": [
               {
+                "registration_sequence":4,
                 "name":"Ayu",
                 "email":"ayu@example.com",
-                "custom_fields":{"nim":"12345"}
+                "custom_fields":{"nim":"12345"},
+                "payment_started_at":"2026-11-20T03:00:00.000Z",
+                "paid_at":"2026-11-20T03:30:00.000Z"
               }
             ],
             "count":1,
@@ -36,6 +39,15 @@ void main() {
       'email',
       'nim',
     ]);
+    expect(page.registrations.single.registrationSequence, 4);
     expect(page.registrations.single.customFields['nim'], '12345');
+    expect(
+      page.registrations.single.paymentStartedAt,
+      DateTime.parse('2026-11-20T03:00:00.000Z'),
+    );
+    expect(
+      page.registrations.single.paidAt,
+      DateTime.parse('2026-11-20T03:30:00.000Z'),
+    );
   });
 }

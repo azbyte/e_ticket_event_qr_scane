@@ -68,8 +68,11 @@ class OrganizerEventDetailScreen extends StatefulWidget {
   final VoidCallback? onRequestReports;
 
   /// Pengunduh gambar QR opsional (dipakai pengujian).
-  final Future<String?> Function({required String data, required String fileName})?
-      qrDownloader;
+  final Future<String?> Function({
+    required String data,
+    required String fileName,
+  })?
+  qrDownloader;
 
   @override
   State<OrganizerEventDetailScreen> createState() =>
@@ -143,9 +146,7 @@ class _OrganizerEventDetailScreenState
     if (url == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'QR belum tersedia. Terbitkan event terlebih dahulu.',
-          ),
+          content: Text('QR belum tersedia. Terbitkan event terlebih dahulu.'),
         ),
       );
       return;
@@ -177,7 +178,7 @@ class _OrganizerEventDetailScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal mengunduh QR: $error'),
-          backgroundColor: AppTheme.errorColor,
+          backgroundColor: AppTheme.softRedBg,
         ),
       );
     } finally {
@@ -222,7 +223,7 @@ class _OrganizerEventDetailScreenState
           content: Text(
             _provider.actionError ?? 'Event belum memenuhi syarat publikasi.',
           ),
-          backgroundColor: AppTheme.errorColor,
+          backgroundColor: AppTheme.softRedBg,
           duration: const Duration(seconds: 8),
         ),
       );
@@ -639,246 +640,252 @@ class _OrganizerEventDetailScreenState
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-        // `Wrap` + `spaceBetween`: chip status di kiri, aksi di kanan, dan
-        // otomatis turun baris bila ruang tidak cukup (layar sempit atau ukuran
-        // teks diperbesar) sehingga tidak terjadi overflow.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            OrganizerEventStatusChip(status: event.status),
-            if (AppConfig.mockMode) ...<Widget>[
-              if (event.canSubmitForReview)
-                FilledButton.tonalIcon(
-                  key: const Key('summary-submit-button'),
-                  onPressed: () => _submitForReview(event, resubmit: false),
-                  icon: const Icon(Icons.send_outlined, size: 18),
-                  label: const Text('Ajukan moderasi'),
-                )
-              else if (event.canResubmit)
-                FilledButton.tonalIcon(
-                  key: const Key('summary-resubmit-button'),
-                  onPressed: () => _submitForReview(event, resubmit: true),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('Ajukan ulang'),
-                )
-              else if (event.isPendingReview)
-                OutlinedButton.icon(
-                  key: const Key('summary-simulate-button'),
-                  onPressed: () => _simulateModeration(event),
-                  icon: const Icon(Icons.gavel_outlined, size: 18),
-                  label: const Text('Simulasi moderator'),
-                ),
-            ] else if (!event.isPublishedLike)
-              FilledButton.icon(
-                key: const Key('summary-publish-button'),
-                onPressed: () => _publishEvent(event),
-                icon: const Icon(Icons.publish_outlined, size: 18),
-                label: const Text('Terbitkan event'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        OrganizerStatGrid(
-          tiles: <Widget>[
-            OrganizerStatTile(
-              label: 'Tiket terjual',
-              value: OrganizerFormatters.thousands(summary?.ticketsSold ?? 0),
-              icon: Icons.confirmation_number_outlined,
-            ),
-            OrganizerStatTile(
-              label: 'Pesanan pending',
-              value: OrganizerFormatters.thousands(summary?.pendingOrders ?? 0),
-              icon: Icons.hourglass_empty,
-              color: AppTheme.warningColor,
-            ),
-            OrganizerStatTile(
-              label: 'Peserta terdaftar',
-              value: OrganizerFormatters.thousands(summary?.participants ?? 0),
-              icon: Icons.people_outline,
-              color: AppTheme.secondaryColor,
-            ),
-            OrganizerStatTile(
-              label: 'Check-in berhasil',
-              value: OrganizerFormatters.thousands(summary?.checkedIn ?? 0),
-              icon: Icons.how_to_reg_outlined,
-              color: AppTheme.successColor,
-            ),
-            OrganizerStatTile(
-              label: 'Sisa kuota',
-              value: OrganizerFormatters.thousands(
-                summary?.ticketsRemaining ?? 0,
-              ),
-              icon: Icons.inventory_2_outlined,
-              color: Colors.blueGrey,
-            ),
-            OrganizerStatTile(
-              label: 'Penjualan kotor',
-              value: OrganizerFormatters.rupiah(summary?.grossSales ?? 0),
-              icon: Icons.payments_outlined,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _sectionCard(
-          'Jadwal',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // `Wrap` + `spaceBetween`: chip status di kiri, aksi di kanan, dan
+          // otomatis turun baris bila ruang tidak cukup (layar sempit atau ukuran
+          // teks diperbesar) sehingga tidak terjadi overflow.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: <Widget>[
-              _infoRow(Icons.schedule, 'Waktu pelaksanaan', period),
-              _infoRow(
-                Icons.public,
-                'Zona waktu',
-                OrganizerTimeZones.label(event.timeZone),
-              ),
-            ],
-          ),
-        ),
-        _sectionCard(
-          'Lokasi dan format',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              _infoRow(Icons.category_outlined, 'Format', event.formatLabel),
-              if (event.needsPhysicalLocation)
-                _infoRow(Icons.place_outlined, 'Alamat', event.location),
-              if (event.needsOnlineUrl)
-                _infoRow(
-                  Icons.videocam_outlined,
-                  'Tautan online',
-                  event.onlineUrl,
-                ),
-              _infoRow(Icons.contacts_outlined, 'Kontak', event.contactInfo),
-            ],
-          ),
-        ),
-        _sectionCard(
-          'Grafik penjualan',
-          OrganizerMiniBarChart(series: _provider.salesPointSeries),
-          trailing: const Text(
-            '7 hari terakhir',
-            style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
-          ),
-        ),
-        _sectionCard(
-          'Tautan Pendaftaran Peserta',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  RegistrationQrView(
-                    data: shareUrl,
-                    size: 96,
-                    onTap: shareUrl == null ? null : () => _downloadQr(event),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceColor,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppTheme.subtleGray),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            shareUrl == null
-                                ? 'Belum aktif'
-                                : 'Tautan publik aktif',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: shareUrl == null
-                                  ? AppTheme.slateGray
-                                  : AppTheme.successColor,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          SelectableText(
-                            shareUrl ?? 'Terbitkan event untuk mengaktifkan.',
-                            key: const Key('event-public-link-text'),
-                            maxLines: 2,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.offBlack,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
+              OrganizerEventStatusChip(status: event.status),
+              if (AppConfig.mockMode) ...<Widget>[
+                if (event.canSubmitForReview)
+                  FilledButton.tonalIcon(
+                    key: const Key('summary-submit-button'),
+                    onPressed: () => _submitForReview(event, resubmit: false),
+                    icon: const Icon(Icons.send_outlined, size: 18),
+                    label: const Text('Ajukan moderasi'),
+                  )
+                else if (event.canResubmit)
+                  FilledButton.tonalIcon(
+                    key: const Key('summary-resubmit-button'),
+                    onPressed: () => _submitForReview(event, resubmit: true),
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Ajukan ulang'),
+                  )
+                else if (event.isPendingReview)
                   OutlinedButton.icon(
-                    key: const Key('event-public-link-copy'),
-                    onPressed: event.hasPublicLink
-                        ? () => _copyLink(event)
-                        : null,
-                    icon: const Icon(Icons.copy, size: 17),
-                    label: const Text('Salin tautan'),
+                    key: const Key('summary-simulate-button'),
+                    onPressed: () => _simulateModeration(event),
+                    icon: const Icon(Icons.gavel_outlined, size: 18),
+                    label: const Text('Simulasi moderator'),
                   ),
-                  OutlinedButton.icon(
-                    key: const Key('event-public-qr-download'),
-                    onPressed: event.hasPublicLink && !_isDownloadingQr
-                        ? () => _downloadQr(event)
-                        : null,
-                    icon: _isDownloadingQr
-                        ? const SizedBox(
-                            width: 15,
-                            height: 15,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.download_outlined, size: 17),
-                    label: Text(_isDownloadingQr ? 'Mengunduh...' : 'Download QR'),
-                  ),
-                  if (widget.onRequestReports != null)
-                    OutlinedButton.icon(
-                      onPressed: widget.onRequestReports,
-                      icon: const Icon(Icons.assessment_outlined, size: 17),
-                      label: const Text('Laporan'),
-                    ),
-                ],
+              ] else if (!event.isPublishedLike)
+                FilledButton.icon(
+                  key: const Key('summary-publish-button'),
+                  onPressed: () => _publishEvent(event),
+                  icon: const Icon(Icons.publish_outlined, size: 18),
+                  label: const Text('Terbitkan event'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          OrganizerStatGrid(
+            tiles: <Widget>[
+              OrganizerStatTile(
+                label: 'Tiket terjual',
+                value: OrganizerFormatters.thousands(summary?.ticketsSold ?? 0),
+                icon: Icons.confirmation_number_outlined,
+              ),
+              OrganizerStatTile(
+                label: 'Pesanan pending',
+                value: OrganizerFormatters.thousands(
+                  summary?.pendingOrders ?? 0,
+                ),
+                icon: Icons.hourglass_empty,
+                color: AppTheme.warningColor,
+              ),
+              OrganizerStatTile(
+                label: 'Peserta terdaftar',
+                value: OrganizerFormatters.thousands(
+                  summary?.participants ?? 0,
+                ),
+                icon: Icons.people_outline,
+                color: AppTheme.secondaryColor,
+              ),
+              OrganizerStatTile(
+                label: 'Check-in berhasil',
+                value: OrganizerFormatters.thousands(summary?.checkedIn ?? 0),
+                icon: Icons.how_to_reg_outlined,
+                color: AppTheme.successColor,
+              ),
+              OrganizerStatTile(
+                label: 'Sisa kuota',
+                value: OrganizerFormatters.thousands(
+                  summary?.ticketsRemaining ?? 0,
+                ),
+                icon: Icons.inventory_2_outlined,
+                color: Colors.blueGrey,
+              ),
+              OrganizerStatTile(
+                label: 'Penjualan kotor',
+                value: OrganizerFormatters.rupiah(summary?.grossSales ?? 0),
+                icon: Icons.payments_outlined,
               ),
             ],
           ),
-        ),
-        OrganizerStaffSection(eventId: event.id, eventTitle: event.title),
-        // Peserta yang berhasil mendaftar — tepat di bawah Manajemen Staf.
-        OrganizerRegisteredAttendeesSection(eventId: event.id),
-        if (event.canBeDeleted || event.isPublishedLike)
+          const SizedBox(height: 16),
           _sectionCard(
-            'Tindakan lanjutan',
+            'Jadwal',
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                if (event.canBeDeleted)
-                  TextButton.icon(
-                    onPressed: () => _deleteEvent(event),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.errorColor,
-                    ),
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('Hapus draft event'),
-                  ),
-                if (event.isPublishedLike)
-                  const Text(
-                    'Event yang sudah tayang tidak dapat dihapus.',
-                    style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
-                  ),
+                _infoRow(Icons.schedule, 'Waktu pelaksanaan', period),
+                _infoRow(
+                  Icons.public,
+                  'Zona waktu',
+                  OrganizerTimeZones.label(event.timeZone),
+                ),
               ],
             ),
           ),
+          _sectionCard(
+            'Lokasi dan format',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _infoRow(Icons.category_outlined, 'Format', event.formatLabel),
+                if (event.needsPhysicalLocation)
+                  _infoRow(Icons.place_outlined, 'Alamat', event.location),
+                if (event.needsOnlineUrl)
+                  _infoRow(
+                    Icons.videocam_outlined,
+                    'Tautan online',
+                    event.onlineUrl,
+                  ),
+                _infoRow(Icons.contacts_outlined, 'Kontak', event.contactInfo),
+              ],
+            ),
+          ),
+          _sectionCard(
+            'Grafik penjualan',
+            OrganizerMiniBarChart(series: _provider.salesPointSeries),
+            trailing: const Text(
+              '7 hari terakhir',
+              style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+            ),
+          ),
+          _sectionCard(
+            'Tautan Pendaftaran Peserta',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    RegistrationQrView(
+                      data: shareUrl,
+                      size: 96,
+                      onTap: shareUrl == null ? null : () => _downloadQr(event),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceColor,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.subtleGray),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              shareUrl == null
+                                  ? 'Belum aktif'
+                                  : 'Tautan publik aktif',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: shareUrl == null
+                                    ? AppTheme.slateGray
+                                    : AppTheme.successColor,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            SelectableText(
+                              shareUrl ?? 'Terbitkan event untuk mengaktifkan.',
+                              key: const Key('event-public-link-text'),
+                              maxLines: 2,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.offBlack,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const Key('event-public-link-copy'),
+                      onPressed: event.hasPublicLink
+                          ? () => _copyLink(event)
+                          : null,
+                      icon: const Icon(Icons.copy, size: 17),
+                      label: const Text('Salin tautan'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('event-public-qr-download'),
+                      onPressed: event.hasPublicLink && !_isDownloadingQr
+                          ? () => _downloadQr(event)
+                          : null,
+                      icon: _isDownloadingQr
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.download_outlined, size: 17),
+                      label: Text(
+                        _isDownloadingQr ? 'Mengunduh...' : 'Download QR',
+                      ),
+                    ),
+                    if (widget.onRequestReports != null)
+                      OutlinedButton.icon(
+                        onPressed: widget.onRequestReports,
+                        icon: const Icon(Icons.assessment_outlined, size: 17),
+                        label: const Text('Laporan'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          OrganizerStaffSection(eventId: event.id, eventTitle: event.title),
+          // Peserta yang berhasil mendaftar — tepat di bawah Manajemen Staf.
+          OrganizerRegisteredAttendeesSection(eventId: event.id),
+          if (event.canBeDeleted || event.isPublishedLike)
+            _sectionCard(
+              'Tindakan lanjutan',
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (event.canBeDeleted)
+                    TextButton.icon(
+                      onPressed: () => _deleteEvent(event),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.errorColor,
+                      ),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('Hapus draft event'),
+                    ),
+                  if (event.isPublishedLike)
+                    const Text(
+                      'Event yang sudah tayang tidak dapat dihapus.',
+                      style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
