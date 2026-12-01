@@ -989,8 +989,11 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
         : Row(
             children: <Widget>[
               Expanded(child: priceColumn),
-              const SizedBox(width: 12),
-              Flexible(child: action),
+              const SizedBox(width: 16),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: contentWidth * 0.62),
+                child: action,
+              ),
             ],
           );
 

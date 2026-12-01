@@ -270,6 +270,19 @@ void main() {
       expect(find.text('Formulir Pendaftaran'), findsOneWidget);
     });
 
+    testWidgets('tombol daftar rata kanan di bottom bar pada layar ponsel umum', (
+      tester,
+    ) async {
+      await _pump(tester, size: const Size(390, 844));
+
+      final buttonRect = tester.getRect(
+        find.byKey(const Key('public-event-register-button')),
+      );
+      // Padding horizontal bottom bar pada lebar >= 380 adalah 20 px, sehingga
+      // sisi kanan tombol menempel pada tepi kanan area konten (390 - 20 = 370).
+      expect(buttonRect.right, closeTo(370, 1.0));
+    });
+
     testWidgets('tombol daftar nonaktif saat tidak ada tiket tersedia', (
       tester,
     ) async {
