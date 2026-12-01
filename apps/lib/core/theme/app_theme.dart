@@ -284,16 +284,54 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: pureWhite,
         surfaceTintColor: Colors.transparent,
+        elevation: 24,
+        shadowColor: offBlack.withValues(alpha: 0.45),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: subtleGray),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: offBlack.withValues(alpha: 0.14), width: 1.2),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: pureWhite,
         surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: pureWhite,
+        modalBarrierColor: const Color(0xA6101010),
+        elevation: 24,
+        modalElevation: 24,
+        shadowColor: offBlack.withValues(alpha: 0.45),
+        showDragHandle: true,
+        dragHandleColor: ashGray,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          side: BorderSide(color: offBlack.withValues(alpha: 0.12), width: 1),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: pureWhite,
+        surfaceTintColor: Colors.transparent,
+        elevation: 14,
+        shadowColor: offBlack.withValues(alpha: 0.35),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: offBlack.withValues(alpha: 0.12), width: 1),
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: pureWhite,
+        surfaceTintColor: Colors.transparent,
+        elevation: 24,
+        shadowColor: offBlack.withValues(alpha: 0.45),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: offBlack.withValues(alpha: 0.14), width: 1.2),
+        ),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: pureWhite,
+        elevation: 24,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: offBlack.withValues(alpha: 0.14), width: 1.2),
         ),
       ),
       listTileTheme: const ListTileThemeData(

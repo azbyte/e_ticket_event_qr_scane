@@ -112,15 +112,13 @@ class OrganizerStatGrid extends StatelessWidget {
       );
 }
 
-/// Grafik batang sederhana tanpa dependency tambahan (demo).
-///
-/// Data adalah fixture lokal; label sumbu memakai tanggal singkat.
-class OrganizerMiniBarChart extends StatelessWidget {
+/// Grafik batang aktivitas penjualan dan check-in harian (7 hari terakhir).
+class OrganizerMiniBarChart extends StatefulWidget {
   const OrganizerMiniBarChart({
     super.key,
     required this.series,
     this.barColor = AppTheme.primaryColor,
-    this.height = 120,
+    this.height = 140,
     this.emptyMessage = 'Belum ada data grafik untuk event ini.',
   });
 
@@ -130,71 +128,295 @@ class OrganizerMiniBarChart extends StatelessWidget {
   final String emptyMessage;
 
   @override
+  State<OrganizerMiniBarChart> createState() => _OrganizerMiniBarChartState();
+}
+
+class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
+  static const List<String> _shortMonths = <String>[
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des',
+  ];
+
+  int? _selectedIndex;
+
+  @override
+  void didUpdateWidget(covariant OrganizerMiniBarChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_selectedIndex != null && _selectedIndex! >= widget.series.length) {
+      _selectedIndex = null;
+    }
+  }
+
+  static String _shortDate(DateTime date) {
+    final local = date.toLocal();
+    return '${local.day} ${_shortMonths[local.month - 1]}';
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final series = widget.series;
     if (series.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.03),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          emptyMessage,
-          style: const TextStyle(fontSize: 12, color: Colors.black54),
+          widget.emptyMessage,
+          style: const TextStyle(fontSize: 12, color: AppTheme.slateGray),
         ),
       );
     }
 
-    final maxValue = series
-        .map((point) => point.tickets)
-        .reduce((a, b) => a > b ? a : b);
+    var totalTickets = 0;
+    var totalCheckIns = 0;
+    var maxValue = 0;
+    for (final point in series) {
+      totalTickets += point.tickets;
+      totalCheckIns += point.checkIns;
+      if (point.tickets > maxValue) maxValue = point.tickets;
+      if (point.checkIns > maxValue) maxValue = point.checkIns;
+    }
 
-    return SizedBox(
-      height: height,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+    final selectedPoint = _selectedIndex != null ? series[_selectedIndex!] : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            _LegendDot(
+              color: widget.barColor,
+              label: 'Terjual (${OrganizerFormatters.thousands(totalTickets)})',
+            ),
+            _LegendDot(
+              color: AppTheme.successColor,
+              label: 'Check-in (${OrganizerFormatters.thousands(totalCheckIns)})',
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: widget.height,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              for (var i = 0; i < series.length; i++)
+                Expanded(
+                  child: _ChartDayColumn(
+                    point: series[i],
+                    dateLabel: _shortDate(series[i].date),
+                    fullDateLabel: core.DateUtils.formatDate(series[i].date),
+                    maxValue: maxValue,
+                    barColor: widget.barColor,
+                    selected: _selectedIndex == i,
+                    onTap: () => setState(() {
+                      _selectedIndex = _selectedIndex == i ? null : i;
+                    }),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: selectedPoint != null
+                ? AppTheme.softTerracottaBg
+                : AppTheme.surfaceColor,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selectedPoint != null
+                  ? widget.barColor.withValues(alpha: 0.35)
+                  : AppTheme.subtleGray,
+            ),
+          ),
+          child: Text(
+            selectedPoint != null
+                ? '${core.DateUtils.formatDate(selectedPoint.date)}: '
+                    '${selectedPoint.tickets} terjual · '
+                    '${selectedPoint.checkIns} check-in'
+                : totalTickets == 0 && totalCheckIns == 0
+                    ? 'Belum ada transaksi pada periode ini. Ketuk batang untuk detail.'
+                    : 'Ketuk salah satu hari untuk melihat rincian penjualan & check-in.',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight:
+                  selectedPoint != null ? FontWeight.w600 : FontWeight.w400,
+              color: selectedPoint != null
+                  ? AppTheme.offBlack
+                  : AppTheme.slateGray,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          for (final point in series)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.offBlack,
+            ),
+          ),
+        ],
+      );
+}
+
+class _ChartDayColumn extends StatelessWidget {
+  const _ChartDayColumn({
+    required this.point,
+    required this.dateLabel,
+    required this.fullDateLabel,
+    required this.maxValue,
+    required this.barColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final OrganizerEventSalesPoint point;
+  final String dateLabel;
+  final String fullDateLabel;
+  final int maxValue;
+  final Color barColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final salesFactor = maxValue == 0
+        ? 0.04
+        : (point.tickets / maxValue).clamp(0.04, 1.0);
+    final checkInFactor = maxValue == 0
+        ? 0.04
+        : (point.checkIns / maxValue).clamp(0.04, 1.0);
+
+    return Tooltip(
+      message: '$fullDateLabel\nTerjual: ${point.tickets} • Check-in: ${point.checkIns}',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected
+                ? barColor.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              Text(
+                '${point.tickets}',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: point.tickets > 0
+                      ? AppTheme.offBlack
+                      : AppTheme.slateGray,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: <Widget>[
-                    Text(
-                      '${point.tickets}',
-                      style: const TextStyle(fontSize: 10, color: Colors.black54),
-                    ),
-                    const SizedBox(height: 4),
                     Flexible(
-                      child: FractionallySizedBox(
-                        heightFactor: maxValue == 0
-                            ? 0.02
-                            : (point.tickets / maxValue).clamp(0.02, 1.0),
-                        widthFactor: 1,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: barColor.withValues(alpha: 0.75),
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(6),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: FractionallySizedBox(
+                          heightFactor: salesFactor,
+                          widthFactor: 0.9,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            decoration: BoxDecoration(
+                              color: point.tickets > 0
+                                  ? barColor.withValues(
+                                      alpha: selected ? 1.0 : 0.85,
+                                    )
+                                  : Colors.black.withValues(alpha: 0.08),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(5),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      core.DateUtils.formatDate(point.date),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 9, color: Colors.black45),
-                    ),
+                    if (point.checkIns > 0) ...<Widget>[
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionallySizedBox(
+                            heightFactor: checkInFactor,
+                            widthFactor: 0.9,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              decoration: BoxDecoration(
+                                color: AppTheme.successColor.withValues(
+                                  alpha: selected ? 1.0 : 0.85,
+                                ),
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(5),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-            ),
-        ],
+              const SizedBox(height: 6),
+              Text(
+                dateLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                  color: selected ? barColor : AppTheme.slateGray,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

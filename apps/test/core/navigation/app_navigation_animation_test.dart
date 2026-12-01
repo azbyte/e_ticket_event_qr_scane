@@ -188,6 +188,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Wajib'), findsOneWidget);
     });
+
+    testWidgets('dialog dan bottom sheet memakai efek blur serta barrier kontras', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  ElevatedButton(
+                    onPressed: () => showAppDialog<void>(
+                      context: context,
+                      builder: (_) => const AlertDialog(title: Text('PopDialog')),
+                    ),
+                    child: const Text('BukaDialog'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showAppBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('PopSheet'),
+                      ),
+                    ),
+                    child: const Text('BukaSheet'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('BukaDialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('PopDialog'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('BukaSheet'));
+      await tester.pumpAndSettle();
+      expect(find.text('PopSheet'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('PopSheet'), findsNothing);
+    });
   });
 
   group('Tab Admin', () {
