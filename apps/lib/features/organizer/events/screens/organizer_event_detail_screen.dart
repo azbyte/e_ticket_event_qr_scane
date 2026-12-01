@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_utils.dart' as core;
+import '../../../../core/utils/qr_image_exporter.dart';
 import '../../../../models/event/event_model.dart';
 import '../../../../models/event/ticket_type_model.dart';
 import '../../../../providers/auth_provider.dart';
@@ -48,6 +49,7 @@ class OrganizerEventDetailScreen extends StatefulWidget {
     this.repository,
     this.ownerId,
     this.onRequestReports,
+    this.qrDownloader,
   });
 
   final String eventId;
@@ -65,6 +67,10 @@ class OrganizerEventDetailScreen extends StatefulWidget {
   /// Callback opsional menuju tab Laporan milik Developer 2.
   final VoidCallback? onRequestReports;
 
+  /// Pengunduh gambar QR opsional (dipakai pengujian).
+  final Future<String?> Function({required String data, required String fileName})?
+      qrDownloader;
+
   @override
   State<OrganizerEventDetailScreen> createState() =>
       _OrganizerEventDetailScreenState();
@@ -74,6 +80,7 @@ class _OrganizerEventDetailScreenState
     extends State<OrganizerEventDetailScreen> {
   late final EventProvider _provider;
   late final bool _ownsProvider;
+  bool _isDownloadingQr = false;
 
   @override
   void initState() {
@@ -128,6 +135,54 @@ class _OrganizerEventDetailScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Tautan pendaftaran peserta disalin.')),
     );
+  }
+
+  Future<void> _downloadQr(EventModel event) async {
+    if (_isDownloadingQr) return;
+    final url = _registrationShareUrl(event);
+    if (url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'QR belum tersedia. Terbitkan event terlebih dahulu.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isDownloadingQr = true);
+    try {
+      final fileName = QrImageExporter.buildFileName(event.title);
+      final downloader = widget.qrDownloader ?? QrImageExporter.downloadQrPng;
+      final savedLocation = await downloader(data: url, fileName: fileName);
+      if (!mounted) return;
+      if (savedLocation != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('QR pendaftaran diunduh ($fileName).')),
+        );
+      } else {
+        await Clipboard.setData(ClipboardData(text: url));
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Perangkat tidak mendukung simpan berkas; tautan disalin.',
+            ),
+          ),
+        );
+      }
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengunduh QR: $error'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isDownloadingQr = false);
+    }
   }
 
   /// Terbitkan event melalui validasi server (D1-2).
@@ -579,9 +634,11 @@ class _OrganizerEventDetailScreenState
         '${core.DateUtils.formatDateTime(event.endDateTime)} '
         '(${OrganizerTimeZones.label(event.timeZone)})';
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: <Widget>[
+    return RefreshIndicator(
+      onRefresh: () => _provider.loadEvent(event.id),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
         // `Wrap` + `spaceBetween`: chip status di kiri, aksi di kanan, dan
         // otomatis turun baris bila ruang tidak cukup (layar sempit atau ukuran
         // teks diperbesar) sehingga tidak terjadi overflow.
@@ -700,43 +757,60 @@ class _OrganizerEventDetailScreenState
         _sectionCard(
           'Grafik penjualan',
           OrganizerMiniBarChart(series: _provider.salesPointSeries),
+          trailing: const Text(
+            '7 hari terakhir',
+            style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+          ),
         ),
         _sectionCard(
           'Tautan Pendaftaran Peserta',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
-                'Bagikan tautan ini kepada calon peserta. Tautan hanya aktif '
-                'untuk event yang sudah tayang.',
-                style: TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-              const SizedBox(height: 10),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
-                  RegistrationQrView(data: shareUrl),
-                  const SizedBox(width: 16),
+                  RegistrationQrView(
+                    data: shareUrl,
+                    size: 96,
+                    onTap: shareUrl == null ? null : () => _downloadQr(event),
+                  ),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          shareUrl == null
-                              ? 'QR pendaftaran'
-                              : 'QR pendaftaran peserta (dapat dipindai)',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black54,
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceColor,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.subtleGray),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            shareUrl == null
+                                ? 'Belum aktif'
+                                : 'Tautan publik aktif',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: shareUrl == null
+                                  ? AppTheme.slateGray
+                                  : AppTheme.successColor,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        SelectableText(
-                          shareUrl ?? 'Belum tersedia — terbitkan event terlebih dahulu.',
-                          key: const Key('event-public-link-text'),
-                          style: const TextStyle(fontSize: 12.5),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            shareUrl ?? 'Terbitkan event untuk mengaktifkan.',
+                            key: const Key('event-public-link-text'),
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.offBlack,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -751,19 +825,28 @@ class _OrganizerEventDetailScreenState
                     onPressed: event.hasPublicLink
                         ? () => _copyLink(event)
                         : null,
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('Salin tautan pendaftaran'),
+                    icon: const Icon(Icons.copy, size: 17),
+                    label: const Text('Salin tautan'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () => _openPreview(event),
-                    icon: const Icon(Icons.visibility_outlined, size: 18),
-                    label: const Text('Pratinjau publik'),
+                    key: const Key('event-public-qr-download'),
+                    onPressed: event.hasPublicLink && !_isDownloadingQr
+                        ? () => _downloadQr(event)
+                        : null,
+                    icon: _isDownloadingQr
+                        ? const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download_outlined, size: 17),
+                    label: Text(_isDownloadingQr ? 'Mengunduh...' : 'Download QR'),
                   ),
                   if (widget.onRequestReports != null)
                     OutlinedButton.icon(
                       onPressed: widget.onRequestReports,
-                      icon: const Icon(Icons.assessment_outlined, size: 18),
-                      label: const Text('Laporan event'),
+                      icon: const Icon(Icons.assessment_outlined, size: 17),
+                      label: const Text('Laporan'),
                     ),
                 ],
               ),
@@ -790,15 +873,14 @@ class _OrganizerEventDetailScreenState
                   ),
                 if (event.isPublishedLike)
                   const Text(
-                    'Event yang sudah tayang tidak dapat dihapus dari '
-                    'prototipe ini; gunakan pengaturan event bila kebijakan '
-                    'pembatalan sudah ditetapkan.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                    'Event yang sudah tayang tidak dapat dihapus.',
+                    style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
                   ),
               ],
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 

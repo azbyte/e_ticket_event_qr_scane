@@ -1,11 +1,11 @@
-﻿/// Kerangka halaman Admin.
+/// Kerangka halaman Admin.
 ///
 /// Menyediakan header bersama ([AdminAppBar]) serta navigasi utama yang sama
 /// bentuknya dengan halaman Organizer:
 /// - Mobile: [NavigationBar] gelap dengan sudut atas melengkung.
 /// - Web/desktop: sidebar putih selebar 248 dp.
 ///
-/// Halaman utama Admin (Dashboard, Moderasi, Akun, Support, Bisnis) memakai
+/// Halaman utama Admin (Dashboard, Moderasi, Akun, Support, Profil) memakai
 /// kerangka ini dengan [selectedIndex] + [onTabSelected] sehingga navigasi
 /// tampil. Halaman turunan yang dibuka dari halaman lain tidak mengirim kedua
 /// parameter tersebut: navigasi tidak tampil dan pengguna kembali lewat tombol
@@ -99,9 +99,9 @@ class AdminShell extends StatelessWidget {
       label: 'Support',
     ),
     _AdminDestination(
-      icon: Icons.business_center_outlined,
-      selectedIcon: Icons.business_center,
-      label: 'Bisnis',
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
+      label: 'Profil',
     ),
   ];
 
@@ -303,4 +303,3 @@ class AdminShell extends StatelessWidget {
     );
   }
 }
-

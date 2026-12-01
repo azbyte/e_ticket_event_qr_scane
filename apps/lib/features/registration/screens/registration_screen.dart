@@ -578,7 +578,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Biaya Layanan',
+                              'Biaya Admin (10%)',
                               style: TextStyle(color: Colors.grey.shade700),
                             ),
                             Text(
@@ -610,10 +610,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         const SizedBox(height: 8),
                         Text(
                           !hasSelection
-                              ? 'Pilih kategori tiket untuk melihat rincian biaya layanan dan total pembayaran.'
+                              ? 'Pilih kategori tiket untuk melihat rincian biaya admin 10% dan total pembayaran.'
                               : _subtotalAmount > 0
-                                  ? 'Sudah termasuk biaya layanan ${_formatCurrency(serviceFee)} untuk pembayaran Virtual Account.'
-                                  : 'Tiket gratis tidak dikenakan biaya layanan.',
+                                  ? 'Sudah termasuk biaya admin 10% (${_formatCurrency(serviceFee)}) untuk pembayaran Virtual Account.'
+                                  : 'Tiket gratis tidak dikenakan biaya admin.',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: Colors.grey.shade600,

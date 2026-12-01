@@ -153,10 +153,12 @@ const findTicketByToken = (rawToken) => ticketTokens.findTicketByRawToken(rawTok
 const TICKET_BY_IDENTIFIER_SELECT = `SELECT t.*,
             a.name AS attendee_name, a.email AS attendee_email, a.phone AS attendee_phone,
             a.order_item_id AS attendee_order_item_id,
-            tt.name AS ticket_type_name
+            tt.name AS ticket_type_name,
+            e.title AS event_title
      FROM tickets t
      LEFT JOIN attendees a ON a.id = t.attendee_id
-     LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id`;
+     LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id
+     LEFT JOIN events e ON e.id = t.event_id`;
 
 const findTicketByIdentifier = async (rawTokenOrCode) => {
   if (typeof rawTokenOrCode !== 'string' || !rawTokenOrCode.trim()) return null;
@@ -391,14 +393,7 @@ const recordCheckIn = asyncHandler(async (req, res) => {
     ticket = await findTicketByIdentifier(token || ticket_code);
   } else if (ticket_id) {
     const row = await getOne(
-      `SELECT t.*,
-              a.name AS attendee_name, a.email AS attendee_email, a.phone AS attendee_phone,
-              a.order_item_id AS attendee_order_item_id,
-              tt.name AS ticket_type_name
-       FROM tickets t
-       LEFT JOIN attendees a ON a.id = t.attendee_id
-       LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id
-       WHERE t.id = $1`,
+      `${TICKET_BY_IDENTIFIER_SELECT} WHERE t.id = $1`,
       [ticket_id]
     );
     ticket = row;

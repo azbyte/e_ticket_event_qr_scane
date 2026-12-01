@@ -60,17 +60,39 @@ class PlatformAccountItem {
       name: json['name']?.toString() ?? 'Pengguna',
       email: json['email']?.toString() ?? '',
       role: json['role']?.toString().toLowerCase() ?? 'attendee',
-      organizationName: json['organizationName']?.toString() ?? json['organization_name']?.toString(),
-      activePlan: json['activePlan']?.toString() ?? json['active_plan']?.toString(),
+      organizationName:
+          json['organizationName']?.toString() ??
+          json['organization_name']?.toString(),
+      activePlan:
+          json['activePlan']?.toString() ?? json['active_plan']?.toString(),
       eventCount: (json['eventCount'] ?? json['event_count'] ?? 0) is int
           ? (json['eventCount'] ?? json['event_count'] ?? 0) as int
-          : int.tryParse(json['eventCount']?.toString() ?? json['event_count']?.toString() ?? '0') ?? 0,
+          : int.tryParse(
+                  json['eventCount']?.toString() ??
+                      json['event_count']?.toString() ??
+                      '0',
+                ) ??
+                0,
       orderCount: (json['orderCount'] ?? json['order_count'] ?? 0) is int
           ? (json['orderCount'] ?? json['order_count'] ?? 0) as int
-          : int.tryParse(json['orderCount']?.toString() ?? json['order_count']?.toString() ?? '0') ?? 0,
-      joinedAt: DateTime.tryParse(json['createdAt']?.toString() ?? json['created_at']?.toString() ?? '') ?? DateTime.now(),
-      isDisabled: !(json['isActive'] as bool? ?? json['is_active'] as bool? ?? true),
-      suspensionReason: json['suspensionReason']?.toString() ?? json['suspension_reason']?.toString(),
+          : int.tryParse(
+                  json['orderCount']?.toString() ??
+                      json['order_count']?.toString() ??
+                      '0',
+                ) ??
+                0,
+      joinedAt:
+          DateTime.tryParse(
+            json['createdAt']?.toString() ??
+                json['created_at']?.toString() ??
+                '',
+          ) ??
+          DateTime.now(),
+      isDisabled:
+          !(json['isActive'] as bool? ?? json['is_active'] as bool? ?? true),
+      suspensionReason:
+          json['suspensionReason']?.toString() ??
+          json['suspension_reason']?.toString(),
     );
   }
 
@@ -99,7 +121,9 @@ class PlatformAccountItem {
       orderCount: orderCount ?? this.orderCount,
       joinedAt: joinedAt ?? this.joinedAt,
       isDisabled: isDisabled ?? this.isDisabled,
-      suspensionReason: clearSuspensionReason ? null : (suspensionReason ?? this.suspensionReason),
+      suspensionReason: clearSuspensionReason
+          ? null
+          : (suspensionReason ?? this.suspensionReason),
     );
   }
 }
@@ -112,13 +136,13 @@ class AccountManagementScreen extends StatefulWidget {
   final bool embedded;
 
   @override
-  State<AccountManagementScreen> createState() => _AccountManagementScreenState();
+  State<AccountManagementScreen> createState() =>
+      _AccountManagementScreenState();
 }
 
-class _AccountManagementScreenState extends State<AccountManagementScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _AccountManagementScreenState extends State<AccountManagementScreen> {
   final TextEditingController _searchController = TextEditingController();
+  String _roleFilter = 'all';
   String _statusFilter = 'all'; // all, active, disabled
   List<PlatformAccountItem> _accounts = [];
   bool _isLoading = false;
@@ -165,7 +189,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
       eventCount: 1,
       joinedAt: DateTime(2025, 6, 1),
       isDisabled: true,
-      suspensionReason: 'Terindikasi pelanggaran: duplikasi penjualan tiket fiktif.',
+      suspensionReason:
+          'Terindikasi pelanggaran: duplikasi penjualan tiket fiktif.',
     ),
     PlatformAccountItem(
       id: 'usr-part-001',
@@ -201,7 +226,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
     if (AppConfig.mockMode || _isTestEnvironment) {
       _accounts = List.from(_mockAccounts);
     } else {
@@ -249,16 +273,15 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
 
   @override
   void dispose() {
-    _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<PlatformAccountItem> _getFilteredAccounts(String? targetRole) {
+  List<PlatformAccountItem> _getFilteredAccounts() {
     var list = List<PlatformAccountItem>.from(_accounts);
 
-    if (targetRole != null) {
-      list = list.where((a) => a.role == targetRole).toList();
+    if (_roleFilter != 'all') {
+      list = list.where((account) => account.role == _roleFilter).toList();
     }
 
     if (_statusFilter == 'active') {
@@ -307,7 +330,11 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                 const SizedBox(height: 12),
                 const Text(
                   'Sesuai ketentuan PRD FR-88, penangguhan akun WAJIB mencatat alasan pada AuditLog:',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.red),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.red,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -333,7 +360,10 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () {
@@ -418,7 +448,9 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Apakah Anda yakin ingin memulihkan akses untuk ${account.email}?'),
+              Text(
+                'Apakah Anda yakin ingin memulihkan akses untuk ${account.email}?',
+              ),
               if (account.suspensionReason != null) ...[
                 const SizedBox(height: 8),
                 Container(
@@ -437,7 +469,10 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.green),
             onPressed: () async {
@@ -449,7 +484,10 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                 try {
                   await ApiClient().put(
                     '/admin/accounts/${account.id}/status',
-                    body: {'is_active': true, 'reason': 'Diaktifkan kembali oleh Admin'},
+                    body: {
+                      'is_active': true,
+                      'reason': 'Diaktifkan kembali oleh Admin',
+                    },
                   );
                 } catch (e) {
                   if (!mounted) return;
@@ -482,7 +520,9 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
               });
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Akun "${account.name}" telah diaktifkan kembali.'),
+                  content: Text(
+                    'Akun "${account.name}" telah diaktifkan kembali.',
+                  ),
                   backgroundColor: Colors.green.shade800,
                 ),
               );
@@ -545,6 +585,28 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                           hintText: 'Cari nama, email, organisasi...',
                           onChanged: (_) => setState(() {}),
                         );
+                        final roleFilter = AdminDropdownField<String>(
+                          value: _roleFilter,
+                          items: const <DropdownMenuItem<String>>[
+                            DropdownMenuItem(
+                              value: 'all',
+                              child: Text('Peran: Semua'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'organizer',
+                              child: Text('Organizer'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'attendee',
+                              child: Text('Peserta'),
+                            ),
+                          ],
+                          onChanged: (role) {
+                            if (role != null) {
+                              setState(() => _roleFilter = role);
+                            }
+                          },
+                        );
                         final filter = AdminDropdownField<String>(
                           value: _statusFilter,
                           items: const <DropdownMenuItem<String>>[
@@ -562,7 +624,9 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                             ),
                           ],
                           onChanged: (val) {
-                            if (val != null) setState(() => _statusFilter = val);
+                            if (val != null) {
+                              setState(() => _statusFilter = val);
+                            }
                           },
                         );
                         if (stacked) {
@@ -571,6 +635,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                             children: <Widget>[
                               search,
                               const SizedBox(height: 8),
+                              roleFilter,
+                              const SizedBox(height: 8),
                               filter,
                             ],
                           );
@@ -578,6 +644,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                         return Row(
                           children: <Widget>[
                             Expanded(child: search),
+                            const SizedBox(width: 8),
+                            roleFilter,
                             const SizedBox(width: 8),
                             filter,
                           ],
@@ -588,33 +656,10 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                 ),
               ),
 
-              // Tab daftar akun per peran.
-              TabBar(
-                controller: _tabController,
-                tabs: const <Widget>[
-                  Tab(text: 'Semua Akun'),
-                  Tab(text: 'Organizer'),
-                  Tab(text: 'Participant'),
-                ],
-              ),
-
-              // Daftar akun
               Expanded(
                 child: _isLoading
                     ? const AdminLoadingView(message: 'Memuat akun platform...')
-                    : TabBarView(
-                        controller: _tabController,
-                        children: <Widget>[
-                          // Tab 1: Semua Akun
-                          _buildAccountsList(null, currentUserId, gutter),
-
-                          // Tab 2: Organizer
-                          _buildAccountsList('organizer', currentUserId, gutter),
-
-                          // Tab 3: Participant
-                          _buildAccountsList('attendee', currentUserId, gutter),
-                        ],
-                      ),
+                    : _buildAccountsList(currentUserId, gutter),
               ),
             ],
           ),
@@ -626,12 +671,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
     return AdminShell(brandHeader: true, child: content);
   }
 
-  Widget _buildAccountsList(
-    String? targetRole,
-    String? currentUserId,
-    double gutter,
-  ) {
-    final accounts = _getFilteredAccounts(targetRole);
+  Widget _buildAccountsList(String? currentUserId, double gutter) {
+    final accounts = _getFilteredAccounts();
 
     if (accounts.isEmpty) {
       return const AdminEmptyView(
@@ -708,7 +749,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
                 _buildInfoLine(
                   Icons.domain,
                   'Org: ${item.organizationName ?? "-"} • Paket: '
-                      '${item.activePlan ?? "Free"} • Event: ${item.eventCount}',
+                  '${item.activePlan ?? "Free"} • Event: ${item.eventCount}',
                 )
               else if (item.role == 'attendee')
                 _buildInfoLine(
@@ -871,4 +912,3 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
     );
   }
 }
-

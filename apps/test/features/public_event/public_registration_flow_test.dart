@@ -283,8 +283,13 @@ void main() {
     });
 
     testWidgets(
-      'pendaftaran dan konfirmasi data menampilkan biaya layanan serta total Virtual Account',
+      'pendaftaran dan konfirmasi data menampilkan biaya admin 10% serta total Virtual Account',
       (tester) async {
+        expect(AppConstants.serviceFeeForSubtotal(10000), 1000);
+        expect(AppConstants.grandTotalForSubtotal(10000), 11000);
+        expect(AppConstants.serviceFeeForSubtotal(50000), 5000);
+        expect(AppConstants.grandTotalForSubtotal(50000), 55000);
+
         final orders = _FakeOrderService();
         await _pumpApp(
           tester,
@@ -304,13 +309,13 @@ void main() {
           tester
               .widget<Text>(find.byKey(const Key('public-registration-service-fee')))
               .data,
-          'Rp 5.000',
+          'Rp 1.000',
         );
         expect(
           tester
               .widget<Text>(find.byKey(const Key('public-registration-grand-total')))
               .data,
-          'Rp 15.000',
+          'Rp 11.000',
         );
 
         await _fillAndSubmit(tester);
@@ -319,20 +324,23 @@ void main() {
           tester
               .widget<Text>(find.byKey(const Key('public-confirm-service-fee')))
               .data,
-          'Rp 5.000',
+          'Rp 1.000',
         );
         expect(
           tester
               .widget<Text>(find.byKey(const Key('public-confirm-grand-total')))
               .data,
-          'Rp 15.000',
+          'Rp 11.000',
         );
       },
     );
 
     testWidgets(
-      'pendaftaran dan konfirmasi tiket gratis tidak menambah biaya layanan',
+      'pendaftaran dan konfirmasi tiket gratis tidak menambah biaya admin',
       (tester) async {
+        expect(AppConstants.serviceFeeForSubtotal(0), 0);
+        expect(AppConstants.grandTotalForSubtotal(0), 0);
+
         final orders = _FakeOrderService(
           status: AppConstants.orderStatusPaid,
           grandTotal: 0,

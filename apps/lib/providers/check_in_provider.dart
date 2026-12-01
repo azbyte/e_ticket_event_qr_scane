@@ -110,11 +110,24 @@ class CheckInProvider extends ChangeNotifier {
           token: token,
         );
 
+        final recordTicket = recordResult['ticket'];
+        final mergedTicket = recordTicket is Map<String, dynamic>
+            ? <String, dynamic>{
+                ...ticketData,
+                ...recordTicket,
+                if ((recordTicket['event_title'] as String? ?? '')
+                        .trim()
+                        .isEmpty &&
+                    ticketData['event_title'] != null)
+                  'event_title': ticketData['event_title'],
+              }
+            : ticketData;
+
         final result = {
           'status': 'valid',
           'valid': true,
           'message': 'Check-in Berhasil',
-          'ticket': ticketData,
+          'ticket': mergedTicket,
           'check_in': recordResult['check_in'],
           'is_offline': false,
         };

@@ -186,7 +186,7 @@ class _SubscriptionManagementScreenState
   }
 
   void _showDetailHistoryModal(AdminSubscriptionModel sub) {
-    showModalBottomSheet(
+    showAppBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

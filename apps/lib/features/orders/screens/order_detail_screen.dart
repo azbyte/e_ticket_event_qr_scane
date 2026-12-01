@@ -252,7 +252,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       const Divider(height: 24),
                       _buildSummaryRow('Subtotal Tiket', _formatCurrency(order.totalAmount)),
                       const SizedBox(height: 6),
-                      _buildSummaryRow('Biaya Layanan', _formatCurrency(order.serviceFee)),
+                      _buildSummaryRow('Biaya Admin (10%)', _formatCurrency(order.serviceFee)),
                       const Divider(height: 20),
                       _buildSummaryRow(
                         'Total Biaya',

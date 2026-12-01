@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/navigation/app_dialogs.dart';
 import '../../../core/network/api_client.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
 
@@ -178,7 +179,7 @@ class _OrganizerOrderListScreenState extends State<OrganizerOrderListScreen> {
   }
 
   void _showOrderDetail(OrganizerOrderModel order) {
-    showModalBottomSheet(
+    showAppBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

@@ -1,4 +1,4 @@
-﻿/// Super Admin Overview Dashboard (PRD sections 6.2, 7.6 A, FR-80 s.d. FR-85).
+/// Super Admin Overview Dashboard (PRD sections 6.2, 7.6 A, FR-80 s.d. FR-85).
 ///
 /// Business metrics, event operational counts, revenue vs gross sales distinction,
 /// period filters, and visual progress charts.
@@ -227,7 +227,11 @@ class PlatformRevenueSummary {
 }
 
 class AdminDashboardScreen extends StatefulWidget {
-  const AdminDashboardScreen({super.key, this.eventsLoader, this.embedded = false});
+  const AdminDashboardScreen({
+    super.key,
+    this.eventsLoader,
+    this.embedded = false,
+  });
 
   final Future<List<Map<String, dynamic>>> Function()? eventsLoader;
 
@@ -564,11 +568,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           if (stacked) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                label,
-                const SizedBox(height: 8),
-                dropdown,
-              ],
+              children: <Widget>[label, const SizedBox(height: 8), dropdown],
             );
           }
           return Row(
@@ -685,352 +685,331 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       );
                     }
 
-                // Categorize events (FR-80)
-                final now = DateTime.now();
-                int pendingCount = 0;
-                int activeCount = 0;
-                int upcomingCount = 0;
-                int completedCount = 0;
-                int rejectedCount = 0;
+                    // Categorize events (FR-80)
+                    final now = DateTime.now();
+                    int pendingCount = 0;
+                    int activeCount = 0;
+                    int upcomingCount = 0;
+                    int completedCount = 0;
+                    int rejectedCount = 0;
 
-                for (final evt in events) {
-                  final status = evt['status']?.toString().toLowerCase() ?? '';
-                  final start = evt['start_date_time'] != null
-                      ? DateTime.tryParse(evt['start_date_time'] as String)
-                      : null;
-                  final end = evt['end_date_time'] != null
-                      ? DateTime.tryParse(evt['end_date_time'] as String)
-                      : null;
+                    for (final evt in events) {
+                      final status =
+                          evt['status']?.toString().toLowerCase() ?? '';
+                      final start = evt['start_date_time'] != null
+                          ? DateTime.tryParse(evt['start_date_time'] as String)
+                          : null;
+                      final end = evt['end_date_time'] != null
+                          ? DateTime.tryParse(evt['end_date_time'] as String)
+                          : null;
 
-                  if (status == AppConstants.eventStatusPendingReview) {
-                    pendingCount++;
-                  } else if (status == AppConstants.eventStatusPublished ||
-                      status == AppConstants.eventStatusApproved) {
-                    if (start != null && end != null) {
-                      if (now.isAfter(start) && now.isBefore(end)) {
-                        activeCount++;
-                      } else if (now.isBefore(start)) {
-                        upcomingCount++;
-                      } else {
+                      if (status == AppConstants.eventStatusPendingReview) {
+                        pendingCount++;
+                      } else if (status == AppConstants.eventStatusPublished ||
+                          status == AppConstants.eventStatusApproved) {
+                        if (start != null && end != null) {
+                          if (now.isAfter(start) && now.isBefore(end)) {
+                            activeCount++;
+                          } else if (now.isBefore(start)) {
+                            upcomingCount++;
+                          } else {
+                            completedCount++;
+                          }
+                        } else {
+                          activeCount++;
+                        }
+                      } else if (status == AppConstants.eventStatusCompleted) {
                         completedCount++;
+                      } else if (status == AppConstants.eventStatusRejected ||
+                          status == AppConstants.eventStatusSuspended) {
+                        rejectedCount++;
                       }
-                    } else {
-                      activeCount++;
                     }
-                  } else if (status == AppConstants.eventStatusCompleted) {
-                    completedCount++;
-                  } else if (status == AppConstants.eventStatusRejected ||
-                      status == AppConstants.eventStatusSuspended) {
-                    rejectedCount++;
-                  }
-                }
 
-                // Event yang tidak termasuk kategori di atas (mis. draft).
-                final otherCount = events.length -
-                    pendingCount -
-                    activeCount -
-                    upcomingCount -
-                    completedCount -
-                    rejectedCount;
+                    // Event yang tidak termasuk kategori di atas (mis. draft).
+                    final otherCount =
+                        events.length -
+                        pendingCount -
+                        activeCount -
+                        upcomingCount -
+                        completedCount -
+                        rejectedCount;
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Pending Review Alert Banner (if any)
-                    if (pendingCount > 0)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppTheme.softAmberBg.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(
-                            AdminSurface.cardRadius,
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: AppTheme.warningColor.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Pending Review Alert Banner (if any)
+                        if (pendingCount > 0)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softAmberBg.withValues(
+                                alpha: 0.6,
                               ),
-                              child: const Icon(
-                                Icons.approval,
-                                color: AppTheme.warningColor,
-                                size: 20,
+                              borderRadius: BorderRadius.circular(
+                                AdminSurface.cardRadius,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    '$pendingCount Event Menunggu Moderasi',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.offBlack,
-                                      fontSize: 14,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.warningColor.withValues(
+                                      alpha: 0.12,
                                     ),
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
-                                  const SizedBox(height: 2),
-                                  const Text(
-                                    'Penyelenggara menunggu persetujuan agar '
-                                    'event dapat tayang.',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      height: 1.35,
-                                      color: AppTheme.slateGray,
-                                    ),
+                                  child: const Icon(
+                                    Icons.approval,
+                                    color: AppTheme.warningColor,
+                                    size: 20,
                                   ),
-                                  const SizedBox(height: 8),
-                                  FilledButton.icon(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: AppTheme.warningColor,
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    onPressed: () => Navigator.pushNamed(
-                                      context,
-                                      AppRoutes.adminEventModeration,
-                                    ),
-                                    icon: const Icon(Icons.arrow_forward, size: 16),
-                                    label: const Text('Tinjau'),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        '$pendingCount Event Menunggu Moderasi',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.offBlack,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      const Text(
+                                        'Penyelenggara menunggu persetujuan agar '
+                                        'event dapat tayang.',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          height: 1.35,
+                                          color: AppTheme.slateGray,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      FilledButton.icon(
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor:
+                                              AppTheme.warningColor,
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                        onPressed: () => Navigator.pushNamed(
+                                          context,
+                                          AppRoutes.adminEventModeration,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.arrow_forward,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Tinjau'),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        // SECTION 1: METRIK OPERASIONAL EVENT (FR-80)
+                        const AdminSectionHeader(
+                          title: 'Operasional Event Platform',
+                        ),
+                        const SizedBox(height: 12),
+                        AdminStatGrid(
+                          tiles: <Widget>[
+                            AdminStatTile(
+                              label: 'Total Event',
+                              value: '${events.length}',
+                              icon: Icons.event,
+                              color: AppTheme.primaryColor,
+                              isLoading: isLoading,
+                            ),
+                            AdminStatTile(
+                              label: 'Event Aktif (Sedang Berjalan)',
+                              value: '$activeCount',
+                              icon: Icons.play_circle_outline,
+                              color: AppTheme.successColor,
+                              isLoading: isLoading,
+                            ),
+                            AdminStatTile(
+                              label: 'Event Mendatang',
+                              value: '$upcomingCount',
+                              icon: Icons.upcoming_outlined,
+                              color: AppTheme.primaryDarkColor,
+                              isLoading: isLoading,
+                            ),
+                            AdminStatTile(
+                              label: 'Menunggu Moderasi',
+                              value: '$pendingCount',
+                              icon: Icons.hourglass_top,
+                              color: AppTheme.warningColor,
+                              isLoading: isLoading,
+                            ),
+                            AdminStatTile(
+                              label: 'Event Selesai',
+                              value: '$completedCount',
+                              icon: Icons.check_circle_outline,
+                              color: AppTheme.slateGray,
+                              isLoading: isLoading,
                             ),
                           ],
                         ),
-                      ),
 
-                    // SECTION 1: METRIK OPERASIONAL EVENT (FR-80)
-                    const AdminSectionHeader(title: 'Operasional Event Platform'),
-                    const SizedBox(height: 12),
-                    AdminStatGrid(
-                      tiles: <Widget>[
-                        AdminStatTile(
-                          label: 'Total Event',
-                          value: '${events.length}',
-                          icon: Icons.event,
-                          color: AppTheme.primaryColor,
-                          isLoading: isLoading,
-                        ),
-                        AdminStatTile(
-                          label: 'Event Aktif (Sedang Berjalan)',
-                          value: '$activeCount',
-                          icon: Icons.play_circle_outline,
-                          color: AppTheme.successColor,
-                          isLoading: isLoading,
-                        ),
-                        AdminStatTile(
-                          label: 'Event Mendatang',
-                          value: '$upcomingCount',
-                          icon: Icons.upcoming_outlined,
-                          color: AppTheme.primaryDarkColor,
-                          isLoading: isLoading,
-                        ),
-                        AdminStatTile(
-                          label: 'Menunggu Moderasi',
-                          value: '$pendingCount',
-                          icon: Icons.hourglass_top,
-                          color: AppTheme.warningColor,
-                          isLoading: isLoading,
-                        ),
-                        AdminStatTile(
-                          label: 'Event Selesai',
-                          value: '$completedCount',
-                          icon: Icons.check_circle_outline,
-                          color: AppTheme.slateGray,
-                          isLoading: isLoading,
-                        ),
-                      ],
-                    ),
+                        const SizedBox(height: 20),
 
-                    const SizedBox(height: 20),
+                        // SECTION 2: PENGGUNA & TRANSAKSI (FR-81, FR-82)
+                        const AdminSectionHeader(
+                          title: 'Pengguna & Transaksi Pesanan',
+                        ),
+                        const SizedBox(height: 12),
+                        AdminStatGrid(
+                          tiles: <Widget>[
+                            AdminStatTile(
+                              label: 'Total Organizer',
+                              value: '${_summary.totalOrganizers}',
+                              icon: Icons.business,
+                              color: AppTheme.successColor,
+                            ),
+                            AdminStatTile(
+                              label: 'Total Peserta',
+                              value: '${_summary.totalParticipants}',
+                              icon: Icons.people_outline,
+                              color: AppTheme.primaryColor,
+                            ),
+                            AdminStatTile(
+                              label: 'Total Order Pesanan',
+                              value: '${_summary.totalOrders}',
+                              icon: Icons.shopping_bag_outlined,
+                              color: AppTheme.primaryDarkColor,
+                            ),
+                            AdminStatTile(
+                              label: 'Tiket Diterbitkan',
+                              value: '${_summary.totalTicketsIssued}',
+                              icon: Icons.confirmation_number_outlined,
+                              color: AppTheme.offBlack,
+                            ),
+                          ],
+                        ),
 
-                    // SECTION 2: PENGGUNA & TRANSAKSI (FR-81, FR-82)
-                    const AdminSectionHeader(
-                      title: 'Pengguna & Transaksi Pesanan',
-                    ),
-                    const SizedBox(height: 12),
-                    AdminStatGrid(
-                      tiles: <Widget>[
-                        AdminStatTile(
-                          label: 'Total Organizer',
-                          value: '${_summary.totalOrganizers}',
-                          icon: Icons.business,
-                          color: AppTheme.successColor,
-                        ),
-                        AdminStatTile(
-                          label: 'Total Peserta',
-                          value: '${_summary.totalParticipants}',
-                          icon: Icons.people_outline,
-                          color: AppTheme.primaryColor,
-                        ),
-                        AdminStatTile(
-                          label: 'Total Order Pesanan',
-                          value: '${_summary.totalOrders}',
-                          icon: Icons.shopping_bag_outlined,
-                          color: AppTheme.primaryDarkColor,
-                        ),
-                        AdminStatTile(
-                          label: 'Tiket Diterbitkan',
-                          value: '${_summary.totalTicketsIssued}',
-                          icon: Icons.confirmation_number_outlined,
-                          color: AppTheme.offBlack,
-                        ),
-                      ],
-                    ),
+                        const SizedBox(height: 20),
 
-                    const SizedBox(height: 20),
-
-                    // SECTION 3: PENDAPATAN & KEUANGAN PLATFORM (FR-83, FR-90, FR-93)
-                    const AdminSectionHeader(
-                      title: 'Keuangan & Pendapatan Platform',
-                      subtitle:
-                          'Sesuai FR-90: penjualan tiket kotor dipisahkan '
-                          'secara tegas dari pendapatan riil platform.',
-                    ),
-                    const SizedBox(height: 12),
-                    AdminCard(
-                      child: Column(
-                        children: <Widget>[
-                          // Total Platform Revenue Highlight
-                          Row(
+                        // SECTION 3: PENDAPATAN & KEUANGAN PLATFORM (FR-83, FR-90, FR-93)
+                        const AdminSectionHeader(
+                          title: 'Keuangan & Pendapatan Platform',
+                          subtitle:
+                              'Sesuai FR-90: penjualan tiket kotor dipisahkan '
+                              'secara tegas dari pendapatan riil platform.',
+                        ),
+                        const SizedBox(height: 12),
+                        AdminCard(
+                          child: Column(
                             children: <Widget>[
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    const Text(
-                                      'TOTAL PENDAPATAN PLATFORM',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.4,
-                                        color: AppTheme.successColor,
-                                      ),
+                              // Total Platform Revenue Highlight
+                              Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        const Text(
+                                          'TOTAL PENDAPATAN PLATFORM',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.4,
+                                            color: AppTheme.successColor,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _formatCurrency(
+                                            _summary
+                                                .revenue
+                                                .totalPlatformRevenue,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.4,
+                                            color: AppTheme.offBlack,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _formatCurrency(
-                                        _summary.revenue.totalPlatformRevenue,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.4,
-                                        color: AppTheme.offBlack,
-                                      ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.softGreenBg,
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
-                                  ],
-                                ),
+                                    child: const Icon(
+                                      Icons.account_balance_wallet,
+                                      color: AppTheme.successColor,
+                                      size: 22,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 12),
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.softGreenBg,
-                                  borderRadius: BorderRadius.circular(12),
+                              const Divider(height: 24),
+                              // Breakdown Rows (FR-93)
+                              _buildRevenueRow(
+                                'Penjualan Tiket Kotor (Gross Sales)',
+                                _formatCurrency(
+                                  _summary.revenue.grossTicketSales,
                                 ),
-                                child: const Icon(
-                                  Icons.account_balance_wallet,
-                                  color: AppTheme.successColor,
-                                  size: 22,
+                                isSubtitle: true,
+                                note: 'Nilai transaksi keseluruhan peserta',
+                              ),
+                              const SizedBox(height: 8),
+                              _buildRevenueRow(
+                                'Komisi Tiket Platform (5% Snapshot)',
+                                _formatCurrency(
+                                  _summary.revenue.ticketCommissionRevenue,
                                 ),
+                                color: AppTheme.primaryColor,
+                              ),
+                              const SizedBox(height: 8),
+                              _buildRevenueRow(
+                                'Pendapatan Paket Layanan Organizer',
+                                _formatCurrency(
+                                  _summary.revenue.packageRevenue,
+                                ),
+                                color: AppTheme.successColor,
                               ),
                             ],
                           ),
-                          const Divider(height: 24),
-                          // Breakdown Rows (FR-93)
-                          _buildRevenueRow(
-                            'Penjualan Tiket Kotor (Gross Sales)',
-                            _formatCurrency(_summary.revenue.grossTicketSales),
-                            isSubtitle: true,
-                            note: 'Nilai transaksi keseluruhan peserta',
-                          ),
-                          const SizedBox(height: 8),
-                          _buildRevenueRow(
-                            'Komisi Tiket Platform (5% Snapshot)',
-                            _formatCurrency(
-                              _summary.revenue.ticketCommissionRevenue,
-                            ),
-                            color: AppTheme.primaryColor,
-                          ),
-                          const SizedBox(height: 8),
-                          _buildRevenueRow(
-                            'Pendapatan Paket Layanan Organizer',
-                            _formatCurrency(_summary.revenue.packageRevenue),
-                            color: AppTheme.successColor,
-                          ),
-                        ],
-                      ),
-                    ),
+                        ),
 
-                    const SizedBox(height: 20),
+                        const SizedBox(height: 20),
 
-                    // SECTION 4: VISUALISASI PERKEMBANGAN PLATFORM (FR-85)
-                    const AdminSectionHeader(
-                      title: 'Grafik Perkembangan & Distribusi',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildVisualChartCard(
-                      published: activeCount,
-                      upcoming: upcomingCount,
-                      pending: pendingCount,
-                      rejected: rejectedCount,
-                      other: otherCount + completedCount,
-                    ),
+                        // SECTION 4: VISUALISASI PERKEMBANGAN PLATFORM (FR-85)
+                        const AdminSectionHeader(
+                          title: 'Grafik Perkembangan & Distribusi',
+                        ),
+                        const SizedBox(height: 12),
+                        _buildVisualChartCard(
+                          published: activeCount,
+                          upcoming: upcomingCount,
+                          pending: pendingCount,
+                          rejected: rejectedCount,
+                          other: otherCount + completedCount,
+                        ),
 
-                    const SizedBox(height: 20),
-
-                    // SECTION 5: MODUL UTAMA OPERASIONAL
-                    const AdminSectionHeader(
-                      title: 'Navigasi Modul Operasional',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildModuleTile(
-                      icon: Icons.manage_accounts,
-                      title: 'Pengelolaan akun',
-                      subtitle:
-                          'Kelola akun Organizer, Participant, status penangguhan.',
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.adminAccounts,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _buildModuleTile(
-                      icon: Icons.approval,
-                      title: 'Moderasi & Semua Event Platform',
-                      subtitle:
-                          'Setujui, tolak, minta revisi, atau tangguhkan event.',
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.adminEventModeration,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _buildModuleTile(
-                      icon: Icons.support_agent,
-                      title: 'Admin Support Center',
-                      subtitle:
-                          'Tangani tiket keluhan, catatan internal, dan balasan.',
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.adminReports,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                );
+                        const SizedBox(height: 16),
+                      ],
+                    );
                   },
                 ),
               ],
@@ -1048,56 +1027,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  /// Satu pintasan modul pada Dashboard memakai permukaan kartu standar.
-  Widget _buildModuleTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
+  Widget _buildRevenueRow(
+    String label,
+    String value, {
+    bool isSubtitle = false,
+    String? note,
+    Color? color,
   }) {
-    return AdminCard(
-      padding: EdgeInsets.zero,
-      onTap: onTap,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 4,
-        ),
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppTheme.softTerracottaBg,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, size: 20, color: AppTheme.primaryColor),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-            color: AppTheme.offBlack,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: const TextStyle(
-            fontSize: 12,
-            height: 1.35,
-            color: AppTheme.slateGray,
-          ),
-        ),
-        trailing: const Icon(
-          Icons.chevron_right,
-          size: 20,
-          color: AppTheme.slateGray,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRevenueRow(String label, String value, {bool isSubtitle = false, String? note, Color? color}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -1152,14 +1088,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     required int rejected,
     required int other,
   }) {
-    final distributionTotal =
-        published + upcoming + pending + rejected + other;
+    final distributionTotal = published + upcoming + pending + rejected + other;
     final trends = _summary.trends.reversed.toList(growable: false);
     final maxGross = trends.isEmpty
         ? 0.0
-        : trends
-            .map((trend) => trend.gross)
-            .reduce((a, b) => a > b ? a : b);
+        : trends.map((trend) => trend.gross).reduce((a, b) => a > b ? a : b);
 
     return AdminCard(
       child: Column(
@@ -1211,18 +1144,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   if (rejected > 0)
                     Expanded(
                       flex: rejected,
-                      child: Container(
-                        height: 12,
-                        color: AppTheme.errorColor,
-                      ),
+                      child: Container(height: 12, color: AppTheme.errorColor),
                     ),
                   if (other > 0)
                     Expanded(
                       flex: other,
-                      child: Container(
-                        height: 12,
-                        color: AppTheme.ashGray,
-                      ),
+                      child: Container(height: 12, color: AppTheme.ashGray),
                     ),
                 ],
               ),
@@ -1296,7 +1223,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
         Text(label, style: const TextStyle(fontSize: 11)),
       ],
@@ -1307,7 +1238,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(value, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 4),
         Container(
           width: 28,
@@ -1323,4 +1257,3 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 }
-
