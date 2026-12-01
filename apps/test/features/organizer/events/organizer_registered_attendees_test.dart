@@ -1,6 +1,6 @@
-/// Regresi fitur "Peserta Berhasil Mendaftar" pada halaman Detail Event.
+/// Regresi fitur "Daftar Peserta" pada halaman Detail Event.
 ///
-/// Menguji daftar 3 peserta terbaru, pencarian yang mencakup seluruh peserta,
+/// Menguji daftar 3 peserta teratas, pencarian yang mencakup seluruh peserta,
 /// unduhan CSV, empty state, penanganan error, serta responsivitas tata letak.
 library;
 
@@ -38,7 +38,7 @@ class _FakeRegistrationService extends EventRegistrationService {
     String eventId, {
     String search = '',
     int? limit,
-    String order = 'latest',
+    String order = 'registration',
   }) async {
     lastSearch = search;
     lastLimit = limit;
@@ -71,7 +71,7 @@ class _FakeRegistrationService extends EventRegistrationService {
     if (error != null) throw error;
     return EventRegistrationCsv(
       fileName: 'data_peserta_konser_musik.csv',
-      content: '\uFEFFNo,Nama Peserta,Email\n1,Budi,budi@example.com',
+      content: '\uFEFFNo,Nama Lengkap,Email,Waktu Pembayaran,Waktu Selesai Pembayaran\n1,Budi,budi@example.com,,',
       rowCount: all.length,
     );
   }
@@ -85,6 +85,8 @@ EventRegistration _reg({
   double price = 50000,
   String status = 'PAID',
   DateTime? registeredAt,
+  DateTime? paymentStartedAt,
+  DateTime? paidAt,
   Map<String, dynamic> customFields = const <String, dynamic>{},
 }) => EventRegistration(
   registrationNumber: number,
@@ -96,10 +98,11 @@ EventRegistration _reg({
   ticketPrice: price,
   paymentStatus: status,
   registeredAt: registeredAt ?? DateTime(2026, 11, 20, 10),
-  paidAt: DateTime(2026, 11, 20, 10, 5),
+  paymentStartedAt: paymentStartedAt ?? DateTime(2026, 11, 20, 10, 2),
+  paidAt: paidAt ?? (status == 'PAID' ? DateTime(2026, 11, 20, 10, 5) : null),
 );
 
-/// Empat peserta, urut terbaru lebih dulu seperti respons server.
+/// Empat peserta sintetis untuk pengujian daftar.
 List<EventRegistration> _participants() => <EventRegistration>[
   _reg(
     number: 'ORD-4',
@@ -174,15 +177,15 @@ Future<void> _pump(
 }
 
 void main() {
-  group('Daftar peserta berhasil mendaftar', () {
-    testWidgets('menampilkan maksimal 3 peserta terbaru + jumlah total', (
+  group('Daftar peserta', () {
+    testWidgets('menampilkan maksimal 3 peserta + jumlah total', (
       tester,
     ) async {
       final service = _FakeRegistrationService(all: _participants());
       await _pump(tester, service);
 
       // Judul bagian, pencarian, dan tombol unduh tersedia.
-      expect(find.text('Peserta Berhasil Mendaftar'), findsOneWidget);
+      expect(find.text('Daftar Peserta'), findsOneWidget);
       expect(
         find.byKey(const Key('event-registered-attendees-search')),
         findsOneWidget,
@@ -225,7 +228,46 @@ void main() {
         tester
             .widget<Text>(find.byKey(const Key('registered-attendee-time-1')))
             .data,
-        contains('23 Nov 2026'),
+        contains('Waktu pendaftaran: 23 Nov 2026'),
+      );
+      expect(
+        find.byKey(const Key('registered-attendee-payment-status-1')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('registered-attendee-payment-started-1')),
+            )
+            .data,
+        contains('Waktu pembayaran: 20 Nov 2026'),
+      );
+    });
+
+    testWidgets('menampilkan status pending dan waktu pembayaran kosong', (
+      tester,
+    ) async {
+      final service = _FakeRegistrationService(
+        all: [
+          _reg(
+            number: 'ORD-1',
+            name: 'Bima',
+            email: 'bima@example.com',
+            status: 'PENDING',
+            paidAt: null,
+          ),
+        ],
+      );
+      await _pump(tester, service);
+
+      expect(find.text('Menunggu pembayaran'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('registered-attendee-payment-completed-1')),
+            )
+            .data,
+        'Waktu selesai: -',
       );
     });
 
@@ -409,7 +451,7 @@ void main() {
         final service = _FakeRegistrationService(all: _participants());
         await _pump(tester, service, size: size);
 
-        expect(find.text('Peserta Berhasil Mendaftar'), findsOneWidget);
+        expect(find.text('Daftar Peserta'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         // Pencarian + unduh juga aman pada ukuran tersebut.

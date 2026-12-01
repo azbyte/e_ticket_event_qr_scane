@@ -110,10 +110,11 @@ sebagai fallback.
   email, dan telepon disimpan pada `attendees.custom_fields` dalam transaksi
   pembuatan order.
 - API daftar peserta menyertakan definisi form event dan jawaban tersimpan.
-  Ekspor CSV memakai label dan urutan field dari konfigurasi event saat ini;
-  field opsional yang kosong tetap memiliki kolom kosong, sedangkan field yang
-  sudah tidak dikonfigurasi tidak menambah kolom CSV. Jawaban lama yang masih
-  tersimpan tetap dapat dilihat pada daftar peserta.
+  Daftar dan ekspor mencakup semua record peserta tersimpan serta menampilkan
+  status pembayaran tanpa menyaring peserta yang masih menunggu, gagal, atau
+  kedaluwarsa. Field form opsional yang kosong tetap memiliki kolom kosong;
+  field lama yang tidak lagi dikonfigurasi tetap dapat dilihat pada daftar,
+  tetapi tidak menambah kolom form pada CSV.
 
 ### Konsistensi header, notifikasi, dan permukaan halaman Organizer
 
@@ -147,6 +148,9 @@ sebagai fallback.
 - `AdminAppBar` memakai `OrganizerNotificationBell` yang sama, sehingga semua
   halaman Admin membuka `NotificationListScreen` melalui `NotificationProvider`
   global dan tetap memakai sumber notifikasi/API yang sama tanpa state duplikat.
+- SnackBar aplikasi tetap menyampaikan sukses, validasi, peringatan, dan gagal,
+  dengan permukaan abu-abu muda, teks gelap, dan perilaku floating agar tidak
+  menjadi bar charcoal panjang.
 - Pencarian event Dashboard memakai `OrganizerDashboardMetrics.events` (seluruh
   event milik Organizer, bukan hanya `recent_events` yang dibatasi backend 5
   baris) dan menyaring nama event di memori. Pencarian tidak memanggil endpoint
@@ -335,18 +339,14 @@ terhadap API + PostgreSQL nyata.
   layar sempit. Status pembayaran dan penerbitan tiket di database tidak
   berubah oleh perubahan tata letak ini.
 
-**Peserta berhasil mendaftar (Detail Event Organizer)**
+**Daftar peserta (Detail Event Organizer)**
 
 - Endpoint khusus halaman Detail Event, **terpisah** dari endpoint peserta
   operasional (`/events/:id/attendees`) yang dipakai scanner/daftar peserta:
   - `GET /api/events/:id/registrations?search=&limit=&order=latest|registration`
   - `GET /api/events/:id/registrations/export` (CSV)
-- Definisi "berhasil mendaftar" ditentukan server
-  (`backend/src/services/eventRegistrationService.js`) dari status yang tercatat:
-  event berbayar → hanya `order_payments.status = 'PAID'` (atau pesanan `PAID`);
-  event gratis (tidak ada kategori tiket `price > 0`) → pesanan `PAID` atau
-  `PENDING_PAYMENT` dengan total 0. Pesanan `EXPIRED`/`CANCELLED` serta
-  pembayaran `PENDING`/`FAILED` tidak pernah dihitung.
+- Daftar dan ekspor mengembalikan seluruh peserta yang tersimpan di database;
+  status pembayaran ditampilkan sebagai data, bukan filter penghapusan.
 - Otorisasi di server (`findOwnedEvent`): Organizer hanya boleh membaca event
   miliknya (`403` untuk event orang lain, `401` tanpa token, `404` bila tidak
   ada); Admin boleh membaca semua event. Frontend tidak menyembunyikan data
@@ -356,20 +356,25 @@ terhadap API + PostgreSQL nyata.
   atas baris yang sedang tampil. Respons memuat `count` (total yang cocok) dan
   `returned` (baris pada respons); layar memakai `limit=3` untuk ringkasan dan
   `limit=50` saat mencari.
-- CSV disusun server dari database: kolom `No, Nama Peserta, Email, Nomor
-  Telepon, Kategori Tiket, Harga Tiket, Status Pembayaran, Waktu Pendaftaran,
-  Waktu Pembayaran Berhasil`; urutan mengikuti **nomor urut pendaftaran asli**
-  (`event_orders.order_number`) sehingga tidak berubah karena urutan pembayaran;
-  waktu ditulis `YYYY-MM-DD HH:mm` (WIB) agar terbaca sebagai tanggal di Excel;
-  berkas diawali BOM UTF-8; nama berkas `data_peserta_<nama-event>.csv`.
-  Ekspor selalu memuat seluruh peserta berhasil, bukan hasil pencarian.
+- CSV disusun server dari database: `No` memakai urutan pendaftaran stabil;
+  setelahnya field dinamis sesuai label dan urutan `events.attendee_fields`,
+  disusul jawaban `custom_fields` tersimpan yang sudah tidak ada di konfigurasi
+  saat ini (urut alfabetis; key menjadi label agar data lama tetap terbaca),
+  lalu `Waktu Pembayaran` dari `order_payments.created_at` dan `Waktu Selesai
+  Pembayaran` dari `order_payments.paid_at`. Kolom kategori tiket, harga,
+  status, dan waktu pendaftaran dipertahankan setelahnya. Waktu ditulis
+  `YYYY-MM-DD HH:mm` (WIB); timestamp pembayaran kosong bila belum tersedia.
+  Berkas diawali BOM UTF-8; nama berkas `data_peserta_<nama-event>.csv`.
+  Ekspor memuat seluruh peserta tersimpan, bukan hasil pencarian atau hanya
+  peserta dengan status PAID.
 - CORS mengekspos `Content-Disposition` dan `X-Registration-Count`
   (`backend/src/app.js`) agar Flutter Web dapat memakai nama berkas dari server
   dan menampilkan jumlah baris.
 - UI: `OrganizerRegisteredAttendeesSection` pada tab **Ringkasan**, tepat di
   bawah *Staf Panitia* dan sebelum kartu ringkasan lainnya. Menampilkan maksimal
-  3 peserta terbaru (nama, email, kategori tiket, waktu pendaftaran), kolom
-  pencarian, tombol **Unduh Data Peserta** (nonaktif bila tidak ada peserta),
+  3 peserta sesuai urutan prioritas status PAID lalu nomor pendaftaran (nama,
+  email, field dinamis, kategori tiket, status dan waktu pembayaran/pendaftaran),
+  kolom pencarian, tombol **Unduh Data Peserta** (nonaktif bila tidak ada peserta),
   indikator muat, empty state, serta banner kegagalan dengan tombol coba lagi.
   Pada `MOCK_MODE=true` bagian ini hanya menampilkan keterangan bahwa data
   berasal dari database — tidak ada data contoh yang ditampilkan.

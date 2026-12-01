@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/config/app_config.dart';
 import '../../../services/check_in/check_in_service.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
@@ -57,7 +58,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Akses Ditolak: Anda tidak memiliki izin SCAN_TICKET.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.softRedBg,
         ),
       );
       return;
@@ -78,9 +79,12 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
 
       if (isValid &&
           status == 'VALID' &&
-          widget.contextScope.hasPermission(OrganizerPermission.checkInTicket)) {
+          widget.contextScope.hasPermission(
+            OrganizerPermission.checkInTicket,
+          )) {
         final ticketData = result['ticket'] as Map<String, dynamic>? ?? {};
-        final attendeeName = ticketData['attendee_name'] as String? ?? 'peserta ini';
+        final attendeeName =
+            ticketData['attendee_name'] as String? ?? 'peserta ini';
 
         if (!mounted) return;
         final shouldCheckIn = await showAppDialog<bool>(
@@ -104,7 +108,10 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
         );
         if (!mounted) return;
         if (shouldCheckIn == true) {
-          final ticketId = ticketData['id'] as String? ?? ticketData['token'] as String? ?? code.trim();
+          final ticketId =
+              ticketData['id'] as String? ??
+              ticketData['token'] as String? ??
+              code.trim();
           final committed = await _scannerService.recordCheckIn(
             ticketId: ticketId,
             eventId: widget.eventId,
@@ -172,9 +179,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pemindai Tiket QR'),
-      ),
+      appBar: AppBar(title: const Text('Pemindai Tiket QR')),
       body: !canScan
           ? _buildAccessDenied()
           : SingleChildScrollView(
@@ -409,8 +414,11 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
 
     final ticket = (result['ticket'] as Map<String, dynamic>?) ?? {};
     final attendeeName = ticket['attendee_name'] as String?;
-    final ticketType = ticket['ticket_type'] as String? ?? ticket['ticket_type_name'] as String?;
-    final ticketCode = ticket['ticket_code'] as String? ?? ticket['token'] as String?;
+    final ticketType =
+        ticket['ticket_type'] as String? ??
+        ticket['ticket_type_name'] as String?;
+    final ticketCode =
+        ticket['ticket_code'] as String? ?? ticket['token'] as String?;
 
     return Card(
       color: cardColor,
@@ -433,7 +441,8 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                       Text(
                         status == 'VALID'
                             ? 'CHECK-IN BERHASIL'
-                            : status == 'ALREADY_USED' || status == 'ALREADY_CHECKED_IN'
+                            : status == 'ALREADY_USED' ||
+                                  status == 'ALREADY_CHECKED_IN'
                             ? 'TIKET SUDAH DIGUNAKAN'
                             : status == 'WRONG_EVENT'
                             ? 'EVENT TIDAK SESUAI'
@@ -520,7 +529,9 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
   }
 
   void _showHistoryModal(BuildContext context) async {
-    final checkIns = await _checkInService.listCheckIns(eventId: widget.eventId);
+    final checkIns = await _checkInService.listCheckIns(
+      eventId: widget.eventId,
+    );
 
     if (!context.mounted) return;
     showAppBottomSheet(

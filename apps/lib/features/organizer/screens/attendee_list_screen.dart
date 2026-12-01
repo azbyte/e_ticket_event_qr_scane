@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../models/event/event_model.dart';
 import '../../../services/organizer_operations/organizer_operations_repository.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
@@ -49,7 +50,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
   @override
   void initState() {
     super.initState();
-    final targetId = widget.event?.id ??
+    final targetId =
+        widget.event?.id ??
         widget.eventId ??
         widget.initialMembershipContext?.eventId ??
         (AppConfig.mockMode ? 'evt-1001' : '');
@@ -149,7 +151,10 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
       );
       if (mounted) Navigator.pop(context); // close progress dialog
 
-      final lines = csvContent.split(RegExp(r'\r?\n')).where((l) => l.trim().isNotEmpty).toList();
+      final lines = csvContent
+          .split(RegExp(r'\r?\n'))
+          .where((l) => l.trim().isNotEmpty)
+          .toList();
       final lineCount = lines.length > 1 ? lines.length - 1 : 0;
       final previewLines = lines.take(5).join('\n');
 
@@ -182,11 +187,10 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                   border: Border.all(color: Colors.grey.shade300),
                 ),
                 child: Text(
-                  previewLines.isNotEmpty ? '$previewLines\n...' : 'File CSV kosong.',
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 10,
-                  ),
+                  previewLines.isNotEmpty
+                      ? '$previewLines\n...'
+                      : 'File CSV kosong.',
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
                 ),
               ),
               const SizedBox(height: 10),
@@ -235,7 +239,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal mengekspor CSV: $e'),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppTheme.softRedBg,
         ),
       );
     }

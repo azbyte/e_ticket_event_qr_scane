@@ -1,32 +1,24 @@
 const { query, getOne } = require('../config/db');
-const { buildAttendeeFormCsv } = require('../utils/attendeeCsv');
+const { buildAttendeeRegistrationCsv } = require('../utils/attendeeCsv');
 const { normalizeAttendeeFields } = require('../utils/eventValidation');
 
 /**
- * Data peserta yang **berhasil mendaftar** pada sebuah event.
+ * Data peserta yang tersimpan untuk sebuah event, beserta status pembayaran.
  *
  * Satu sumber kebenaran untuk daftar, pencarian, dan ekspor CSV pada halaman
  * Detail Event Organizer (`GET /events/:id/registrations` dan
  * `GET /events/:id/registrations/export`), sehingga angka dan isi berkas
  * selalu identik.
  *
- * Definisi "berhasil mendaftar" mengikuti status yang benar-benar tercatat:
- *  - event berbayar → hanya peserta dengan pembayaran berhasil
- *    (`order_payments.status = 'PAID'`, atau pesanan berstatus `PAID` bila
- *    baris pembayaran belum terbentuk pada order lama);
- *  - event gratis (tidak ada kategori tiket berharga > 0) → cukup pesanan
- *    diterima (`PAID`, atau `PENDING_PAYMENT` dengan total 0) karena
- *    pendaftaran gratis tidak melewati pembayaran.
- * Pesanan `EXPIRED`/`CANCELLED` dan pembayaran `PENDING`/`FAILED` tidak pernah
- * dihitung sebagai peserta terdaftar.
- *
- * Nomor urut pendaftaran memakai `event_orders.order_number` (urutan pendaftaran
- * asli), bukan urutan pembayaran, sehingga tidak berubah ketika peserta lain
- * membayar lebih dulu.
+ * Nomor urut didasarkan pada waktu pendaftaran dan ID sebagai pemutus seri,
+ * bukan status pembayaran, sehingga tidak berubah saat status berubah.
  */
 
 const baseSelect = `
   SELECT
+    ROW_NUMBER() OVER (
+      ORDER BY eo.created_at ASC, a.created_at ASC, eo.id ASC, a.id ASC
+    ) AS registration_sequence,
     a.id                       AS attendee_id,
     a.name                     AS attendee_name,
     a.email                    AS attendee_email,
@@ -40,6 +32,7 @@ const baseSelect = `
     eo.created_at              AS order_created_at,
     eo.grand_total             AS order_grand_total,
     COALESCE(op.status::text, eo.status::text) AS payment_status,
+    op.created_at              AS payment_started_at,
     op.paid_at                 AS paid_at,
     tt.name                    AS ticket_type_name,
     tt.price                   AS ticket_price,
@@ -50,7 +43,7 @@ const baseSelect = `
   LEFT JOIN ticket_types tt ON tt.id = oi.ticket_type_id
   LEFT JOIN tickets t ON t.attendee_id = a.id
   LEFT JOIN LATERAL (
-    SELECT status, paid_at FROM order_payments
+    SELECT status, created_at, paid_at FROM order_payments
     WHERE order_id = eo.id
     ORDER BY created_at DESC
     LIMIT 1
@@ -102,6 +95,7 @@ const toAttendeeRecord = (row) => {
   const registeredAt =
     row.attendee_created_at || row.order_created_at || row.ticket_purchased_at;
   return {
+    registration_sequence: Number(row.registration_sequence || 0),
     registration_number: row.order_number || '-',
     order_id: row.order_id || null,
     name: row.attendee_name || '-',
@@ -115,51 +109,41 @@ const toAttendeeRecord = (row) => {
       row.payment_status || row.order_status || 'PAID'
     ).toUpperCase(),
     registered_at: registeredAt ? new Date(registeredAt).toISOString() : null,
+    payment_started_at: row.payment_started_at
+      ? new Date(row.payment_started_at).toISOString()
+      : null,
     paid_at: row.paid_at ? new Date(row.paid_at).toISOString() : null,
   };
 };
 
 /**
- * Daftar peserta yang memenuhi kriteria "berhasil mendaftar".
+ * Daftar seluruh peserta yang tercatat pada event, apa pun status
+ * pembayarannya.
  *
  * [search] mencakup **seluruh** peserta event tersebut (bukan hanya yang
  * ditampilkan pada halaman), dicocokkan pada nama atau email tanpa membedakan
- * huruf besar/kecil. Filter status tetap diterapkan lebih dulu sehingga
- * pencarian tidak pernah mengembalikan peserta yang belum berhasil.
+ * huruf besar/kecil. Status pembayaran dikembalikan secara terpisah dan tidak
+ * menyaring data.
  *
- * [order] menentukan urutan:
- *  - `latest`       → waktu pendaftaran terbaru lebih dulu (tampilan layar);
- *  - `registration` → nomor urut pendaftaran asli (isi CSV), sehingga urutan
- *    tidak berubah karena peserta lain membayar lebih dulu.
+ * Urutan registration menempatkan pembayaran PAID lebih dulu, lalu mengikuti
+ * `registration_sequence` yang tetap bebas dari status pembayaran.
  */
 const listRegisteredAttendees = async (
   eventId,
-  { search = '', order = 'latest' } = {}
+  { search = '', order = 'registration' } = {}
 ) => {
   const free = await isFreeEvent(eventId);
-  const successClause = free
-    ? `(
-         UPPER(COALESCE(op.status::text, eo.status::text)) = 'PAID'
-         OR UPPER(eo.status::text) = 'PAID'
-         OR (
-           UPPER(eo.status::text) = 'PENDING_PAYMENT'
-           AND COALESCE(eo.grand_total, 0) = 0
-         )
-       )`
-    : `(
-         UPPER(COALESCE(op.status::text, '')) = 'PAID'
-         OR UPPER(eo.status::text) = 'PAID'
-       )`;
 
   const orderBy =
-    order === 'registration'
-      ? `registered.order_number ASC, registered.attendee_created_at ASC`
-      : `COALESCE(registered.attendee_created_at, registered.order_created_at) DESC NULLS LAST,
-         registered.order_number DESC`;
+    order === 'latest'
+      ? `COALESCE(registered.attendee_created_at, registered.order_created_at) DESC NULLS LAST,
+         registered.order_number DESC`
+      : `CASE WHEN UPPER(registered.payment_status) = 'PAID' THEN 0 ELSE 1 END,
+         registered.registration_sequence ASC`;
 
   const term = typeof search === 'string' ? search.trim() : '';
   const rows = await query(
-    `SELECT * FROM (${baseSelect} AND ${successClause}) registered
+    `SELECT * FROM (${baseSelect}) registered
      WHERE $2 = ''
         OR LOWER(COALESCE(registered.attendee_name, ''))  LIKE '%' || LOWER($2) || '%'
         OR LOWER(COALESCE(registered.attendee_email, '')) LIKE '%' || LOWER($2) || '%'
@@ -183,10 +167,10 @@ const buildCsvFileName = (eventTitle) => {
 };
 
 /**
- * Susun CSV hanya dari field form event, dalam urutan konfigurasi Organizer.
+ * Susun CSV dari field form dan metadata pendaftaran/pembayaran event.
  */
 const buildCsv = (attendees, fields) =>
-  buildAttendeeFormCsv(fields, attendees);
+  buildAttendeeRegistrationCsv(fields, attendees);
 
 const getAttendeeFieldDefinitions = (rawFields) => {
   return normalizeAttendeeFields(rawFields);

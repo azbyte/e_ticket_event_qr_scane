@@ -6,9 +6,8 @@
 /// bila server tidak dapat dihubungi, layar menampilkan pesan kegagalan dan
 /// tombol coba lagi, bukan peserta palsu.
 ///
-/// Definisi "berhasil mendaftar" ditentukan server (bukan klien):
-/// event berbayar hanya memuat peserta dengan pembayaran berhasil, event gratis
-/// memuat peserta yang pendaftarannya diterima.
+/// Backend mengembalikan seluruh peserta tersimpan beserta status pembayaran;
+/// status tidak menghilangkan baris dari daftar atau ekspor.
 library;
 
 import 'dart:convert';
@@ -20,21 +19,26 @@ import '../../core/errors/app_exception.dart';
 import '../../core/services/session_service.dart';
 import '../../models/event/attendee_field_definition.dart';
 
-/// Satu peserta yang berhasil mendaftar.
+/// Satu peserta yang tercatat pada event.
 class EventRegistration {
   const EventRegistration({
+    this.registrationSequence,
     required this.registrationNumber,
     required this.name,
     required this.email,
     this.phone,
     this.organization,
     this.customFields = const <String, dynamic>{},
+    this.paymentStartedAt,
     required this.ticketType,
     required this.ticketPrice,
     required this.paymentStatus,
     this.registeredAt,
     this.paidAt,
   });
+
+  /// Posisi pendaftaran stabil dalam event, terlepas dari status pembayaran.
+  final int? registrationSequence;
 
   /// Nomor urut pendaftaran asli (`event_orders.order_number`).
   final String registrationNumber;
@@ -45,8 +49,9 @@ class EventRegistration {
   final Map<String, dynamic> customFields;
   final String ticketType;
   final double ticketPrice;
+  final DateTime? paymentStartedAt;
 
-  /// `PAID` untuk peserta yang berhasil (berbayar) atau pendaftaran gratis.
+  /// Status pembayaran yang tersimpan di backend.
   final String paymentStatus;
   final DateTime? registeredAt;
   final DateTime? paidAt;
@@ -56,6 +61,7 @@ class EventRegistration {
   factory EventRegistration.fromJson(
     Map<String, dynamic> json,
   ) => EventRegistration(
+    registrationSequence: (json['registration_sequence'] as num?)?.toInt(),
     registrationNumber: (json['registration_number'] ?? '-').toString().trim(),
     name: (json['name'] ?? '-').toString().trim(),
     email: (json['email'] ?? '-').toString().trim(),
@@ -68,6 +74,9 @@ class EventRegistration {
     ticketPrice: (json['ticket_price'] as num? ?? 0).toDouble(),
     paymentStatus: (json['payment_status'] ?? 'PAID').toString(),
     registeredAt: DateTime.tryParse((json['registered_at'] ?? '').toString()),
+    paymentStartedAt: DateTime.tryParse(
+      (json['payment_started_at'] ?? '').toString(),
+    ),
     paidAt: DateTime.tryParse((json['paid_at'] ?? '').toString()),
   );
 }
@@ -83,7 +92,7 @@ class EventRegistrationPage {
 
   final List<EventRegistration> registrations;
 
-  /// Jumlah seluruh peserta yang berhasil (dasar status tombol unduh).
+  /// Jumlah seluruh peserta tersimpan (dasar status tombol unduh).
   final int totalCount;
   final bool isFreeEvent;
   final List<AttendeeFieldDefinition> attendeeFields;
@@ -125,7 +134,7 @@ class EventRegistrationService {
     String eventId, {
     String search = '',
     int? limit,
-    String order = 'latest',
+    String order = 'registration',
   }) async {
     final query = <String, String>{
       if (search.trim().isNotEmpty) 'search': search.trim(),

@@ -3,7 +3,7 @@ const registrations = require('../services/eventRegistrationService');
 const logger = require('../utils/logger');
 
 /**
- * Peserta yang berhasil mendaftar pada satu event (halaman Detail Event).
+ * Peserta yang tersimpan pada satu event (halaman Detail Event).
  *
  * Otorisasi ditegakkan di sini (bukan hanya di frontend): `findOwnedEvent`
  * menolak Organizer yang bukan pemilik event. Logika query dan penyusunan CSV
@@ -17,7 +17,7 @@ const listEventRegistrations = asyncHandler(async (req, res) => {
   const event = await registrations.findOwnedEvent(eventId, req.user);
 
   const search = typeof req.query.search === 'string' ? req.query.search : '';
-  const order = req.query.order === 'registration' ? 'registration' : 'latest';
+  const order = req.query.order === 'latest' ? 'latest' : 'registration';
   const { free, attendees } = await registrations.listRegisteredAttendees(
     eventId,
     { search, order }
@@ -60,8 +60,8 @@ const exportEventRegistrationsCsv = asyncHandler(async (req, res) => {
   const eventId = req.params.id || req.params.eventId;
   const event = await registrations.findOwnedEvent(eventId, req.user);
 
-  // Ekspor selalu memuat SELURUH peserta yang berhasil mendaftar, bukan hanya
-  // hasil pencarian atau baris yang sedang tampil di layar.
+  // Ekspor selalu memuat SELURUH peserta tersimpan, bukan hanya hasil
+  // pencarian atau baris yang sedang tampil di layar.
   const { attendees } = await registrations.listRegisteredAttendees(eventId, {
     search: '',
     // Berkas selalu memakai nomor urut pendaftaran asli (bukan urutan bayar).

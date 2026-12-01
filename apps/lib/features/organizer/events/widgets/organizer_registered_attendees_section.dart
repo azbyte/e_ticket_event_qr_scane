@@ -1,12 +1,11 @@
-/// Bagian "Peserta Berhasil Mendaftar" pada tab Ringkasan detail event.
+/// Bagian "Daftar Peserta" pada tab Ringkasan detail event.
 ///
-/// Menampilkan maksimal tiga peserta terbaru, pencarian nama/email atas
+/// Menampilkan maksimal tiga peserta, pencarian nama/email atas
 /// **seluruh** peserta event, serta unduhan CSV seluruh peserta.
 ///
 /// Data berasal dari backend (`/events/:id/registrations` dan
-/// `/registrations/export`) yang membaca database: event berbayar hanya memuat
-/// peserta dengan pembayaran berhasil, event gratis memuat peserta yang
-/// pendaftarannya diterima. Tidak ada data contoh di klien.
+/// `/registrations/export`) yang membaca seluruh peserta tersimpan dan status
+/// pembayarannya. Tidak ada data contoh di klien.
 library;
 
 import 'dart:async';
@@ -40,7 +39,7 @@ class OrganizerRegisteredAttendeesSection extends StatefulWidget {
 
 class _OrganizerRegisteredAttendeesSectionState
     extends State<OrganizerRegisteredAttendeesSection> {
-  /// Jumlah peserta terbaru yang ditampilkan tanpa pencarian.
+  /// Jumlah peserta yang ditampilkan tanpa pencarian.
   static const int _previewCount = 3;
 
   /// Batas hasil pencarian agar daftar tetap ringkas namun mencakup data nyata.
@@ -165,7 +164,7 @@ class _OrganizerRegisteredAttendeesSectionState
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: success ? null : AppTheme.errorColor,
+          backgroundColor: success ? null : AppTheme.softRedBg,
           duration: Duration(seconds: success ? 4 : 6),
         ),
       );
@@ -194,11 +193,8 @@ class _OrganizerRegisteredAttendeesSectionState
             _buildHeader(total),
             const SizedBox(height: 4),
             const Text(
-              'Daftar peserta terkonfirmasi.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppTheme.slateGray,
-              ),
+              'Peserta dan status pembayaran yang tercatat untuk event ini.',
+              style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
             ),
             if (_isDemoMode) ...<Widget>[
               const SizedBox(height: 12),
@@ -249,7 +245,7 @@ class _OrganizerRegisteredAttendeesSectionState
       children: <Widget>[
         Expanded(
           child: Text(
-            'Peserta Berhasil Mendaftar',
+            'Daftar Peserta',
             style: Theme.of(context).textTheme.titleSmall
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
@@ -404,7 +400,7 @@ class _OrganizerRegisteredAttendeesSectionState
             child: Text(
               searching
                   ? 'Tidak ada peserta yang cocok dengan "$_activeSearch".'
-                  : 'Belum ada peserta yang berhasil mendaftar.',
+                  : 'Belum ada peserta yang tercatat.',
               style: const TextStyle(fontSize: 12),
             ),
           ),
@@ -496,6 +492,21 @@ class _RegistrationRow extends StatelessWidget {
       dynamicAnswers.add('Instansi/organisasi: ${registration.organization}');
     }
 
+    final paymentStatus = registration.paymentStatus.toUpperCase();
+    final paymentStatusLabel = switch (paymentStatus) {
+      'PAID' => 'Lunas',
+      'PENDING' || 'PENDING_PAYMENT' => 'Menunggu pembayaran',
+      'FAILED' => 'Gagal',
+      'EXPIRED' => 'Kedaluwarsa',
+      'CANCELLED' => 'Dibatalkan',
+      _ => paymentStatus,
+    };
+    final paymentStatusColor = switch (paymentStatus) {
+      'PAID' => AppTheme.successColor,
+      'FAILED' => AppTheme.errorColor,
+      _ => AppTheme.warningColor,
+    };
+
     final nameAndEmail = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -545,8 +556,34 @@ class _RegistrationRow extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          _formatRegisteredAt(registration.registeredAt),
+          paymentStatusLabel,
+          key: Key('registered-attendee-payment-status-$index'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: paymentStatusColor,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Waktu pendaftaran: ${_formatRegisteredAt(registration.registeredAt)}',
           key: Key('registered-attendee-time-$index'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, color: AppTheme.slateGray),
+        ),
+        Text(
+          'Waktu pembayaran: ${_formatRegisteredAt(registration.paymentStartedAt)}',
+          key: Key('registered-attendee-payment-started-$index'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, color: AppTheme.slateGray),
+        ),
+        Text(
+          'Waktu selesai: ${_formatRegisteredAt(registration.paidAt)}',
+          key: Key('registered-attendee-payment-completed-$index'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 11, color: AppTheme.slateGray),
@@ -575,7 +612,7 @@ class _RegistrationRow extends StatelessWidget {
               border: Border.all(color: AppTheme.subtleGray),
             ),
             child: Text(
-              '$index',
+              '${registration.registrationSequence ?? index}',
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,

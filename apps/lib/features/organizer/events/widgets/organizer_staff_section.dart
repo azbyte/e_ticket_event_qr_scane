@@ -242,7 +242,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: success ? null : AppTheme.errorColor,
+        backgroundColor: success ? null : AppTheme.softRedBg,
         duration: Duration(seconds: success ? 3 : 6),
       ),
     );
@@ -291,10 +291,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             const SizedBox(height: 4),
             const Text(
               'Kelola staf pemindai tiket tanpa akun.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppTheme.slateGray,
-              ),
+              style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
             ),
             _buildAccessLink(),
             const SizedBox(height: 12),
@@ -360,10 +357,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                 key: const Key('staff-access-link-copy'),
                 tooltip: 'Salin tautan akses staf',
                 visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(
-                  minWidth: 32,
-                  minHeight: 32,
-                ),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 padding: EdgeInsets.zero,
                 onPressed: link == null ? null : _copyAccessLink,
                 icon: const Icon(Icons.copy, size: 16),
@@ -375,10 +369,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             child: link == null
                 ? const Text(
                     'Tautan belum tersedia.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppTheme.slateGray,
-                    ),
+                    style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
                   )
                 : SelectableText(
                     link,
@@ -395,10 +386,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             padding: EdgeInsets.only(right: 8),
             child: Text(
               'Masuk memakai kode akses masing-masing staf.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppTheme.slateGray,
-              ),
+              style: TextStyle(fontSize: 11, color: AppTheme.slateGray),
             ),
           ),
         ],

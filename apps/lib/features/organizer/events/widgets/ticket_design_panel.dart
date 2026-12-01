@@ -145,7 +145,7 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppTheme.errorColor : null,
+        backgroundColor: isError ? AppTheme.softRedBg : null,
       ),
     );
   }
