@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/navigation/app_dialogs.dart';
 import '../../../models/report/support_report_model.dart';
 import '../../../providers/report_provider.dart';
 
@@ -53,7 +54,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
   }
 
   void _showReportDetailModal(SupportReportModel report) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

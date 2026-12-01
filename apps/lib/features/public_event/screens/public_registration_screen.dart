@@ -401,7 +401,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              'Biaya layanan',
+                              'Biaya admin (10%)',
                               style: TextStyle(color: Colors.grey.shade700),
                             ),
                           ),
@@ -440,10 +440,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                       const SizedBox(height: 8),
                       Text(
                         !hasSelection
-                            ? 'Pilih kategori tiket untuk melihat rincian biaya layanan dan total pembayaran.'
+                            ? 'Pilih kategori tiket untuk melihat biaya admin 10% dan total.'
                             : ticketPrice > 0
-                                ? 'Sudah termasuk biaya layanan ${OrganizerFormatters.rupiah(serviceFee)} untuk pembayaran Virtual Account.'
-                                : 'Tiket gratis tidak dikenakan biaya layanan.',
+                                ? 'Termasuk biaya admin 10% (${OrganizerFormatters.rupiah(serviceFee)}) untuk Virtual Account.'
+                                : 'Tiket gratis tidak dikenakan biaya admin.',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: Colors.grey.shade600,

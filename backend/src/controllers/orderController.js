@@ -82,6 +82,62 @@ module.exports.getAuthorizedOrder = getAuthorizedOrder;
 module.exports.hashAccessToken = hashAccessToken;
 module.exports.loadOrderById = loadOrderById;
 
+const ADMIN_FEE_RATE = 0.10;
+
+const calculateAdminFee = (subtotal) => {
+  const numericSubtotal = Number(subtotal) || 0;
+  if (numericSubtotal <= 0) return 0;
+  return Math.round(numericSubtotal * ADMIN_FEE_RATE * 100) / 100;
+};
+
+/**
+ * Selaraskan `service_fee`, `grand_total`, dan `order_payments.amount` menjadi
+ * biaya admin 10% di dalam transaksi yang sama dengan pembuatan order.
+ *
+ * RPC `public.create_event_order` sebelumnya masih menghitung flat Rp 5.000;
+ * sinkronisasi atomik ini memastikan tagihan Virtual Account langsung bernilai
+ * `subtotal + 10%` tanpa menunggu migrasi SQL FINISHING (pola yang sama
+ * dengan `persistAttendeeCustomFields`).
+ */
+const syncTenPercentAdminFee = async (client, orderId) => {
+  const orderResult = await client.query(
+    `SELECT id, subtotal, service_fee, grand_total, status
+       FROM event_orders
+      WHERE id = $1
+      FOR UPDATE`,
+    [orderId]
+  );
+  const row = orderResult.rows[0];
+  if (!row || String(row.status).toUpperCase() !== 'PENDING_PAYMENT') return;
+
+  const subtotal = Number(row.subtotal) || 0;
+  const expectedFee = calculateAdminFee(subtotal);
+  const expectedTotal = Math.round((subtotal + expectedFee) * 100) / 100;
+  const currentFee = Number(row.service_fee) || 0;
+  const currentTotal = Number(row.grand_total) || 0;
+
+  if (Math.abs(currentFee - expectedFee) < 0.005 && Math.abs(currentTotal - expectedTotal) < 0.005) {
+    return;
+  }
+
+  await client.query(
+    `UPDATE event_orders
+        SET service_fee = $1,
+            grand_total = $2,
+            updated_at = NOW()
+      WHERE id = $3`,
+    [expectedFee, expectedTotal, orderId]
+  );
+  await client.query(
+    `UPDATE order_payments
+        SET amount = $1,
+            updated_at = NOW()
+      WHERE order_id = $2
+        AND status = 'PENDING'`,
+    [expectedTotal, orderId]
+  );
+};
+
 /**
  * Simpan jawaban field dinamis peserta ke `attendees.custom_fields`.
  *
@@ -286,10 +342,17 @@ const createOrder = asyncHandler(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // Lepas reservasi order kedaluwarsa lebih dulu lewat `expire_event_order_reservations`
+    // agar loop pembersihan internal `create_event_order` (yang memiliki konflik nama
+    // variabel PL/pgSQL `quantity`/`order_id` -> PG error 42702) tidak pernah masuk.
     await client.query(
+      'SELECT public.expire_event_order_reservations($1)',
+      [eventId]
+    );
+    const rpcResult = await client.query(
       `SELECT public.create_event_order(
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
-      )`,
+      ) AS order_id`,
       [
         eventId, normalizedItems, groupedAttendees,
         primaryAttendee.name.trim(), primaryAttendee.email.trim().toLowerCase(),
@@ -302,13 +365,18 @@ const createOrder = asyncHandler(async (req, res) => {
       ]
     );
 
-    if (hasCustomFieldAnswers) {
+    let createdOrderId = rpcResult.rows[0]?.order_id;
+    if (!createdOrderId) {
       const created = await client.query(
         'SELECT id FROM event_orders WHERE idempotency_key = $1',
         [idempotencyKey]
       );
-      const createdOrderId = created.rows[0]?.id;
-      if (!createdOrderId) throw new Error('Created order could not be located');
+      createdOrderId = created.rows[0]?.id;
+    }
+    if (!createdOrderId) throw new Error('Created order could not be located');
+
+    await syncTenPercentAdminFee(client, createdOrderId);
+    if (hasCustomFieldAnswers) {
       await persistAttendeeCustomFields(client, createdOrderId, groupedAttendees);
     }
     await client.query('COMMIT');
@@ -447,3 +515,4 @@ const listMyOrders = asyncHandler(async (req, res) => {
 module.exports.createOrder = createOrder;
 module.exports.getOrder = getOrder;
 module.exports.listMyOrders = listMyOrders;
+module.exports.calculateAdminFee = calculateAdminFee;

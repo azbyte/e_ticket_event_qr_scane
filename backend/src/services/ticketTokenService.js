@@ -81,10 +81,12 @@ const findTicketByRawToken = async (rawToken) => {
     `SELECT t.*,
             a.name AS attendee_name, a.email AS attendee_email, a.phone AS attendee_phone,
             a.order_item_id AS attendee_order_item_id,
-            tt.name AS ticket_type_name
+            tt.name AS ticket_type_name,
+            e.title AS event_title
      FROM tickets t
      LEFT JOIN attendees a ON a.id = t.attendee_id
      LEFT JOIN ticket_types tt ON tt.id = t.ticket_type_id
+     LEFT JOIN events e ON e.id = t.event_id
      WHERE t.token_hash = $1`,
     [hash]
   );

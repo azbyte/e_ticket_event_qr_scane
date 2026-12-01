@@ -89,6 +89,13 @@ const getOrganizerOverview = asyncHandler(async (req, res) => {
   res.json({ success: true, overview });
 });
 
+const toUtcDateKey = (value) => {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString().slice(0, 10);
+};
+
 const getEventSalesPoints = asyncHandler(async (req, res) => {
   await getOwnedEvent(req.params.id, req.user);
   const start = new Date();
@@ -96,8 +103,18 @@ const getEventSalesPoints = asyncHandler(async (req, res) => {
   start.setUTCDate(start.getUTCDate() - 6);
   const startIso = start.toISOString();
   const [tickets, checkIns] = await Promise.all([
-    query('SELECT purchased_at FROM tickets WHERE event_id = $1 AND purchased_at >= $2', [req.params.id, startIso]),
-    query('SELECT checked_in_at FROM check_ins WHERE event_id = $1 AND checked_in_at >= $2', [req.params.id, startIso]),
+    query(
+      `SELECT COALESCE(purchased_at, issued_at) AS purchased_at
+       FROM tickets
+       WHERE event_id = $1
+         AND COALESCE(purchased_at, issued_at) >= $2
+         AND COALESCE(status, 'active') NOT IN ('cancelled', 'revoked')`,
+      [req.params.id, startIso]
+    ),
+    query(
+      'SELECT checked_in_at FROM check_ins WHERE event_id = $1 AND checked_in_at >= $2',
+      [req.params.id, startIso]
+    ),
   ]);
   const byDate = {};
   for (let offset = 0; offset < 7; offset += 1) {
@@ -107,12 +124,12 @@ const getEventSalesPoints = asyncHandler(async (req, res) => {
     byDate[key] = { tickets: 0, check_ins: 0 };
   }
   for (const ticket of tickets) {
-    const key = String(ticket.purchased_at).slice(0, 10);
-    if (byDate[key]) byDate[key].tickets += 1;
+    const key = toUtcDateKey(ticket.purchased_at);
+    if (key && byDate[key]) byDate[key].tickets += 1;
   }
   for (const checkIn of checkIns) {
-    const key = String(checkIn.checked_in_at).slice(0, 10);
-    if (byDate[key]) byDate[key].check_ins += 1;
+    const key = toUtcDateKey(checkIn.checked_in_at);
+    if (key && byDate[key]) byDate[key].check_ins += 1;
   }
   res.json({ success: true, points: Object.entries(byDate).map(([date, counts]) => ({ date, ...counts })) });
 });

@@ -579,9 +579,11 @@ class _OrganizerEventDetailScreenState
         '${core.DateUtils.formatDateTime(event.endDateTime)} '
         '(${OrganizerTimeZones.label(event.timeZone)})';
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: <Widget>[
+    return RefreshIndicator(
+      onRefresh: () => _provider.loadEvent(event.id),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
         // `Wrap` + `spaceBetween`: chip status di kiri, aksi di kanan, dan
         // otomatis turun baris bila ruang tidak cukup (layar sempit atau ukuran
         // teks diperbesar) sehingga tidak terjadi overflow.
@@ -700,43 +702,56 @@ class _OrganizerEventDetailScreenState
         _sectionCard(
           'Grafik penjualan',
           OrganizerMiniBarChart(series: _provider.salesPointSeries),
+          trailing: const Text(
+            '7 hari terakhir',
+            style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+          ),
         ),
         _sectionCard(
           'Tautan Pendaftaran Peserta',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
-                'Bagikan tautan ini kepada calon peserta. Tautan hanya aktif '
-                'untuk event yang sudah tayang.',
-                style: TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-              const SizedBox(height: 10),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
-                  RegistrationQrView(data: shareUrl),
-                  const SizedBox(width: 16),
+                  RegistrationQrView(data: shareUrl, size: 96),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          shareUrl == null
-                              ? 'QR pendaftaran'
-                              : 'QR pendaftaran peserta (dapat dipindai)',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black54,
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceColor,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.subtleGray),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            shareUrl == null
+                                ? 'Belum aktif'
+                                : 'Tautan publik aktif',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: shareUrl == null
+                                  ? AppTheme.slateGray
+                                  : AppTheme.successColor,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        SelectableText(
-                          shareUrl ?? 'Belum tersedia — terbitkan event terlebih dahulu.',
-                          key: const Key('event-public-link-text'),
-                          style: const TextStyle(fontSize: 12.5),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            shareUrl ?? 'Terbitkan event untuk mengaktifkan.',
+                            key: const Key('event-public-link-text'),
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.offBlack,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -751,19 +766,19 @@ class _OrganizerEventDetailScreenState
                     onPressed: event.hasPublicLink
                         ? () => _copyLink(event)
                         : null,
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('Salin tautan pendaftaran'),
+                    icon: const Icon(Icons.copy, size: 17),
+                    label: const Text('Salin tautan'),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _openPreview(event),
-                    icon: const Icon(Icons.visibility_outlined, size: 18),
-                    label: const Text('Pratinjau publik'),
+                    icon: const Icon(Icons.visibility_outlined, size: 17),
+                    label: const Text('Pratinjau'),
                   ),
                   if (widget.onRequestReports != null)
                     OutlinedButton.icon(
                       onPressed: widget.onRequestReports,
-                      icon: const Icon(Icons.assessment_outlined, size: 18),
-                      label: const Text('Laporan event'),
+                      icon: const Icon(Icons.assessment_outlined, size: 17),
+                      label: const Text('Laporan'),
                     ),
                 ],
               ),
@@ -790,15 +805,14 @@ class _OrganizerEventDetailScreenState
                   ),
                 if (event.isPublishedLike)
                   const Text(
-                    'Event yang sudah tayang tidak dapat dihapus dari '
-                    'prototipe ini; gunakan pengaturan event bila kebijakan '
-                    'pembatalan sudah ditetapkan.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                    'Event yang sudah tayang tidak dapat dihapus.',
+                    style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
                   ),
               ],
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 

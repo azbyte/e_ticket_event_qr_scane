@@ -76,9 +76,7 @@ class ScanResultScreen extends StatelessWidget {
     final ticketType = ticketData['ticket_type'] as String? ??
         ticketData['ticket_type_name'] as String? ??
         'General Admission';
-    final eventTitle = ticketData['event_title'] as String? ??
-        ticketData['events_title'] as String? ??
-        'Tech Innovation Summit 2026';
+    final eventTitle = _resolveEventTitle(result, ticketData);
 
     return Scaffold(
       appBar: AppBar(
@@ -206,6 +204,26 @@ class ScanResultScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _resolveEventTitle(
+    Map<String, dynamic> result,
+    Map<String, dynamic> ticketData,
+  ) {
+    final nestedEvent = ticketData['events'];
+    final candidates = [
+      ticketData['event_title'],
+      ticketData['events_title'],
+      ticketData['event_name'],
+      if (nestedEvent is Map) nestedEvent['title'],
+      result['event_title'],
+    ];
+    for (final candidate in candidates) {
+      if (candidate is String && candidate.trim().isNotEmpty) {
+        return candidate.trim();
+      }
+    }
+    return 'Tidak diketahui';
   }
 
   Widget _buildDetailRow(String label, String value, {bool isCode = false}) {

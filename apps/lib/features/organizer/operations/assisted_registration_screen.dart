@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/organizer_operations/organizer_operations_repository.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
@@ -203,8 +204,8 @@ class _AssistedRegistrationScreenState
   Widget _buildFormView() {
     final count = _attendeesControllers.length;
     final subtotal = _ticketPrice * count;
-    final adminFee = 4500.0;
-    final grandTotal = subtotal + adminFee;
+    final adminFee = AppConstants.serviceFeeForSubtotal(subtotal);
+    final grandTotal = AppConstants.grandTotalForSubtotal(subtotal);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -418,7 +419,7 @@ class _AssistedRegistrationScreenState
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Biaya Layanan Admin'),
+                      const Text('Biaya Admin (10%)'),
                       Text(_formatCurrency(adminFee)),
                     ],
                   ),
