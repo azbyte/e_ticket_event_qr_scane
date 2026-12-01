@@ -130,7 +130,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
       },
     );
 
-    return AdminShell(title: 'Audit Log Tindakan Admin', child: content);
+    return AdminShell(child: content);
   }
 
   /// Satu entri audit log pada permukaan kartu standar.

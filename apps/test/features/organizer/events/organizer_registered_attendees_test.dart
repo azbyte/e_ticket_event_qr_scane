@@ -6,6 +6,7 @@ library;
 
 import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/events/widgets/organizer_registered_attendees_section.dart';
+import 'package:e_ticket_event_qr_scane/models/event/attendee_field_definition.dart';
 import 'package:e_ticket_event_qr_scane/services/organizer_operations/event_registration_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,12 +18,14 @@ import 'package:http/testing.dart';
 class _FakeRegistrationService extends EventRegistrationService {
   _FakeRegistrationService({
     this.all = const <EventRegistration>[],
+    this.attendeeFields = const <AttendeeFieldDefinition>[],
     this.listError,
     this.exportError,
   }) : super(client: MockClient((_) async => http.Response('{}', 200)));
 
   /// Seluruh peserta "di server"; pemfilteran dilakukan seperti backend.
   final List<EventRegistration> all;
+  final List<AttendeeFieldDefinition> attendeeFields;
   final Object? listError;
   final Object? exportError;
 
@@ -57,6 +60,7 @@ class _FakeRegistrationService extends EventRegistrationService {
           : matched.take(limit).toList(growable: false),
       totalCount: matched.length,
       isFreeEvent: false,
+      attendeeFields: attendeeFields,
     );
   }
 
@@ -81,11 +85,13 @@ EventRegistration _reg({
   double price = 50000,
   String status = 'PAID',
   DateTime? registeredAt,
+  Map<String, dynamic> customFields = const <String, dynamic>{},
 }) => EventRegistration(
   registrationNumber: number,
   name: name,
   email: email,
   phone: '081234567890',
+  customFields: customFields,
   ticketType: ticket,
   ticketPrice: price,
   paymentStatus: status,
@@ -99,6 +105,11 @@ List<EventRegistration> _participants() => <EventRegistration>[
     number: 'ORD-4',
     name: 'Dewi Lestari',
     email: 'dewi@example.com',
+    customFields: const <String, dynamic>{
+      'nim': '12345',
+      'organization': 'Kampus A',
+      'legacy_field': 'Data lama',
+    },
     registeredAt: DateTime(2026, 11, 23, 9),
   ),
   _reg(
@@ -216,6 +227,29 @@ void main() {
             .data,
         contains('23 Nov 2026'),
       );
+    });
+
+    testWidgets('menampilkan field terkonfigurasi dan jawaban lama', (
+      tester,
+    ) async {
+      final service = _FakeRegistrationService(
+        all: _participants(),
+        attendeeFields: const <AttendeeFieldDefinition>[
+          AttendeeFieldDefinition(key: 'name', label: 'Nama lengkap'),
+          AttendeeFieldDefinition(key: 'email', label: 'Email'),
+          AttendeeFieldDefinition(key: 'nim', label: 'NIM'),
+          AttendeeFieldDefinition(key: 'organization', label: 'Instansi'),
+        ],
+      );
+      await _pump(tester, service);
+
+      final fields = tester.widget<Text>(
+        find.byKey(const Key('registered-attendee-fields-1')),
+      );
+      expect(fields.data, contains('NIM: 12345'));
+      expect(fields.data, contains('Instansi: Kampus A'));
+      expect(fields.data, contains('legacy_field: Data lama'));
+      expect(fields.data, contains('Nomor telepon: 081234567890'));
     });
 
     testWidgets('pencarian mengirim kata kunci ke server, bukan filter lokal', (

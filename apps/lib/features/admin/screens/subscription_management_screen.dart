@@ -1,4 +1,4 @@
-﻿/// Organizer subscription management screen for Platform Admin (PRD Section 6.6, FR-79).
+/// Organizer subscription management screen for Platform Admin (PRD Section 6.6, FR-79).
 library;
 
 import 'package:flutter/material.dart';
@@ -244,7 +244,13 @@ class _SubscriptionManagementScreenState
                   (c) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.change_circle_outlined, color: Color(0xFFC94426)),
-                    title: Text('${c.fromPlan} â†’ ${c.toPlan}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                    title: Text(
+                      '${c.fromPlan} → ${c.toPlan}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     subtitle: Text('${c.reason}\n${_formatDate(c.changedAt)}', style: const TextStyle(fontSize: 11)),
                   ),
                 ),
@@ -264,7 +270,10 @@ class _SubscriptionManagementScreenState
                     child: ListTile(
                       leading: const Icon(Icons.receipt_long, color: Colors.green),
                       title: Text(p.invoiceNumber, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      subtitle: Text('${p.paymentMethod} â€¢ ${_formatDate(p.paidAt)}', style: const TextStyle(fontSize: 11)),
+                      subtitle: Text(
+                        '${p.paymentMethod} • ${_formatDate(p.paidAt)}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       trailing: Text('Rp ${p.amount.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
                     ),
                   ),
@@ -435,10 +444,7 @@ class _SubscriptionManagementScreenState
       },
     );
 
-    return AdminShell(
-      title: 'Manajemen Langganan Organizer',
-      child: content,
-    );
+    return AdminShell(child: content);
   }
 
   /// Satu kartu langganan organizer pada permukaan kartu standar.
@@ -573,7 +579,6 @@ class _SubscriptionManagementScreenState
     );
   }
 
-
   Widget _buildStatusBadge(String status) {
     final AdminTone tone;
     if (status == 'SUSPENDED') {
@@ -588,5 +593,3 @@ class _SubscriptionManagementScreenState
     return AdminStatusChip(label: status, tone: tone);
   }
 }
-
-

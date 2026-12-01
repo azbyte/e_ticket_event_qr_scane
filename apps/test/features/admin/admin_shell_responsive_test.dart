@@ -9,8 +9,13 @@ import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/admin_profile_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/tabs/admin_tab_controller.dart';
+import 'package:e_ticket_event_qr_scane/features/admin/shell/admin_app_bar.dart';
+import 'package:e_ticket_event_qr_scane/features/admin/shell/admin_shell.dart';
+import 'package:e_ticket_event_qr_scane/features/admin/shell/admin_widgets.dart';
 import 'package:e_ticket_event_qr_scane/providers/auth_provider.dart';
+import 'package:e_ticket_event_qr_scane/providers/notification_provider.dart';
 import 'package:e_ticket_event_qr_scane/services/auth/auth_service.dart';
+import 'package:e_ticket_event_qr_scane/services/notification/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -31,6 +36,18 @@ class _FakeAuthService extends AuthService {
 
   @override
   Future<void> logout() async {}
+}
+
+class _EmptyNotificationService extends NotificationService {
+  int listCalls = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> listNotifications({
+    Map<String, dynamic>? query,
+  }) async {
+    listCalls++;
+    return const <Map<String, dynamic>>[];
+  }
 }
 
 /// Halaman uji sederhana yang mengisi area isi tab.
@@ -93,16 +110,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('profil Admin tampil tanpa overflow pada layar sempit', (
+  testWidgets('lonceng Admin membuka daftar dari NotificationProvider', (
     tester,
   ) async {
-    await _setSurface(tester, const Size(320, 568));
-    await tester.pumpWidget(_wrap(const AdminProfileScreen()));
+    final service = _EmptyNotificationService();
+    final provider = NotificationProvider(notificationService: service);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<NotificationProvider>.value(
+        value: provider,
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const AdminShell(
+            child: SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('admin-profile-avatar')), findsOneWidget);
-    expect(find.text('Informasi Akun'), findsOneWidget);
+    expect(find.byTooltip('Notifikasi'), findsOneWidget);
+    expect(service.listCalls, 1);
+    await tester.tap(find.byTooltip('Notifikasi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum ada pemberitahuan baru.'), findsOneWidget);
+    expect(service.listCalls, 2);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profil Admin tidak overflow pada ponsel dan desktop', (
+    tester,
+  ) async {
+    for (final size in const <Size>[Size(320, 568), Size(1280, 900)]) {
+      await _setSurface(tester, size);
+      await tester.pumpWidget(_wrap(const AdminProfileScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('admin-profile-avatar')), findsOneWidget);
+      expect(find.text('Informasi Akun'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('dashboard Admin menampilkan banner sapaan di desktop dan '
@@ -120,6 +168,80 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('admin-dashboard-greeting')), findsOneWidget);
+      final wordmarkText = find.descendant(
+        of: find.byKey(const Key('admin-brand-wordmark')),
+        matching: find.byType(RichText),
+      );
+      final wordmarkRect = tester.getRect(wordmarkText);
+      final notificationRect = tester.getRect(find.byTooltip('Notifikasi'));
+      final topPadding = size.width >= 600 ? 8.0 : 0.0;
+      expect(
+        wordmarkRect.top,
+        closeTo(
+          (AdminAppBar.toolbarHeight - wordmarkRect.height) / 2 +
+              (14 + topPadding) / 2,
+          1,
+        ),
+      );
+      expect(
+        notificationRect.center.dy,
+        closeTo(wordmarkRect.center.dy, 1),
+      );
+
+      final eventGrid = find.byType(AdminStatGrid).first;
+      final tileBoxes = find
+          .descendant(
+            of: eventGrid,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is SizedBox && widget.height == 144,
+            ),
+          )
+          .evaluate()
+          .map((element) => element.widget as SizedBox)
+          .toList();
+      expect(tileBoxes, hasLength(5));
+      final tileSizes = tileBoxes
+          .map((tile) => tester.getSize(find.byWidget(tile)))
+          .toList();
+      for (final tileSize in tileSizes.skip(1)) {
+        expect(tileSize.width, tileSizes.first.width);
+        expect(tileSize.height, tileSizes.first.height);
+      }
+
+      for (var gridIndex = 0; gridIndex < 2; gridIndex++) {
+        final grid = find.byType(AdminStatGrid).at(gridIndex);
+        final statTiles = find.descendant(
+          of: grid,
+          matching: find.byType(AdminStatTile),
+        );
+        final tileCount = statTiles.evaluate().length;
+        for (var tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+          final tile = statTiles.at(tileIndex);
+          final containers = find.descendant(
+            of: tile,
+            matching: find.byType(Container),
+          );
+          final iconContainer = containers.at(1);
+          final icon = find.descendant(
+            of: tile,
+            matching: find.byType(Icon),
+          );
+          final textWidgets = find.descendant(
+            of: tile,
+            matching: find.byType(Text),
+          );
+          final value = textWidgets.first;
+          final label = textWidgets.last;
+          expect(
+            tester.getCenter(value).dx,
+            closeTo(tester.getCenter(icon).dx, 1),
+          );
+          expect(
+            tester.getRect(iconContainer).left,
+            closeTo(tester.getRect(label).left, 1),
+          );
+        }
+      }
       expect(tester.takeException(), isNull);
     }
   });

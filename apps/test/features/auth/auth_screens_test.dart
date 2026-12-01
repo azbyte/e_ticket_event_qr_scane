@@ -122,10 +122,10 @@ void main() {
     expect(find.text('Masuk'), findsOneWidget);
     expect(find.text('Belum punya akun?'), findsOneWidget);
     expect(find.text('Daftar Sekarang'), findsOneWidget);
-    // Opsi tambahan sesuai desain.
-    expect(find.text('Tetap masuk'), findsOneWidget);
+    // Opsi Tetap masuk dihapus; tautan lupa password tetap tersedia.
+    expect(find.text('Tetap masuk'), findsNothing);
     expect(find.text('Lupa Password?'), findsOneWidget);
-    expect(find.byKey(const Key('login-remember-me-checkbox')), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
     // Diagnostik koneksi server sudah dihapus dari halaman login.
     expect(find.text('Cek koneksi server'), findsNothing);
     // Google Sign-In belum tersedia di proyek: tombol dan pemisahnya tidak
@@ -467,9 +467,7 @@ void main() {
     pending.complete();
     await tester.pumpAndSettle();
     expect(service.loginCalls, 1);
-    // Selesaikan durasi SnackBar agar tidak ada timer tersisa pada test.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
+    expect(find.text('Berhasil masuk.'), findsNothing);
   });
 
   testWidgets(
@@ -550,37 +548,33 @@ void main() {
     expect(find.text('Selamat Datang'), findsOneWidget);
   });
 
-  testWidgets('Opsi Tetap masuk diteruskan sebagai persistensi sesi', (
-    tester,
-  ) async {
-    _setScreen(tester, const Size(390, 844));
-    final service = _FakeAuthService();
-    await tester.pumpWidget(_app(home: const LoginScreen(), service: service));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Login tetap memakai persistensi sesi default tanpa opsi visual',
+    (tester) async {
+      _setScreen(tester, const Size(390, 844));
+      final service = _FakeAuthService();
+      await tester.pumpWidget(
+        _app(home: const LoginScreen(), service: service),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byKey(const Key('login-identity-field')),
-      'organizer@event.com',
-    );
-    await tester.enterText(
-      find.byKey(const Key('login-password-field')),
-      'rahasia123',
-    );
-    // Default desain: "Tetap masuk" aktif.
-    expect(
-      tester
-          .widget<Checkbox>(find.byKey(const Key('login-remember-me-checkbox')))
-          .value,
-      isTrue,
-    );
+      await tester.enterText(
+        find.byKey(const Key('login-identity-field')),
+        'organizer@event.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('login-password-field')),
+        'rahasia123',
+      );
+      expect(find.text('Tetap masuk'), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      await _tap(tester, find.byKey(const Key('login-submit-button')));
 
-    await _tap(tester, find.byKey(const Key('login-remember-me-checkbox')));
-    await _tap(tester, find.byKey(const Key('login-submit-button')));
-
-    expect(service.persistSessionValues, <bool>[false]);
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-  });
+      expect(service.persistSessionValues, <bool>[true]);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('Lupa Password membuka halaman bantuan yang jujur', (
     tester,

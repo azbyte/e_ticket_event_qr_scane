@@ -5,7 +5,7 @@
 /// - Mobile: [NavigationBar] gelap dengan sudut atas melengkung.
 /// - Web/desktop: sidebar putih selebar 248 dp.
 ///
-/// Halaman utama Admin (Dashboard, Moderasi, Akun, Support, Profil) memakai
+/// Halaman utama Admin (Dashboard, Moderasi, Akun, Bantuan, Profil) memakai
 /// kerangka ini dengan [selectedIndex] + [onTabSelected] sehingga navigasi
 /// tampil. Halaman turunan yang dibuka dari halaman lain tidak mengirim kedua
 /// parameter tersebut: navigasi tidak tampil dan pengguna kembali lewat tombol
@@ -38,8 +38,8 @@ class AdminShell extends StatelessWidget {
   const AdminShell({
     super.key,
     required this.child,
-    this.title = '',
     this.brandHeader = false,
+    this.title,
     this.selectedIndex,
     this.onTabSelected,
     this.tabCount,
@@ -50,11 +50,11 @@ class AdminShell extends StatelessWidget {
 
   final Widget child;
 
-  /// Judul halaman; tidak ditampilkan bila [brandHeader] aktif.
-  final String title;
-
-  /// Menampilkan wordmark `E Ticket.` di kiri AppBar (halaman utama).
+  /// Menampilkan wordmark `E Ticket.` di kiri AppBar Dashboard.
   final bool brandHeader;
+
+  /// Judul halaman, ditampilkan di kiri AppBar selain Dashboard.
+  final String? title;
 
   /// Indeks tab aktif; `null` bila halaman ini bukan halaman ber-navigasi.
   final int? selectedIndex;
@@ -96,7 +96,7 @@ class AdminShell extends StatelessWidget {
     _AdminDestination(
       icon: Icons.support_agent_outlined,
       selectedIcon: Icons.support_agent,
-      label: 'Support',
+      label: 'Bantuan',
     ),
     _AdminDestination(
       icon: Icons.person_outline,
@@ -132,8 +132,8 @@ class AdminShell extends StatelessWidget {
       // Scaffold sehingga AppBar menyatu tanpa sambungan.
       backgroundColor: Colors.transparent,
       appBar: AdminAppBar(
-        title: title,
         brandHeader: brandHeader,
+        title: title,
         actions: actions,
         bottom: bottom,
       ),

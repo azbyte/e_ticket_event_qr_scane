@@ -136,10 +136,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
       },
     );
 
-    return AdminShell(
-      title: 'Transaksi & Pendapatan Platform',
-      child: content,
-    );
+    return AdminShell(child: content);
   }
 
   // TAB 1: REVENUE SUMMARY (FR-90, FR-93)

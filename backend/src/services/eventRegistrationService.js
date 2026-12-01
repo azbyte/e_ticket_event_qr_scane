@@ -1,4 +1,6 @@
 const { query, getOne } = require('../config/db');
+const { buildAttendeeFormCsv } = require('../utils/attendeeCsv');
+const { normalizeAttendeeFields } = require('../utils/eventValidation');
 
 /**
  * Data peserta yang **berhasil mendaftar** pada sebuah event.
@@ -29,6 +31,8 @@ const baseSelect = `
     a.name                     AS attendee_name,
     a.email                    AS attendee_email,
     a.phone                    AS attendee_phone,
+    a.organization             AS attendee_organization,
+    a.custom_fields            AS attendee_custom_fields,
     a.created_at               AS attendee_created_at,
     eo.id                      AS order_id,
     eo.order_number            AS order_number,
@@ -62,7 +66,7 @@ const findOwnedEvent = async (eventId, user) => {
     throw error;
   }
   const event = await getOne(
-    'SELECT id, title, created_by FROM events WHERE id = $1',
+    'SELECT id, title, created_by, attendee_fields FROM events WHERE id = $1',
     [eventId]
   );
   if (!event) {
@@ -103,6 +107,8 @@ const toAttendeeRecord = (row) => {
     name: row.attendee_name || '-',
     email: row.attendee_email || '-',
     phone: row.attendee_phone || null,
+    organization: row.attendee_organization || null,
+    custom_fields: row.attendee_custom_fields || {},
     ticket_type: row.ticket_type_name || '-',
     ticket_price: Number(row.ticket_price || 0),
     payment_status: String(
@@ -164,15 +170,6 @@ const listRegisteredAttendees = async (
   return { free, attendees: rows.map(toAttendeeRecord) };
 };
 
-const escapeCsvValue = (value) => {
-  if (value === null || value === undefined) return '';
-  let text = String(value);
-  // Cegah formula injection saat dibuka di Excel/Sheets.
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  if (/[",\n\r]/.test(text)) text = `"${text.replace(/"/g, '""')}"`;
-  return text;
-};
-
 /** Nama berkas informatif: `data_peserta_<nama-event>.csv`. */
 const buildCsvFileName = (eventTitle) => {
   const slug = String(eventTitle || 'event')
@@ -185,69 +182,21 @@ const buildCsvFileName = (eventTitle) => {
   return `data_peserta_${slug || 'event'}.csv`;
 };
 
-const CSV_HEADERS = [
-  'No',
-  'Nama Peserta',
-  'Email',
-  'Nomor Telepon',
-  'Kategori Tiket',
-  'Harga Tiket',
-  'Status Pembayaran',
-  'Waktu Pendaftaran',
-  'Waktu Pembayaran Berhasil',
-];
-
 /**
- * Susun CSV dari daftar peserta.
- *
- * Waktu ditulis `YYYY-MM-DD HH:mm` pada zona waktu aplikasi (WIB) agar terbaca
- * sebagai tanggal oleh Excel, bukan teks ISO. Berkas diawali BOM UTF-8 supaya
- * karakter non-ASCII (mis. nama dengan tanda diakritik) tidak rusak.
+ * Susun CSV hanya dari field form event, dalam urutan konfigurasi Organizer.
  */
-const buildCsv = (attendees, { timeZone = 'Asia/Jakarta' } = {}) => {
-  const stamp = (iso) => {
-    if (!iso) return '';
-    try {
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      }).formatToParts(new Date(iso));
-      const get = (type) => parts.find((p) => p.type === type)?.value || '';
-      return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
-    } catch (_error) {
-      return iso;
-    }
-  };
+const buildCsv = (attendees, fields) =>
+  buildAttendeeFormCsv(fields, attendees);
 
-  const lines = [CSV_HEADERS.join(',')];
-  attendees.forEach((attendee, index) => {
-    lines.push(
-      [
-        escapeCsvValue(index + 1),
-        escapeCsvValue(attendee.name),
-        escapeCsvValue(attendee.email),
-        escapeCsvValue(attendee.phone || ''),
-        escapeCsvValue(attendee.ticket_type),
-        escapeCsvValue(attendee.ticket_price),
-        escapeCsvValue(attendee.payment_status),
-        escapeCsvValue(stamp(attendee.registered_at)),
-        escapeCsvValue(stamp(attendee.paid_at)),
-      ].join(',')
-    );
-  });
-  return `\uFEFF${lines.join('\r\n')}`;
+const getAttendeeFieldDefinitions = (rawFields) => {
+  return normalizeAttendeeFields(rawFields);
 };
 
 module.exports = {
   findOwnedEvent,
   isFreeEvent,
   listRegisteredAttendees,
+  getAttendeeFieldDefinitions,
   buildCsvFileName,
   buildCsv,
-  CSV_HEADERS,
 };

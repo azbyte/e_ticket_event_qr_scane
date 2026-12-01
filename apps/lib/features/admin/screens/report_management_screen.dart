@@ -1,7 +1,7 @@
-/// Report management screen (admin) â€” PRD sections 4.10, 6.8, FR-97 s.d. FR-101.
+/// Report management screen (admin) — PRD sections 4.10, 6.8, FR-97 s.d. FR-101.
 ///
-/// Admin Support Center: ticket listing, search, category & priority filtering,
-/// status transitions, public replies, internal notes, and activity audit trails.
+/// Pusat bantuan Admin: pencarian tiket, filter, perubahan status, balasan,
+/// catatan internal, dan riwayat tindak lanjut.
 library;
 
 import 'package:flutter/material.dart';
@@ -101,19 +101,13 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   gutter,
-                  gutter == 16 ? 8 : 16,
+                  gutter == 16 ? 0 : 8,
                   gutter,
                   10,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const AdminPageHeader(
-                      title: 'Admin Support Center',
-                      subtitle:
-                          'Tangani tiket keluhan pengguna: ubah status, balas '
-                          'publik, dan catat tindak lanjut internal.',
-                    ),
                     const SizedBox(height: 14),
                     AdminSearchField(
                       controller: _searchController,
@@ -135,23 +129,23 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusOpen,
-                              child: Text('Status: Open'),
+                              child: Text('Status: Terbuka'),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusInProgress,
-                              child: Text('Status: In Progress'),
+                              child: Text('Status: Diproses'),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusWaitingForUser,
-                              child: Text('Status: Menunggu User'),
+                              child: Text('Status: Menunggu pengguna'),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusResolved,
-                              child: Text('Status: Resolved'),
+                              child: Text('Status: Selesai'),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusClosed,
-                              child: Text('Status: Closed'),
+                              child: Text('Status: Ditutup'),
                             ),
                           ],
                           onChanged: (val) {
@@ -169,19 +163,19 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                             ),
                             DropdownMenuItem(
                               value: 'urgent',
-                              child: Text('Prioritas: Urgent'),
+                              child: Text('Prioritas: Mendesak'),
                             ),
                             DropdownMenuItem(
                               value: 'high',
-                              child: Text('Prioritas: High'),
+                              child: Text('Prioritas: Tinggi'),
                             ),
                             DropdownMenuItem(
                               value: 'medium',
-                              child: Text('Prioritas: Medium'),
+                              child: Text('Prioritas: Sedang'),
                             ),
                             DropdownMenuItem(
                               value: 'low',
-                              child: Text('Prioritas: Low'),
+                              child: Text('Prioritas: Rendah'),
                             ),
                           ],
                           onChanged: (val) {
@@ -265,7 +259,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
     );
 
     if (widget.embedded) return content;
-    return AdminShell(brandHeader: true, child: content);
+    return AdminShell(title: 'Pusat Bantuan Admin', child: content);
   }
 
   Widget _buildReportCard(SupportReportModel item) {
@@ -371,22 +365,25 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
   }
 
   Widget _buildPriorityBadge(String priority) {
+    final String label;
     final AdminTone tone;
     switch (priority.toLowerCase()) {
       case 'urgent':
+        label = 'MENDESAK';
         tone = AdminTone.danger;
       case 'high':
+        label = 'TINGGI';
         tone = AdminTone.warning;
       case 'medium':
+        label = 'SEDANG';
         tone = AdminTone.brand;
       default:
+        label = priority.toLowerCase() == 'low'
+            ? 'RENDAH'
+            : priority.toUpperCase();
         tone = AdminTone.neutral;
     }
-    return AdminStatusChip(
-      label: priority.toUpperCase(),
-      tone: tone,
-      dense: true,
-    );
+    return AdminStatusChip(label: label, tone: tone, dense: true);
   }
 
   Widget _buildStatusBadge(String status) {
@@ -394,19 +391,19 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
     final AdminTone tone;
     switch (status) {
       case AppConstants.reportStatusOpen:
-        label = 'Open';
+        label = 'Terbuka';
         tone = AdminTone.danger;
       case AppConstants.reportStatusInProgress:
-        label = 'In Progress';
+        label = 'Diproses';
         tone = AdminTone.warning;
       case AppConstants.reportStatusWaitingForUser:
-        label = 'Menunggu User';
+        label = 'Menunggu pengguna';
         tone = AdminTone.brand;
       case AppConstants.reportStatusResolved:
-        label = 'Resolved';
+        label = 'Selesai';
         tone = AdminTone.success;
       case AppConstants.reportStatusClosed:
-        label = 'Closed';
+        label = 'Ditutup';
         tone = AdminTone.neutral;
       default:
         label = status;
@@ -591,35 +588,35 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                             DropdownMenuItem(
                               value: AppConstants.reportStatusOpen,
                               child: Text(
-                                'Open',
+                                'Terbuka',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusInProgress,
                               child: Text(
-                                'In Progress',
+                                'Diproses',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusWaitingForUser,
                               child: Text(
-                                'Menunggu User',
+                                'Menunggu pengguna',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusResolved,
                               child: Text(
-                                'Resolved',
+                                'Selesai',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusClosed,
                               child: Text(
-                                'Closed',
+                                'Ditutup',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -647,28 +644,28 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                             DropdownMenuItem(
                               value: 'urgent',
                               child: Text(
-                                'Urgent',
+                                'Mendesak',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             DropdownMenuItem(
                               value: 'high',
                               child: Text(
-                                'High',
+                                'Tinggi',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             DropdownMenuItem(
                               value: 'medium',
                               child: Text(
-                                'Medium',
+                                'Sedang',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             DropdownMenuItem(
                               value: 'low',
                               child: Text(
-                                'Low',
+                                'Rendah',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -745,7 +742,8 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
               Text(report.description, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 6),
               Text(
-                'Oleh: ${report.contactEmail ?? "Tamu"} â€¢ Ref: ${report.orderReference.isNotEmpty ? report.orderReference : "-"}',
+                'Oleh: ${report.contactEmail ?? "Tamu"} • Referensi: '
+                '${report.orderReference.isNotEmpty ? report.orderReference : "-"}',
                 style: TextStyle(fontSize: 11, color: Colors.blue.shade800),
               ),
             ],
@@ -985,7 +983,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    '${act.staffName ?? "Sistem"} â€¢ ${act.createdAt.day}/${act.createdAt.month} ${act.createdAt.hour.toString().padLeft(2, '0')}:${act.createdAt.minute.toString().padLeft(2, '0')}',
+                    '${act.staffName ?? "Sistem"} • ${act.createdAt.day}/${act.createdAt.month} ${act.createdAt.hour.toString().padLeft(2, '0')}:${act.createdAt.minute.toString().padLeft(2, '0')}',
                     style: const TextStyle(fontSize: 10, color: Colors.grey),
                   ),
                 ],

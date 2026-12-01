@@ -1,5 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const registrations = require('../services/eventRegistrationService');
+const logger = require('../utils/logger');
 
 /**
  * Peserta yang berhasil mendaftar pada satu event (halaman Detail Event).
@@ -13,7 +14,7 @@ const registrations = require('../services/eventRegistrationService');
 /** GET /api/events/:id/registrations?search=&limit= */
 const listEventRegistrations = asyncHandler(async (req, res) => {
   const eventId = req.params.id || req.params.eventId;
-  await registrations.findOwnedEvent(eventId, req.user);
+  const event = await registrations.findOwnedEvent(eventId, req.user);
 
   const search = typeof req.query.search === 'string' ? req.query.search : '';
   const order = req.query.order === 'registration' ? 'registration' : 'latest';
@@ -21,6 +22,15 @@ const listEventRegistrations = asyncHandler(async (req, res) => {
     eventId,
     { search, order }
   );
+  const attendeeFieldConfig = registrations.getAttendeeFieldDefinitions(
+    event.attendee_fields
+  );
+  if (attendeeFieldConfig.errors.length > 0) {
+    logger.warn(
+      'Invalid attendee form configuration while listing participants',
+      { eventId, errors: attendeeFieldConfig.errors }
+    );
+  }
 
   const requestedLimit = Number.parseInt(req.query.limit, 10);
   const limit =
@@ -31,6 +41,10 @@ const listEventRegistrations = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
+    attendee_fields: attendeeFieldConfig.fields,
+    ...(attendeeFieldConfig.errors.length > 0
+      ? { attendee_fields_errors: attendeeFieldConfig.errors }
+      : {}),
     // `count` = jumlah seluruh peserta yang cocok (dasar tombol unduh),
     // `returned` = jumlah baris pada respons ini.
     count: attendees.length,
@@ -53,7 +67,7 @@ const exportEventRegistrationsCsv = asyncHandler(async (req, res) => {
     // Berkas selalu memakai nomor urut pendaftaran asli (bukan urutan bayar).
     order: 'registration',
   });
-  const csv = registrations.buildCsv(attendees);
+  const csv = registrations.buildCsv(attendees, event.attendee_fields);
   const fileName = registrations.buildCsvFileName(event.title);
 
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

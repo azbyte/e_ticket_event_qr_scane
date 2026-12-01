@@ -142,7 +142,6 @@ class AccountManagementScreen extends StatefulWidget {
 
 class _AccountManagementScreenState extends State<AccountManagementScreen> {
   final TextEditingController _searchController = TextEditingController();
-  String _roleFilter = 'all';
   String _statusFilter = 'all'; // all, active, disabled
   List<PlatformAccountItem> _accounts = [];
   bool _isLoading = false;
@@ -279,10 +278,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
 
   List<PlatformAccountItem> _getFilteredAccounts() {
     var list = List<PlatformAccountItem>.from(_accounts);
-
-    if (_roleFilter != 'all') {
-      list = list.where((account) => account.role == _roleFilter).toList();
-    }
 
     if (_statusFilter == 'active') {
       list = list.where((a) => !a.isDisabled).toList();
@@ -563,19 +558,13 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   gutter,
-                  gutter == 16 ? 8 : 16,
+                  gutter == 16 ? 0 : 8,
                   gutter,
                   8,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const AdminPageHeader(
-                      title: 'Pengelolaan Akun Platform',
-                      subtitle:
-                          'Kelola akun Organizer dan Participant, termasuk '
-                          'penangguhan yang alasannya tercatat pada audit log.',
-                    ),
                     const SizedBox(height: 14),
                     LayoutBuilder(
                       builder: (context, inner) {
@@ -584,28 +573,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                           controller: _searchController,
                           hintText: 'Cari nama, email, organisasi...',
                           onChanged: (_) => setState(() {}),
-                        );
-                        final roleFilter = AdminDropdownField<String>(
-                          value: _roleFilter,
-                          items: const <DropdownMenuItem<String>>[
-                            DropdownMenuItem(
-                              value: 'all',
-                              child: Text('Peran: Semua'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'organizer',
-                              child: Text('Organizer'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'attendee',
-                              child: Text('Peserta'),
-                            ),
-                          ],
-                          onChanged: (role) {
-                            if (role != null) {
-                              setState(() => _roleFilter = role);
-                            }
-                          },
                         );
                         final filter = AdminDropdownField<String>(
                           value: _statusFilter,
@@ -635,8 +602,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                             children: <Widget>[
                               search,
                               const SizedBox(height: 8),
-                              roleFilter,
-                              const SizedBox(height: 8),
                               filter,
                             ],
                           );
@@ -644,8 +609,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                         return Row(
                           children: <Widget>[
                             Expanded(child: search),
-                            const SizedBox(width: 8),
-                            roleFilter,
                             const SizedBox(width: 8),
                             filter,
                           ],
@@ -668,7 +631,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
     );
 
     if (widget.embedded) return content;
-    return AdminShell(brandHeader: true, child: content);
+    return AdminShell(title: 'Pengelolaan Akun Platform', child: content);
   }
 
   Widget _buildAccountsList(String? currentUserId, double gutter) {
@@ -748,7 +711,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               if (item.role == 'organizer')
                 _buildInfoLine(
                   Icons.domain,
-                  'Org: ${item.organizationName ?? "-"} • Paket: '
+                  'Penyelenggara: ${item.organizationName ?? "-"} • Paket: '
                   '${item.activePlan ?? "Free"} • Event: ${item.eventCount}',
                 )
               else if (item.role == 'attendee')

@@ -420,7 +420,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
       },
     );
 
-    return AdminShell(title: 'Manajemen Paket Layanan', child: content);
+    return AdminShell(child: content);
   }
 
   /// Satu kartu paket layanan pada permukaan kartu standar.

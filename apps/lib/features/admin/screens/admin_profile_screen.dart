@@ -52,17 +52,12 @@ class AdminProfileScreen extends StatelessWidget {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
                   gutter,
-                  gutter == 16 ? 16 : 24,
+                  gutter == 16 ? 0 : 8,
                   gutter,
                   32,
                 ),
                 children: <Widget>[
                   if (embedded) ...<Widget>[
-                    const AdminPageHeader(
-                      title: 'Profil Administrator',
-                      subtitle:
-                          'Informasi akun dan pintasan administrasi platform.',
-                    ),
                     const SizedBox(height: 16),
                   ],
                   Center(

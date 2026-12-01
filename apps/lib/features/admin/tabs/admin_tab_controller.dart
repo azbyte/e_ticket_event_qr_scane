@@ -1,7 +1,6 @@
 /// Admin platform tab navigation controller (PRD section 6.1, 7.6).
 ///
-/// Seamless navigation between Admin Overview Dashboard, Event Moderation & Global Events,
-/// Account Management, Support Center, and Admin Profile.
+/// Navigasi antar-Dashboard, Moderasi, Akun, Bantuan, dan Profil Admin.
 library;
 
 import 'package:flutter/material.dart';
@@ -89,12 +88,20 @@ class _AdminTabControllerState extends State<AdminTabController>
     final visibleIndex = _currentIndex >= 0 && _currentIndex < screens.length
         ? _currentIndex
         : 0;
+    final title = switch (visibleIndex) {
+      1 => 'Moderasi & Event Platform',
+      2 => 'Pengelolaan Akun Platform',
+      3 => 'Pusat Bantuan Admin',
+      4 => 'Profil Administrator',
+      _ => null,
+    };
 
     // Kerangka (AppBar bersama, sidebar/desktop, bottom navigation) identik
     // dengan halaman Organizer. Hanya isi halaman yang memudar saat tab
     // berganti, sehingga AppBar dan navigasi tetap diam.
     return AdminShell(
-      brandHeader: true,
+      brandHeader: visibleIndex == 0,
+      title: title,
       selectedIndex: visibleIndex,
       tabCount: screens.length,
       onTabSelected: (index) => _selectTab(index, screens.length),

@@ -459,19 +459,13 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   gutter,
-                  gutter == 16 ? 8 : 16,
+                  gutter == 16 ? 0 : 8,
                   gutter,
                   10,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const AdminPageHeader(
-                      title: 'Moderasi & Event Platform',
-                      subtitle:
-                          'Pantau status publikasi event, tangguhkan, atau '
-                          'pulihkan event yang bermasalah.',
-                    ),
                     const SizedBox(height: 14),
                     AdminSearchField(
                       controller: _searchController,
@@ -567,7 +561,10 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
     );
 
     if (widget.embedded) return content;
-    return AdminShell(brandHeader: true, child: content);
+    return AdminShell(
+      title: 'Moderasi & Event Platform',
+      child: content,
+    );
   }
 
   Widget _buildEventCard(EventModel item) {
@@ -739,4 +736,3 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
     );
   }
 }
-

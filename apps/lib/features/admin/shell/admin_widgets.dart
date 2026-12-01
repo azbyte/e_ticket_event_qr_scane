@@ -59,31 +59,34 @@ class AdminPageHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.showTitle = true,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-            height: 1.2,
-            color: AppTheme.offBlack,
+        if (showTitle)
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              height: 1.2,
+              color: AppTheme.offBlack,
+            ),
           ),
-        ),
         if (subtitle != null) ...<Widget>[
-          const SizedBox(height: 4),
+          if (showTitle) const SizedBox(height: 4),
           Text(
             subtitle!,
             maxLines: 3,
@@ -173,6 +176,9 @@ class AdminSectionHeader extends StatelessWidget {
 /// Lebar mengikuti grid induk ([AdminStatGrid]) sehingga label panjang tidak
 /// memaksa tinggi tetap dan tidak menimbulkan overflow.
 class AdminStatTile extends StatelessWidget {
+  static const double _tilePadding = 14;
+  static const double _iconSize = 34;
+
   const AdminStatTile({
     super.key,
     required this.label,
@@ -191,40 +197,65 @@ class AdminStatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(_tilePadding),
       decoration: AdminSurface.cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(10),
+          SizedBox(
+            height: _iconSize,
+            width: double.infinity,
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: <Widget>[
+                Container(
+                  width: _iconSize,
+                  height: _iconSize,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 18, color: color),
                 ),
-                child: Icon(icon, size: 18, color: color),
-              ),
-              const Spacer(),
-              if (isLoading)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-            ],
+                if (isLoading)
+                  const Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
-              color: AppTheme.offBlack,
+          SizedBox(
+            width: double.infinity,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Transform.translate(
+                offset: const Offset(-_tilePadding, 0),
+                child: SizedBox(
+                  width: _iconSize + _tilePadding * 2,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                              color: AppTheme.offBlack,
+                            ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -251,11 +282,13 @@ class AdminStatGrid extends StatelessWidget {
     required this.tiles,
     this.fourColumnMinWidth = 720,
     this.spacing = 12,
+    this.tileHeight,
   });
 
   final List<Widget> tiles;
   final double fourColumnMinWidth;
   final double spacing;
+  final double? tileHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +301,8 @@ class AdminStatGrid extends StatelessWidget {
           spacing: spacing,
           runSpacing: spacing,
           children: <Widget>[
-            for (final tile in tiles) SizedBox(width: width, child: tile),
+            for (final tile in tiles)
+              SizedBox(width: width, height: tileHeight, child: tile),
           ],
         );
       },

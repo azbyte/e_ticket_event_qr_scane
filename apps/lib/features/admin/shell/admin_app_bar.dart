@@ -4,37 +4,39 @@
 /// seluruh halaman Admin agar posisi ikon aksi **identik** di semua halaman dan
 /// tidak bergantung pada flag halaman.
 ///
-/// - Halaman utama (Dashboard, Moderasi, Akun, Support, Bisnis) memakai wordmark
-///   `E Ticket.` di kiri seperti halaman Organizer, latar transparan menyatu
-///   dengan dekorasi halaman, tanpa garis pemisah.
-/// - Halaman turunan memakai judul halaman + tombol kembali seperti biasa.
+/// - Dashboard memakai wordmark `E Ticket.` di kiri.
+/// - Halaman Admin lain menampilkan judul halaman dan aksi.
+/// - Semua halaman menyediakan aksi notifikasi dengan provider bersama.
 ///
 /// [toolbarHeight] satu nilai (60 dp) untuk kedua mode sehingga posisi vertikal
-/// wordmark, judul, tombol kembali, dan aksi konsisten.
+/// wordmark, tombol kembali, dan aksi konsisten.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/brand_wordmark.dart';
+import 'admin_surface.dart';
+import '../../organizer/shell/organizer_app_bar.dart';
+import '../../organizer/shell/organizer_notification_bell.dart';
 
 class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   const AdminAppBar({
     super.key,
-    required this.title,
     this.brandHeader = false,
+    this.title,
     this.actions,
     this.bottom,
   });
 
-  /// Tinggi toolbar untuk seluruh halaman Admin.
-  static const double toolbarHeight = 60;
+  /// Tinggi toolbar disamakan langsung dengan header Organizer.
+  static const double toolbarHeight = OrganizerAppBar.toolbarHeight;
 
-  /// Judul halaman; tidak ditampilkan bila [brandHeader] aktif.
-  final String title;
-
-  /// Menampilkan wordmark `E Ticket.` sebagai identitas (halaman utama).
+  /// Menampilkan wordmark `E Ticket.` sebagai identitas Dashboard.
   final bool brandHeader;
+
+  /// Judul halaman yang ditampilkan sejajar dengan wordmark pada halaman lain.
+  final String? title;
 
   /// Aksi tambahan di kanan, ditampilkan sebelum jarak tepi kanan.
   final List<Widget>? actions;
@@ -49,21 +51,41 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final titleTopPadding =
+        (brandHeader || title != null) &&
+            AdminSurface.gutterFor(MediaQuery.of(context).size.width) != 16
+        ? 8.0
+        : 0.0;
+    // Split the 14 dp gap before page controls evenly around the AppBar title.
+    final titleOffset = (14 + titleTopPadding) / 2;
+
     return AppBar(
       toolbarHeight: toolbarHeight,
-      centerTitle: brandHeader ? false : null,
-      titleSpacing: brandHeader ? 20 : null,
+      centerTitle: brandHeader || title != null ? false : null,
+      titleSpacing: brandHeader || title != null ? 20 : null,
       title: brandHeader
-          ? const BrandWordmark(
-              key: Key('admin-brand-wordmark'),
-              fontSize: 22,
+          ? Transform.translate(
+              offset: Offset(0, titleOffset),
+              child: const BrandWordmark(
+                key: Key('admin-brand-wordmark'),
+                fontSize: 22,
+              ),
             )
-          : Text(
-              title,
-              style: const TextStyle(
-                color: AppTheme.offBlack,
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
+          : title == null
+          ? null
+          : Transform.translate(
+              offset: Offset(0, titleOffset),
+              child: Text(
+                title!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.offBlack,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 22,
+                  letterSpacing: -0.6,
+                  height: 1.1,
+                ),
               ),
             ),
       // Latar selalu transparan: warna/ornamen halaman berasal dari satu painter
@@ -80,6 +102,10 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
       bottom: bottom,
       actions: <Widget>[
         ...?actions,
+        Transform.translate(
+          offset: Offset(0, titleOffset),
+          child: const OrganizerNotificationBell(),
+        ),
         const SizedBox(width: 12),
       ],
     );

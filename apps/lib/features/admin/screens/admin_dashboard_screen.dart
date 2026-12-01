@@ -11,7 +11,6 @@ import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../features/notifications/screens/notification_list_screen.dart';
 import '../../../models/admin/admin_transaction_revenue_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
@@ -473,7 +472,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '$email â€¢ Administrator Platform-Wide',
+                                '$email • Administrator platform',
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -583,10 +582,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  /// Aksi AppBar halaman utama Admin: pintasan profil dan notifikasi.
+  /// Aksi AppBar halaman utama Admin: pintasan profil.
   ///
-  /// Perilaku tidak berubah: avatar membuka Profil Administrator dan ikon
-  /// lonceng membuka daftar notifikasi.
+  /// Avatar membuka Profil Administrator; lonceng disediakan AdminAppBar.
   List<Widget> _buildAppBarActions(BuildContext context) {
     return <Widget>[
       Consumer<AuthProvider>(
@@ -610,16 +608,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           );
         },
-      ),
-      IconButton(
-        tooltip: 'Notifikasi',
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => const NotificationListScreen(),
-          ),
-        ),
-        icon: const Icon(Icons.notifications_outlined),
       ),
     ];
   }
@@ -656,8 +644,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     tone: AdminTone.danger,
                     icon: Icons.cloud_off,
                     message:
-                        '${_summaryError!} Metrik ditampilkan 0 sampai data '
-                        'database berhasil dimuat.',
+                        '${_summaryError!} Metrik sementara bernilai 0 hingga '
+                        'database tersedia.',
                     actionLabel: 'Muat ulang',
                     onAction: _reload,
                   )
@@ -678,9 +666,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     final events = snapshot.data ?? [];
                     if (snapshot.hasError) {
                       return AdminErrorView(
-                        title: 'Gagal memuat data event platform',
-                        message:
-                            'Periksa koneksi backend lalu muat ulang halaman.',
+                        title: 'Data event gagal dimuat',
+                        message: 'Periksa koneksi backend, lalu muat ulang.',
                         onRetry: _reload,
                       );
                     }
@@ -775,7 +762,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(
-                                        '$pendingCount Event Menunggu Moderasi',
+                                        '$pendingCount event perlu dimoderasi',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                           color: AppTheme.offBlack,
@@ -784,8 +771,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       const Text(
-                                        'Penyelenggara menunggu persetujuan agar '
-                                        'event dapat tayang.',
+                                        'Menunggu persetujuan agar event '
+                                        'dapat ditayangkan.',
                                         style: TextStyle(
                                           fontSize: 12,
                                           height: 1.35,
@@ -822,6 +809,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         ),
                         const SizedBox(height: 12),
                         AdminStatGrid(
+                          tileHeight: 144,
                           tiles: <Widget>[
                             AdminStatTile(
                               label: 'Total Event',
@@ -831,7 +819,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               isLoading: isLoading,
                             ),
                             AdminStatTile(
-                              label: 'Event Aktif (Sedang Berjalan)',
+                              label: 'Event Aktif',
                               value: '$activeCount',
                               icon: Icons.play_circle_outline,
                               color: AppTheme.successColor,
@@ -883,7 +871,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               color: AppTheme.primaryColor,
                             ),
                             AdminStatTile(
-                              label: 'Total Order Pesanan',
+                              label: 'Total Pesanan',
                               value: '${_summary.totalOrders}',
                               icon: Icons.shopping_bag_outlined,
                               color: AppTheme.primaryDarkColor,
@@ -901,10 +889,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                         // SECTION 3: PENDAPATAN & KEUANGAN PLATFORM (FR-83, FR-90, FR-93)
                         const AdminSectionHeader(
-                          title: 'Keuangan & Pendapatan Platform',
+                          title: 'Pendapatan Platform',
                           subtitle:
-                              'Sesuai FR-90: penjualan tiket kotor dipisahkan '
-                              'secara tegas dari pendapatan riil platform.',
+                              'Penjualan tiket kotor dipisahkan dari '
+                              'pendapatan platform.',
                         ),
                         const SizedBox(height: 12),
                         AdminCard(
@@ -965,16 +953,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               const Divider(height: 24),
                               // Breakdown Rows (FR-93)
                               _buildRevenueRow(
-                                'Penjualan Tiket Kotor (Gross Sales)',
+                                'Penjualan Tiket Kotor',
                                 _formatCurrency(
                                   _summary.revenue.grossTicketSales,
                                 ),
                                 isSubtitle: true,
-                                note: 'Nilai transaksi keseluruhan peserta',
+                                note: 'Total transaksi peserta',
                               ),
                               const SizedBox(height: 8),
                               _buildRevenueRow(
-                                'Komisi Tiket Platform (5% Snapshot)',
+                                'Komisi Tiket Platform (5%)',
                                 _formatCurrency(
                                   _summary.revenue.ticketCommissionRevenue,
                                 ),
@@ -982,7 +970,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               ),
                               const SizedBox(height: 8),
                               _buildRevenueRow(
-                                'Pendapatan Paket Layanan Organizer',
+                                'Pendapatan Paket Organizer',
                                 _formatCurrency(
                                   _summary.revenue.packageRevenue,
                                 ),
@@ -996,7 +984,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                         // SECTION 4: VISUALISASI PERKEMBANGAN PLATFORM (FR-85)
                         const AdminSectionHeader(
-                          title: 'Grafik Perkembangan & Distribusi',
+                          title: 'Tren & Distribusi Platform',
                         ),
                         const SizedBox(height: 12),
                         _buildVisualChartCard(
@@ -1171,7 +1159,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const Divider(height: 24),
           const Text(
-            'Tren Pertumbuhan Penjualan & Pendapatan',
+            'Tren Penjualan & Pendapatan',
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 13.5,
@@ -1181,7 +1169,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           const SizedBox(height: 12),
           if (trends.isEmpty)
             const Text(
-              'Belum ada transaksi terekam pada database.',
+              'Belum ada transaksi pada database.',
               style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
             )
           else

@@ -430,7 +430,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       );
     }
 
-    return AdminShell(title: 'Pengaturan Platform', child: body);
+    return AdminShell(child: body);
   }
 
   Widget _buildSectionHeader(String title, IconData icon) {
