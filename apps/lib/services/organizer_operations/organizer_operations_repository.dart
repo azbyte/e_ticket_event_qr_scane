@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../core/config/app_config.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/network/api_client.dart';
 import '../../core/services/session_service.dart';
@@ -569,8 +570,8 @@ class OrganizerOperationsRepository extends ChangeNotifier {
 
     final orderId =
         'ORD-${DateTime.now().year}${DateTime.now().month.toString().padLeft(2, '0')}-${100 + _attendees.length}';
-    final totalAmount =
-        (unitPrice * attendeeDetails.length) + (unitPrice > 0 ? 4500 : 0);
+    final subtotal = unitPrice * attendeeDetails.length;
+    final totalAmount = AppConstants.grandTotalForSubtotal(subtotal);
     final randomSuffix = Random().nextInt(89999) + 10000;
     final vaNumber = '88001$randomSuffix';
     final vaExpiry = DateTime.now().add(const Duration(hours: 24));

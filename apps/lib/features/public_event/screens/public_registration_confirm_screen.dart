@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
 import '../../../core/widgets/responsive_layout.dart';
@@ -315,6 +316,9 @@ class _PublicRegistrationConfirmScreenState
 
   Widget _buildOrderCard(PublicRegistrationDraft draft) {
     final event = draft.event;
+    final ticketPrice = draft.ticketType.price;
+    final serviceFee = AppConstants.serviceFeeForSubtotal(ticketPrice);
+    final grandTotal = AppConstants.grandTotalForSubtotal(ticketPrice);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -344,12 +348,57 @@ class _PublicRegistrationConfirmScreenState
             'Kategori tiket',
             draft.ticketType.name,
             trailing: Text(
-              _priceLabel(draft.ticketType.price),
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
-              ),
+              _priceLabel(ticketPrice),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
+          ),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  ticketPrice > 0
+                      ? 'Biaya admin (10%)'
+                      : 'Biaya admin',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppTheme.slateGray,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                serviceFee > 0 ? OrganizerFormatters.rupiah(serviceFee) : 'Gratis',
+                key: const Key('public-confirm-service-fee'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 16),
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'Total pembayaran',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _priceLabel(grandTotal),
+                key: const Key('public-confirm-grand-total'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -191,13 +191,11 @@ class _OrganizerRegisteredAttendeesSectionState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             _buildHeader(total),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             const Text(
-              'Peserta yang sudah menyelesaikan pendaftaran dan pembayaran. '
-              'Gunakan pencarian untuk memverifikasi data peserta.',
+              'Daftar peserta terkonfirmasi.',
               style: TextStyle(
                 fontSize: 12,
-                height: 1.45,
                 color: AppTheme.slateGray,
               ),
             ),
@@ -403,13 +401,9 @@ class _OrganizerRegisteredAttendeesSectionState
           Expanded(
             child: Text(
               searching
-                  ? 'Tidak ada peserta yang cocok dengan "$_activeSearch". '
-                        'Peserta yang belum menyelesaikan pembayaran tidak '
-                        'ditampilkan.'
-                  : 'Belum ada peserta yang berhasil mendaftar. Peserta muncul '
-                        'di sini setelah menyelesaikan pendaftaran dan '
-                        'pembayaran.',
-              style: const TextStyle(fontSize: 12, height: 1.45),
+                  ? 'Tidak ada peserta yang cocok dengan "$_activeSearch".'
+                  : 'Belum ada peserta yang berhasil mendaftar.',
+              style: const TextStyle(fontSize: 12),
             ),
           ),
         ],

@@ -292,7 +292,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
   }
 
   void _showDetailModal(EventModel event) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

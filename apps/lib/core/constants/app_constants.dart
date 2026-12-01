@@ -61,8 +61,19 @@ class AppConstants {
   static const String reportStatusClosed = 'closed';
 
   // ----------------------------------------------------------------
-  // Miscellaneous limits
+  // Miscellaneous limits & platform admin fees
   // ----------------------------------------------------------------
   static const int maxTicketsPerOrder = 10;
   static const int defaultPageSize = 20;
+
+  /// Persentase biaya admin per order berbayar (10% dari subtotal tiket).
+  static const double adminFeeRate = 0.10;
+
+  static double serviceFeeForSubtotal(double subtotal) {
+    if (subtotal <= 0) return 0.0;
+    return (subtotal * adminFeeRate * 100).roundToDouble() / 100;
+  }
+
+  static double grandTotalForSubtotal(double subtotal) =>
+      subtotal + serviceFeeForSubtotal(subtotal);
 }

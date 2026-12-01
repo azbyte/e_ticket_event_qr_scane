@@ -523,7 +523,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
     final checkIns = await _checkInService.listCheckIns(eventId: widget.eventId);
 
     if (!context.mounted) return;
-    showModalBottomSheet(
+    showAppBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
