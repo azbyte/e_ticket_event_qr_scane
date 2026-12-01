@@ -1,13 +1,18 @@
-/// Package management screen for Platform Admin (PRD Section 6.5, FR-74, FR-75, FR-76).
+﻿/// Package management screen for Platform Admin (PRD Section 6.5, FR-74, FR-75, FR-76).
 library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../models/admin/admin_package_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_package_service.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class PackageManagementScreen extends StatefulWidget {
   const PackageManagementScreen({super.key});
@@ -348,228 +353,264 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Manajemen Paket Layanan'),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: const Text('Buat Paket Baru'),
-        onPressed: () => _showPackageFormDialog(),
-      ),
-      body: Column(
-        children: [
-          // Filter Chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                _buildFilterChip('Semua Paket', 'ALL'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Aktif', 'active'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Nonaktif', 'inactive'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Diarsipkan', 'archived'),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _packages.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Tidak ada paket layanan ditemukan.',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          ],
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
+          child: Column(
+            children: <Widget>[
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter == 16 ? 8 : 16,
+                  gutter,
+                  10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    AdminPageHeader(
+                      title: 'Manajemen Paket Layanan',
+                      subtitle:
+                          'Atur paket langganan Organizer: harga, batas '
+                          'penggunaan, dan fitur tiap paket.',
+                      trailing: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
                         ),
+                        onPressed: () => _showPackageFormDialog(),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Buat Paket'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    AdminFilterChipBar(
+                      children: <Widget>[
+                        _buildFilterChip('Semua Paket', 'ALL'),
+                        _buildFilterChip('Aktif', 'active'),
+                        _buildFilterChip('Nonaktif', 'inactive'),
+                        _buildFilterChip('Diarsipkan', 'archived'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              Expanded(
+                child: _isLoading
+                    ? const AdminLoadingView(message: 'Memuat paket layanan...')
+                    : _packages.isEmpty
+                    ? const AdminEmptyView(
+                        icon: Icons.inventory_2_outlined,
+                        title: 'Tidak ada paket layanan ditemukan',
+                        message:
+                            'Belum ada paket pada filter ini. Buat paket baru '
+                            'atau ubah filter status.',
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
                         itemCount: _packages.length,
-                        itemBuilder: (context, index) {
-                          final pkg = _packages[index];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 14),
-                            elevation: 1,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Text(
-                                                  pkg.name,
-                                                  style: const TextStyle(
-                                                    fontSize: 18,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                _buildStatusBadge(pkg.status),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              pkg.description,
-                                              style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      PopupMenuButton<String>(
-                                        onSelected: (val) async {
-                                          if (val == 'edit') {
-                                            _showPackageFormDialog(pkg);
-                                          } else if (val == 'toggle') {
-                                            final messenger = ScaffoldMessenger.of(context);
-                                            final auth = context.read<AuthProvider>();
-                                            await _packageService.togglePackageStatus(
-                                              pkg.id,
-                                              actorId: auth.user?.id ?? 'usr-admin-01',
-                                              actorName: auth.user?.name ?? 'Super Admin',
-                                            );
-                                            messenger.showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  'Status paket "${pkg.name}" berhasil diubah.',
-                                                ),
-                                              ),
-                                            );
-                                            _loadPackages();
-                                          } else if (val == 'archive') {
-                                            _showArchiveConfirmDialog(pkg);
-                                          }
-                                        },
-                                        itemBuilder: (context) => [
-                                          const PopupMenuItem(
-                                            value: 'edit',
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.edit_outlined, size: 18),
-                                                SizedBox(width: 8),
-                                                Text('Edit Paket'),
-                                              ],
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'toggle',
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  pkg.isActive ? Icons.pause_circle_outline : Icons.play_circle_outline,
-                                                  size: 18,
-                                                ),
-                                                SizedBox(width: 8),
-                                                Text(pkg.isActive ? 'Nonaktifkan' : 'Aktifkan'),
-                                              ],
-                                            ),
-                                          ),
-                                          if (!pkg.isArchived)
-                                            const PopupMenuItem(
-                                              value: 'archive',
-                                              child: Row(
-                                                children: [
-                                                  Icon(Icons.archive_outlined, size: 18, color: Colors.brown),
-                                                  SizedBox(width: 8),
-                                                  Text('Arsipkan', style: TextStyle(color: Colors.brown)),
-                                                ],
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  // Price
-                                  Row(
-                                    children: [
-                                      Text(
-                                        pkg.isFree ? 'Gratis' : 'Rp ${pkg.priceMonthly.toInt()} / bulan',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: Theme.of(context).colorScheme.primary,
-                                        ),
-                                      ),
-                                      if (!pkg.isFree) ...[
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          '(Rp ${pkg.priceYearly.toInt()} / thn)',
-                                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                                        ),
-                                      ],
-                                      const Spacer(),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFDF3F1),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          '${pkg.activeSubscribersCount} Organizer Aktif',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFFC94426),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const Divider(height: 20),
-                                  // Limits & Features
-                                  Wrap(
-                                    spacing: 12,
-                                    runSpacing: 6,
-                                    children: [
-                                      _buildFeatureChip(Icons.event, 'Maks ${pkg.maxActiveEvents} Event'),
-                                      _buildFeatureChip(Icons.confirmation_number, 'Maks ${pkg.maxTicketsPerEvent} Tiket/Event'),
-                                      _buildFeatureChip(Icons.badge, 'Maks ${pkg.maxStaffPerEvent} Staf'),
-                                      if (pkg.hasAdvancedReports)
-                                        _buildFeatureChip(Icons.analytics, 'Laporan Lanjutan'),
-                                      if (pkg.hasExportAttendees)
-                                        _buildFeatureChip(Icons.file_download, 'Ekspor Peserta'),
-                                      if (pkg.hasCustomBranding)
-                                        _buildFeatureChip(Icons.brush, 'Branding'),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                        itemBuilder: (context, index) =>
+                            _buildPackageCard(_packages[index]),
                       ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    return AdminShell(title: 'Manajemen Paket Layanan', child: content);
+  }
+
+  /// Satu kartu paket layanan pada permukaan kartu standar.
+  Widget _buildPackageCard(AdminPackageModel pkg) {
+    return AdminCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          pkg.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                            color: AppTheme.offBlack,
+                          ),
+                        ),
+                        _buildStatusBadge(pkg.status),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      pkg.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: AppTheme.slateGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert, size: 20),
+                onSelected: (val) async {
+                  if (val == 'edit') {
+                    _showPackageFormDialog(pkg);
+                  } else if (val == 'toggle') {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final auth = context.read<AuthProvider>();
+                    await _packageService.togglePackageStatus(
+                      pkg.id,
+                      actorId: auth.user?.id ?? 'usr-admin-01',
+                      actorName: auth.user?.name ?? 'Super Admin',
+                    );
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Status paket "${pkg.name}" berhasil diubah.',
+                        ),
+                      ),
+                    );
+                    _loadPackages();
+                  } else if (val == 'archive') {
+                    _showArchiveConfirmDialog(pkg);
+                  }
+                },
+                itemBuilder: (context) => <PopupMenuEntry<String>>[
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.edit_outlined, size: 18),
+                        SizedBox(width: 8),
+                        Text('Edit Paket'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'toggle',
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          pkg.isActive
+                              ? Icons.pause_circle_outline
+                              : Icons.play_circle_outline,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(pkg.isActive ? 'Nonaktifkan' : 'Aktifkan'),
+                      ],
+                    ),
+                  ),
+                  if (!pkg.isArchived)
+                    const PopupMenuItem(
+                      value: 'archive',
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.archive_outlined,
+                            size: 18,
+                            color: AppTheme.warningColor,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Arsipkan',
+                            style: TextStyle(color: AppTheme.warningColor),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Harga paket
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text(
+                    pkg.isFree
+                        ? 'Gratis'
+                        : 'Rp ${pkg.priceMonthly.toInt()} / bulan',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                  if (!pkg.isFree)
+                    Text(
+                      '(Rp ${pkg.priceYearly.toInt()} / thn)',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.slateGray,
+                      ),
+                    ),
+                ],
+              ),
+              AdminStatusChip(
+                label: '${pkg.activeSubscribersCount} Organizer Aktif',
+                tone: AdminTone.brand,
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          // Batas penggunaan & fitur paket
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: <Widget>[
+              _buildFeatureChip(Icons.event, 'Maks ${pkg.maxActiveEvents} Event'),
+              _buildFeatureChip(
+                Icons.confirmation_number,
+                'Maks ${pkg.maxTicketsPerEvent} Tiket/Event',
+              ),
+              _buildFeatureChip(Icons.badge, 'Maks ${pkg.maxStaffPerEvent} Staf'),
+              if (pkg.hasAdvancedReports)
+                _buildFeatureChip(Icons.analytics, 'Laporan Lanjutan'),
+              if (pkg.hasExportAttendees)
+                _buildFeatureChip(Icons.file_download, 'Ekspor Peserta'),
+              if (pkg.hasCustomBranding)
+                _buildFeatureChip(Icons.brush, 'Branding'),
+            ],
           ),
         ],
       ),
     );
   }
 
+
   Widget _buildFilterChip(String label, String value) {
-    final selected = _statusFilter == value;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
+    return AdminFilterChip(
+      label: label,
+      selected: _statusFilter == value,
       onSelected: (val) {
         if (val) {
           setState(() => _statusFilter = value);
@@ -580,37 +621,35 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
   }
 
   Widget _buildStatusBadge(String status) {
-    Color bg = Colors.green.shade50;
-    Color fg = Colors.green.shade800;
-    String label = 'AKTIF';
-
+    final String label;
+    final AdminTone tone;
     if (status == 'inactive') {
-      bg = Colors.grey.shade200;
-      fg = Colors.grey.shade800;
       label = 'NONAKTIF';
+      tone = AdminTone.neutral;
     } else if (status == 'archived') {
-      bg = Colors.brown.shade50;
-      fg = Colors.brown.shade800;
       label = 'DIARSIPKAN';
+      tone = AdminTone.warning;
+    } else {
+      label = 'AKTIF';
+      tone = AdminTone.success;
     }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: fg),
-      ),
-    );
+    return AdminStatusChip(label: label, tone: tone, dense: true);
   }
 
   Widget _buildFeatureChip(IconData icon, String text) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: const Color(0xFFC94426)),
+      children: <Widget>[
+        Icon(icon, size: 14, color: AppTheme.primaryColor),
         const SizedBox(width: 4),
-        Text(text, style: const TextStyle(fontSize: 12)),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppTheme.offBlack),
+          ),
+        ),
       ],
     );
   }

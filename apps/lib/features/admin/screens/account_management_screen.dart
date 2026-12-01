@@ -9,9 +9,14 @@ import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_audit_log_service.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 bool get _isTestEnvironment {
   try {
@@ -100,7 +105,11 @@ class PlatformAccountItem {
 }
 
 class AccountManagementScreen extends StatefulWidget {
-  const AccountManagementScreen({super.key});
+  const AccountManagementScreen({super.key, this.embedded = false});
+
+  /// `true` bila halaman dirender sebagai tab (kerangka halaman sudah
+  /// disediakan `AdminTabController`).
+  final bool embedded;
 
   @override
   State<AccountManagementScreen> createState() => _AccountManagementScreenState();
@@ -489,117 +498,153 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
   Widget build(BuildContext context) {
     final currentUserId = context.watch<AuthProvider>().user?.id;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pengelolaan Akun Platform'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'Semua Akun'),
-            Tab(text: 'Organizer'),
-            Tab(text: 'Participant'),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          if (_errorMessage != null)
-            MaterialBanner(
-              content: Text('Gagal memuat akun dari server: $_errorMessage'),
-              leading: const Icon(Icons.warning, color: Colors.amber),
-              actions: [
-                TextButton(
-                  onPressed: _loadAccounts,
-                  child: const Text('Coba Lagi'),
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
+          child: Column(
+            children: <Widget>[
+              if (_errorMessage != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    gutter,
+                    gutter == 16 ? 8 : 16,
+                    gutter,
+                    0,
+                  ),
+                  child: AdminInfoBanner(
+                    tone: AdminTone.danger,
+                    icon: Icons.warning_amber_rounded,
+                    message: 'Gagal memuat akun dari server: $_errorMessage',
+                    actionLabel: 'Coba lagi',
+                    onAction: _loadAccounts,
+                  ),
                 ),
-              ],
-            ),
-          // Search & Filter Row
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Cari nama, email, organisasi...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {});
-                              },
-                            )
-                          : null,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter == 16 ? 8 : 16,
+                  gutter,
+                  8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const AdminPageHeader(
+                      title: 'Pengelolaan Akun Platform',
+                      subtitle:
+                          'Kelola akun Organizer dan Participant, termasuk '
+                          'penangguhan yang alasannya tercatat pada audit log.',
                     ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                DropdownButton<String>(
-                  value: _statusFilter,
-                  underline: const SizedBox(),
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('Status: Semua')),
-                    DropdownMenuItem(value: 'active', child: Text('Aktif')),
-                    DropdownMenuItem(value: 'disabled', child: Text('Ditangguhkan')),
+                    const SizedBox(height: 14),
+                    LayoutBuilder(
+                      builder: (context, inner) {
+                        final stacked = inner.maxWidth < 520;
+                        final search = AdminSearchField(
+                          controller: _searchController,
+                          hintText: 'Cari nama, email, organisasi...',
+                          onChanged: (_) => setState(() {}),
+                        );
+                        final filter = AdminDropdownField<String>(
+                          value: _statusFilter,
+                          items: const <DropdownMenuItem<String>>[
+                            DropdownMenuItem(
+                              value: 'all',
+                              child: Text('Status: Semua'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'active',
+                              child: Text('Aktif'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'disabled',
+                              child: Text('Ditangguhkan'),
+                            ),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) setState(() => _statusFilter = val);
+                          },
+                        );
+                        if (stacked) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              search,
+                              const SizedBox(height: 8),
+                              filter,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: <Widget>[
+                            Expanded(child: search),
+                            const SizedBox(width: 8),
+                            filter,
+                          ],
+                        );
+                      },
+                    ),
                   ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _statusFilter = val);
-                  },
                 ),
-              ],
-            ),
+              ),
+
+              // Tab daftar akun per peran.
+              TabBar(
+                controller: _tabController,
+                tabs: const <Widget>[
+                  Tab(text: 'Semua Akun'),
+                  Tab(text: 'Organizer'),
+                  Tab(text: 'Participant'),
+                ],
+              ),
+
+              // Daftar akun
+              Expanded(
+                child: _isLoading
+                    ? const AdminLoadingView(message: 'Memuat akun platform...')
+                    : TabBarView(
+                        controller: _tabController,
+                        children: <Widget>[
+                          // Tab 1: Semua Akun
+                          _buildAccountsList(null, currentUserId, gutter),
+
+                          // Tab 2: Organizer
+                          _buildAccountsList('organizer', currentUserId, gutter),
+
+                          // Tab 3: Participant
+                          _buildAccountsList('attendee', currentUserId, gutter),
+                        ],
+                      ),
+              ),
+            ],
           ),
-
-          const Divider(height: 1),
-
-          // Tab Views
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : TabBarView(
-                    controller: _tabController,
-                    children: [
-                      // Tab 1: Semua Akun
-                      _buildAccountsList(null, currentUserId),
-
-                      // Tab 2: Organizer
-                      _buildAccountsList('organizer', currentUserId),
-
-                      // Tab 3: Participant
-                      _buildAccountsList('attendee', currentUserId),
-                    ],
-                  ),
-          ),
-        ],
-      ),
+        );
+      },
     );
+
+    if (widget.embedded) return content;
+    return AdminShell(brandHeader: true, child: content);
   }
 
-  Widget _buildAccountsList(String? targetRole, String? currentUserId) {
+  Widget _buildAccountsList(
+    String? targetRole,
+    String? currentUserId,
+    double gutter,
+  ) {
     final accounts = _getFilteredAccounts(targetRole);
 
     if (accounts.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.person_off_outlined, size: 56, color: Colors.grey.shade400),
-            const SizedBox(height: 8),
-            const Text('Tidak ada akun yang sesuai kriteria.'),
-          ],
-        ),
+      return const AdminEmptyView(
+        icon: Icons.person_off_outlined,
+        title: 'Tidak ada akun yang sesuai kriteria',
+        message:
+            'Ubah status filter atau kata kunci pencarian untuk melihat '
+            'akun lain.',
       );
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 32),
       itemCount: accounts.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
@@ -607,199 +652,223 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
         // Identitas diri ditentukan oleh ID sesi; bukan dari email contoh.
         final isSelf = currentUserId != null && item.id == currentUserId;
 
-        return Card(
-          elevation: 1.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: item.isDisabled
-                ? BorderSide(color: Colors.red.shade300)
-                : BorderSide.none,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(14.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: item.isDisabled
-                          ? const Color(0xFFFDF2F2)
-                          : item.role == 'admin'
-                              ? const Color(0xFFFDF3F1)
-                              : item.role == 'organizer'
-                                  ? const Color(0xFFE8F5EE)
-                                  : const Color(0xFFEAEAEA),
-                      child: Icon(
-                        item.role == 'admin'
-                            ? Icons.admin_panel_settings
-                            : item.role == 'organizer'
-                                ? Icons.business
-                                : Icons.person,
-                        color: item.isDisabled
-                            ? const Color(0xFFE03E3E)
-                            : item.role == 'admin'
-                                ? const Color(0xFFC94426)
-                                : item.role == 'organizer'
-                                    ? const Color(0xFF2E8B57)
-                                    : const Color(0xFF181818),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                item.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+        return AdminCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _buildRoleAvatar(item),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
+                            Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                                color: AppTheme.offBlack,
                               ),
-                              const SizedBox(width: 6),
-                              _buildRoleBadge(item.role),
-                            ],
+                            ),
+                            _buildRoleBadge(item.role),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.slateGray,
                           ),
-                          Text(
-                            item.email,
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    _buildStatusChip(item.isDisabled),
-                  ],
+                  ),
+                  const SizedBox(width: 8),
+                  _buildStatusChip(item.isDisabled),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              // Specific Info per Role (PRD 6.4)
+              if (item.role == 'organizer')
+                _buildInfoLine(
+                  Icons.domain,
+                  'Org: ${item.organizationName ?? "-"} • Paket: '
+                      '${item.activePlan ?? "Free"} • Event: ${item.eventCount}',
+                )
+              else if (item.role == 'attendee')
+                _buildInfoLine(
+                  Icons.confirmation_number_outlined,
+                  'Total Pemesanan Tiket: ${item.orderCount} order',
                 ),
 
+              // Suspension Reason Banner
+              if (item.isDisabled && item.suspensionReason != null) ...[
                 const SizedBox(height: 8),
-
-                // Specific Info per Role (PRD 6.4)
-                if (item.role == 'organizer') ...[
-                  Row(
-                    children: [
-                      Icon(Icons.domain, size: 14, color: Colors.grey.shade600),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Org: ${item.organizationName ?? "-"} • Paket: ${item.activePlan ?? "Free"} • Event: ${item.eventCount}',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade800),
-                      ),
-                    ],
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
                   ),
-                ] else if (item.role == 'attendee') ...[
-                  Row(
-                    children: [
-                      Icon(Icons.confirmation_number_outlined, size: 14, color: Colors.grey.shade600),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Total Pemesanan Tiket: ${item.orderCount} order',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade800),
-                      ),
-                    ],
+                  decoration: BoxDecoration(
+                    color: AppTheme.softRedBg,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                ],
-
-                // Suspension Reason Banner
-                if (item.isDisabled && item.suspensionReason != null) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.red.shade200),
-                    ),
-                    child: Text(
-                      'Alasan Penangguhan: ${item.suspensionReason}',
-                      style: TextStyle(fontSize: 11, color: Colors.red.shade900),
+                  child: Text(
+                    'Alasan Penangguhan: ${item.suspensionReason}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      height: 1.35,
+                      color: AppTheme.errorColor,
                     ),
                   ),
-                ],
-
-                const Divider(height: 16),
-
-                // Actions Row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Bergabung: ${item.joinedAt.day}/${item.joinedAt.month}/${item.joinedAt.year}',
-                      style: const TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                    if (isSelf)
-                      const Text(
-                        'Akun Anda Saat Ini',
-                        style: TextStyle(fontSize: 11, color: Colors.grey, fontStyle: FontStyle.italic),
-                      )
-                    else if (item.isDisabled)
-                      FilledButton.tonal(
-                        style: FilledButton.styleFrom(
-                          foregroundColor: Colors.green.shade800,
-                          backgroundColor: Colors.green.shade50,
-                        ),
-                        onPressed: () => _showReactivateDialog(item),
-                        child: const Text('Aktifkan Kembali'),
-                      )
-                    else
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.red,
-                          side: const BorderSide(color: Colors.red),
-                        ),
-                        onPressed: () => _showSuspendDialog(item),
-                        child: const Text('Tangguhkan'),
-                      ),
-                  ],
                 ),
               ],
-            ),
+
+              const Divider(height: 20),
+
+              // Actions Row
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'Bergabung: ${item.joinedAt.day}/'
+                      '${item.joinedAt.month}/${item.joinedAt.year}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.ashGray,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (isSelf)
+                    const Text(
+                      'Akun Anda Saat Ini',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.slateGray,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    )
+                  else if (item.isDisabled)
+                    FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                        foregroundColor: AppTheme.successColor,
+                        backgroundColor: AppTheme.softGreenBg,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => _showReactivateDialog(item),
+                      child: const Text('Aktifkan Kembali'),
+                    )
+                  else
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.errorColor,
+                        side: const BorderSide(color: AppTheme.errorColor),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => _showSuspendDialog(item),
+                      child: const Text('Tangguhkan'),
+                    ),
+                ],
+              ),
+            ],
           ),
         );
       },
     );
   }
 
+  /// Avatar peran dengan latar lembut tema (warna tetap membedakan peran).
+  Widget _buildRoleAvatar(PlatformAccountItem item) {
+    final (Color background, Color foreground) = item.isDisabled
+        ? AdminStatusChip.colorsFor(AdminTone.danger)
+        : switch (item.role) {
+            'admin' => AdminStatusChip.colorsFor(AdminTone.brand),
+            'organizer' => AdminStatusChip.colorsFor(AdminTone.success),
+            _ => (AppTheme.warmLightGray, AppTheme.offBlack),
+          };
+    final icon = switch (item.role) {
+      'admin' => Icons.admin_panel_settings,
+      'organizer' => Icons.business,
+      _ => Icons.person,
+    };
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 20, color: foreground),
+    );
+  }
+
+  /// Satu baris informasi tambahan di dalam kartu akun.
+  Widget _buildInfoLine(IconData icon, String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 14, color: AppTheme.primaryColor),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.3,
+              color: AppTheme.slateGray,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildRoleBadge(String role) {
-    Color bg;
-    Color fg;
+    final AdminTone tone;
     switch (role) {
       case 'admin':
-        bg = const Color(0xFFFDF3F1);
-        fg = const Color(0xFFC94426);
-        break;
+        tone = AdminTone.brand;
       case 'organizer':
-        bg = const Color(0xFFE8F5EE);
-        fg = const Color(0xFF2E8B57);
-        break;
+        tone = AdminTone.success;
       default:
-        bg = const Color(0xFFEAEAEA);
-        fg = const Color(0xFF181818);
+        tone = AdminTone.neutral;
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
-      child: Text(
-        role == 'attendee' ? 'PARTICIPANT' : role.toUpperCase(),
-        style: TextStyle(color: fg, fontSize: 9, fontWeight: FontWeight.bold),
-      ),
+    return AdminStatusChip(
+      label: role == 'attendee' ? 'PARTICIPANT' : role.toUpperCase(),
+      tone: tone,
+      dense: true,
     );
   }
 
   Widget _buildStatusChip(bool isDisabled) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: isDisabled ? Colors.red.shade50 : Colors.green.shade50,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        isDisabled ? 'Ditangguhkan' : 'Aktif',
-        style: TextStyle(
-          color: isDisabled ? Colors.red.shade800 : Colors.green.shade800,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+    return AdminStatusChip(
+      label: isDisabled ? 'Ditangguhkan' : 'Aktif',
+      tone: isDisabled ? AdminTone.danger : AdminTone.success,
     );
   }
 }
+

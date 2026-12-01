@@ -1,4 +1,4 @@
-/// Report management screen (admin) — PRD sections 4.10, 6.8, FR-97 s.d. FR-101.
+﻿/// Report management screen (admin) â€” PRD sections 4.10, 6.8, FR-97 s.d. FR-101.
 ///
 /// Admin Support Center: ticket listing, search, category & priority filtering,
 /// status transitions, public replies, internal notes, and activity audit trails.
@@ -7,16 +7,26 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../models/report/support_report_model.dart';
 import '../../../providers/report_provider.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class ReportManagementScreen extends StatefulWidget {
   const ReportManagementScreen({
     super.key,
     this.reportProvider,
+    this.embedded = false,
   });
 
   final ReportProvider? reportProvider;
+
+  /// `true` bila halaman dirender sebagai tab (kerangka halaman sudah
+  /// disediakan `AdminTabController`).
+  final bool embedded;
 
   @override
   State<ReportManagementScreen> createState() => _ReportManagementScreenState();
@@ -72,323 +82,338 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: _provider,
-      builder: (context, _) {
-        final reports = _provider.reports;
-
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Admin Support Center'),
-          ),
-          body: Column(
-            children: [
-              // Search & Filter Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Cari no tiket, subjek, deskripsi, email...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              _loadData();
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  onSubmitted: (_) => _loadData(),
-                ),
-              ),
-
-              // Filter Chips
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-                child: Row(
-                  children: [
-                    // Status Filter
-                    DropdownButton<String>(
-                      value: _statusFilter,
-                      underline: const SizedBox(),
-                      items: const [
-                        DropdownMenuItem(value: 'all', child: Text('Status: Semua')),
-                        DropdownMenuItem(value: AppConstants.reportStatusOpen, child: Text('Status: Open')),
-                        DropdownMenuItem(value: AppConstants.reportStatusInProgress, child: Text('Status: In Progress')),
-                        DropdownMenuItem(value: AppConstants.reportStatusWaitingForUser, child: Text('Status: Menunggu User')),
-                        DropdownMenuItem(value: AppConstants.reportStatusResolved, child: Text('Status: Resolved')),
-                        DropdownMenuItem(value: AppConstants.reportStatusClosed, child: Text('Status: Closed')),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _statusFilter = val);
-                          _loadData();
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 12),
-                    // Priority Filter
-                    DropdownButton<String>(
-                      value: _priorityFilter,
-                      underline: const SizedBox(),
-                      items: const [
-                        DropdownMenuItem(value: 'all', child: Text('Prioritas: Semua')),
-                        DropdownMenuItem(value: 'urgent', child: Text('Prioritas: Urgent')),
-                        DropdownMenuItem(value: 'high', child: Text('Prioritas: High')),
-                        DropdownMenuItem(value: 'medium', child: Text('Prioritas: Medium')),
-                        DropdownMenuItem(value: 'low', child: Text('Prioritas: Low')),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _priorityFilter = val);
-                          _loadData();
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 12),
-                    // Category Filter
-                    DropdownButton<String>(
-                      value: _categoryFilter,
-                      underline: const SizedBox(),
-                      items: const [
-                        DropdownMenuItem(value: 'all', child: Text('Kategori: Semua')),
-                        DropdownMenuItem(value: 'PAYMENT', child: Text('Pembayaran')),
-                        DropdownMenuItem(value: 'E_TICKET', child: Text('E-Tiket & QR')),
-                        DropdownMenuItem(value: 'REGISTRATION', child: Text('Pendaftaran')),
-                        DropdownMenuItem(value: 'EVENT', child: Text('Event & Moderasi')),
-                        DropdownMenuItem(value: 'SCANNER', child: Text('Scanner Gate')),
-                        DropdownMenuItem(value: 'ACCOUNT', child: Text('Akun Pengguna')),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _categoryFilter = val);
-                          _loadData();
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-
-              const Divider(height: 1),
-
-              // Reports List
-              Expanded(
-                child: _provider.isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _provider.error != null
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                                const SizedBox(height: 8),
-                                Text('Gagal memuat laporan: ${_provider.error}'),
-                                const SizedBox(height: 12),
-                                ElevatedButton(
-                                  onPressed: _loadData,
-                                  child: const Text('Coba Lagi'),
-                                ),
-                              ],
-                            ),
-                          )
-                        : reports.isEmpty
-                            ? Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade400),
-                                    const SizedBox(height: 12),
-                                    const Text('Tidak ada laporan kendala sesuai kriteria.'),
-                                  ],
-                                ),
-                              )
-                            : ListView.separated(
-                                padding: const EdgeInsets.all(16.0),
-                                itemCount: reports.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                                itemBuilder: (context, index) {
-                                  final item = reports[index];
-                                  return _buildReportCard(item);
-                                },
-                              ),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (context, _) => _buildPage(context),
     );
   }
 
-  Widget _buildReportCard(SupportReportModel item) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _showReportDetailModal(item),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
+  Widget _buildPage(BuildContext context) {
+    final reports = _provider.reports;
+
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        item.ticketNumber,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildPriorityBadge(item.priority),
-                    ],
-                  ),
-                  _buildStatusBadge(item.status),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (item.subject.isNotEmpty)
-                Text(
-                  item.subject,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            children: <Widget>[
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter == 16 ? 8 : 16,
+                  gutter,
+                  10,
                 ),
-              const SizedBox(height: 4),
-              Text(
-                item.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const AdminPageHeader(
+                      title: 'Admin Support Center',
+                      subtitle:
+                          'Tangani tiket keluhan pengguna: ubah status, balas '
+                          'publik, dan catat tindak lanjut internal.',
                     ),
-                    child: Text(
-                      item.category,
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade800),
+                    const SizedBox(height: 14),
+                    AdminSearchField(
+                      controller: _searchController,
+                      hintText: 'Cari no tiket, subjek, deskripsi, email...',
+                      onSubmitted: (_) => _loadData(),
+                      onClear: _loadData,
                     ),
+                    const SizedBox(height: 10),
+              // Filter status/prioritas/kategori: digulir horizontal pada layar
+              // sempit agar tidak terpotong.
+              AdminFilterChipBar(
+                children: <Widget>[
+                  AdminDropdownField<String>(
+                    value: _statusFilter,
+                    items: const <DropdownMenuItem<String>>[
+                      DropdownMenuItem(
+                        value: 'all',
+                        child: Text('Status: Semua'),
+                      ),
+                      DropdownMenuItem(
+                        value: AppConstants.reportStatusOpen,
+                        child: Text('Status: Open'),
+                      ),
+                      DropdownMenuItem(
+                        value: AppConstants.reportStatusInProgress,
+                        child: Text('Status: In Progress'),
+                      ),
+                      DropdownMenuItem(
+                        value: AppConstants.reportStatusWaitingForUser,
+                        child: Text('Status: Menunggu User'),
+                      ),
+                      DropdownMenuItem(
+                        value: AppConstants.reportStatusResolved,
+                        child: Text('Status: Resolved'),
+                      ),
+                      DropdownMenuItem(
+                        value: AppConstants.reportStatusClosed,
+                        child: Text('Status: Closed'),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val == null) return;
+                      setState(() => _statusFilter = val);
+                      _loadData();
+                    },
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Email: ${item.contactEmail ?? "Tanpa Akun"}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  AdminDropdownField<String>(
+                    value: _priorityFilter,
+                    items: const <DropdownMenuItem<String>>[
+                      DropdownMenuItem(
+                        value: 'all',
+                        child: Text('Prioritas: Semua'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'urgent',
+                        child: Text('Prioritas: Urgent'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'high',
+                        child: Text('Prioritas: High'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'medium',
+                        child: Text('Prioritas: Medium'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'low',
+                        child: Text('Prioritas: Low'),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val == null) return;
+                      setState(() => _priorityFilter = val);
+                      _loadData();
+                    },
                   ),
-                ],
-              ),
-              const Divider(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Dibuat: ${item.createdAt.day}/${item.createdAt.month} ${item.createdAt.hour.toString().padLeft(2, '0')}:${item.createdAt.minute.toString().padLeft(2, '0')}',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: () => _showReportDetailModal(item),
-                    child: const Text('Detail & Tindak Lanjut'),
+                  AdminDropdownField<String>(
+                    value: _categoryFilter,
+                    items: const <DropdownMenuItem<String>>[
+                      DropdownMenuItem(
+                        value: 'all',
+                        child: Text('Kategori: Semua'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'PAYMENT',
+                        child: Text('Pembayaran'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'E_TICKET',
+                        child: Text('E-Tiket & QR'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'REGISTRATION',
+                        child: Text('Pendaftaran'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'EVENT',
+                        child: Text('Event & Moderasi'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'SCANNER',
+                        child: Text('Scanner Gate'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'ACCOUNT',
+                        child: Text('Akun Pengguna'),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val == null) return;
+                      setState(() => _categoryFilter = val);
+                      _loadData();
+                    },
                   ),
                 ],
               ),
             ],
           ),
         ),
+
+      // Reports List
+      Expanded(
+        child: _provider.isLoading
+            ? const AdminLoadingView(message: 'Memuat laporan...')
+            : _provider.error != null
+            ? AdminErrorView(
+                title: 'Gagal memuat laporan',
+                message: '${_provider.error}',
+                onRetry: _loadData,
+              )
+            : reports.isEmpty
+            ? const AdminEmptyView(
+                icon: Icons.inbox_outlined,
+                title: 'Tidak ada laporan kendala',
+                message:
+                    'Belum ada laporan yang cocok dengan filter saat ini.',
+              )
+            : ListView.separated(
+                padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
+                itemCount: reports.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) =>
+                    _buildReportCard(reports[index]),
+              ),
+      ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (widget.embedded) return content;
+    return AdminShell(brandHeader: true, child: content);
+  }
+
+  Widget _buildReportCard(SupportReportModel item) {
+    return AdminCard(
+      onTap: () => _showReportDetailModal(item),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      item.ticketNumber,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: AppTheme.offBlack,
+                      ),
+                    ),
+                    _buildPriorityBadge(item.priority),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildStatusBadge(item.status),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (item.subject.isNotEmpty)
+            Text(
+              item.subject,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+                height: 1.3,
+                color: AppTheme.offBlack,
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            item.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: AppTheme.slateGray,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              AdminStatusChip(label: item.category, dense: true),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Email: ${item.contactEmail ?? "Tanpa Akun"}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.slateGray,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'Dibuat: ${item.createdAt.day}/${item.createdAt.month} '
+                  '${item.createdAt.hour.toString().padLeft(2, '0')}:'
+                  '${item.createdAt.minute.toString().padLeft(2, '0')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.ashGray,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.softPeachBg,
+                  foregroundColor: AppTheme.primaryColor,
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => _showReportDetailModal(item),
+                child: const Text('Detail & Tindak Lanjut'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildPriorityBadge(String priority) {
-    Color bg;
-    Color fg;
-    String label = priority.toUpperCase();
-
+    final AdminTone tone;
     switch (priority.toLowerCase()) {
       case 'urgent':
-        bg = Colors.red.shade100;
-        fg = Colors.red.shade900;
-        break;
+        tone = AdminTone.danger;
       case 'high':
-        bg = Colors.orange.shade100;
-        fg = Colors.orange.shade900;
-        break;
+        tone = AdminTone.warning;
       case 'medium':
-        bg = const Color(0xFFFDF3F1);
-        fg = const Color(0xFFC94426);
-        break;
-      case 'low':
+        tone = AdminTone.brand;
       default:
-        bg = Colors.grey.shade200;
-        fg = Colors.grey.shade800;
-        break;
+        tone = AdminTone.neutral;
     }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
-      child: Text(
-        label,
-        style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.bold),
-      ),
+    return AdminStatusChip(
+      label: priority.toUpperCase(),
+      tone: tone,
+      dense: true,
     );
   }
 
   Widget _buildStatusBadge(String status) {
-    Color bg;
-    Color fg;
-    String label;
-
+    final String label;
+    final AdminTone tone;
     switch (status) {
       case AppConstants.reportStatusOpen:
-        bg = Colors.red.shade50;
-        fg = Colors.red.shade800;
         label = 'Open';
-        break;
+        tone = AdminTone.danger;
       case AppConstants.reportStatusInProgress:
-        bg = Colors.orange.shade50;
-        fg = Colors.orange.shade900;
         label = 'In Progress';
-        break;
+        tone = AdminTone.warning;
       case AppConstants.reportStatusWaitingForUser:
-        bg = const Color(0xFFFDF3F1);
-        fg = const Color(0xFFC94426);
         label = 'Menunggu User';
-        break;
+        tone = AdminTone.brand;
       case AppConstants.reportStatusResolved:
-        bg = Colors.green.shade50;
-        fg = Colors.green.shade800;
         label = 'Resolved';
-        break;
+        tone = AdminTone.success;
       case AppConstants.reportStatusClosed:
-        bg = Colors.grey.shade100;
-        fg = Colors.grey.shade800;
         label = 'Closed';
-        break;
+        tone = AdminTone.neutral;
       default:
-        bg = Colors.blue.shade50;
-        fg = Colors.blue.shade800;
         label = status;
+        tone = AdminTone.neutral;
     }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)),
-    );
+    return AdminStatusChip(label: label, tone: tone);
   }
 }
 
@@ -640,7 +665,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet> with SingleTicke
               Text(report.description, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 6),
               Text(
-                'Oleh: ${report.contactEmail ?? "Tamu"} • Ref: ${report.orderReference.isNotEmpty ? report.orderReference : "-"}',
+                'Oleh: ${report.contactEmail ?? "Tamu"} â€¢ Ref: ${report.orderReference.isNotEmpty ? report.orderReference : "-"}',
                 style: TextStyle(fontSize: 11, color: Colors.blue.shade800),
               ),
             ],
@@ -858,7 +883,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet> with SingleTicke
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    '${act.staffName ?? "Sistem"} • ${act.createdAt.day}/${act.createdAt.month} ${act.createdAt.hour.toString().padLeft(2, '0')}:${act.createdAt.minute.toString().padLeft(2, '0')}',
+                    '${act.staffName ?? "Sistem"} â€¢ ${act.createdAt.day}/${act.createdAt.month} ${act.createdAt.hour.toString().padLeft(2, '0')}:${act.createdAt.minute.toString().padLeft(2, '0')}',
                     style: const TextStyle(fontSize: 10, color: Colors.grey),
                   ),
                 ],

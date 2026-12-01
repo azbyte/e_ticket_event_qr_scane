@@ -1,4 +1,4 @@
-/// Admin platform tab navigation controller (PRD section 6.1, 7.6).
+﻿/// Admin platform tab navigation controller (PRD section 6.1, 7.6).
 ///
 /// Seamless navigation between Admin Overview Dashboard, Event Moderation & Global Events,
 /// Account Management, and Support Center.
@@ -15,6 +15,10 @@ import '../screens/account_management_screen.dart';
 import '../screens/admin_dashboard_screen.dart';
 import '../screens/event_moderation_screen.dart';
 import '../screens/report_management_screen.dart';
+import '../shell/admin_content_frame.dart';
+import '../shell/admin_shell.dart';
+import '../shell/admin_surface.dart';
+import '../shell/admin_widgets.dart';
 
 class AdminTabController extends StatefulWidget {
   const AdminTabController({
@@ -78,161 +82,122 @@ class _AdminTabControllerState extends State<AdminTabController>
   @override
   Widget build(BuildContext context) {
     final defaultScreens = <Widget>[
-      const AdminDashboardScreen(),
-      EventModerationScreen(repository: widget.eventRepository),
-      const AccountManagementScreen(),
-      ReportManagementScreen(reportProvider: _reportProvider),
+      const AdminDashboardScreen(embedded: true),
+      EventModerationScreen(
+        repository: widget.eventRepository,
+        embedded: true,
+      ),
+      const AccountManagementScreen(embedded: true),
+      ReportManagementScreen(
+        reportProvider: _reportProvider,
+        embedded: true,
+      ),
       const _AdminBusinessHubScreen(),
     ];
 
     final screens = widget.customScreens ?? defaultScreens;
     final visibleIndex = _currentIndex < screens.length ? _currentIndex : 0;
 
-    return Scaffold(
-      backgroundColor: AppTheme.surfaceColor,
-      body: FadeTransition(
+    // Kerangka (AppBar bersama, sidebar/desktop, bottom navigation) identik
+    // dengan halaman Organizer. Hanya isi halaman yang memudar saat tab
+    // berganti, sehingga AppBar dan navigasi tetap diam.
+    return AdminShell(
+      brandHeader: true,
+      selectedIndex: visibleIndex,
+      tabCount: screens.length,
+      onTabSelected: (index) => _selectTab(index, screens.length),
+      child: FadeTransition(
         opacity: _tabFade,
-        child: IndexedStack(
-          index: visibleIndex,
-          children: screens,
-        ),
-      ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: AppTheme.secondaryColor,
-          surfaceTintColor: Colors.transparent,
-          indicatorColor: AppTheme.primaryColor,
-          iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const IconThemeData(color: AppTheme.pureWhite);
-            }
-            return const IconThemeData(color: AppTheme.ashGray);
-          }),
-          labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const TextStyle(
-                color: AppTheme.pureWhite,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              );
-            }
-            return const TextStyle(
-              color: AppTheme.ashGray,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            );
-          }),
-        ),
-        child: NavigationBar(
-          selectedIndex: visibleIndex,
-          backgroundColor: AppTheme.secondaryColor,
-          indicatorColor: AppTheme.primaryColor,
-          onDestinationSelected: (idx) => _selectTab(idx, screens.length),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.admin_panel_settings_outlined),
-              selectedIcon: Icon(Icons.admin_panel_settings),
-              label: 'Dashboard',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.approval_outlined),
-              selectedIcon: Icon(Icons.approval),
-              label: 'Moderasi',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.manage_accounts_outlined),
-              selectedIcon: Icon(Icons.manage_accounts),
-              label: 'Akun',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.support_agent_outlined),
-              selectedIcon: Icon(Icons.support_agent),
-              label: 'Support',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.business_center_outlined),
-              selectedIcon: Icon(Icons.business_center),
-              label: 'Bisnis',
-            ),
-          ].take(screens.length).toList(),
-        ),
+        child: IndexedStack(index: visibleIndex, children: screens),
       ),
     );
   }
 }
 
+/// Hub modul bisnis Admin (isi tab "Bisnis").
+///
+/// Hanya menyusun ulang tampilan daftar modul; rute, urutan, dan aksinya tetap.
 class _AdminBusinessHubScreen extends StatelessWidget {
   const _AdminBusinessHubScreen();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppTheme.surfaceColor,
-        appBar: AppBar(
-          title: const Text('Modul Bisnis Platform'),
-          backgroundColor: AppTheme.pureWhite,
-          foregroundColor: AppTheme.offBlack,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AdminSurface.gutterFor(constraints.maxWidth);
+        return AdminContentFrame(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 32),
+            children: <Widget>[
+              const AdminPageHeader(
+                title: 'Modul Bisnis Platform',
+                subtitle:
+                    'Paket layanan, langganan organizer, transaksi, '
+                    'pengaturan, dan audit tindakan admin.',
+              ),
+              const SizedBox(height: 16),
+              AdminCard(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  children: <Widget>[
+                    _BusinessRouteTile(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Manajemen Paket Layanan',
+                      route: AppRoutes.adminPackages,
+                    ),
+                    const _BusinessDivider(),
+                    _BusinessRouteTile(
+                      icon: Icons.card_membership_outlined,
+                      title: 'Langganan Organizer',
+                      route: AppRoutes.adminSubscriptions,
+                    ),
+                    const _BusinessDivider(),
+                    _BusinessRouteTile(
+                      icon: Icons.monetization_on_outlined,
+                      title: 'Transaksi & Pendapatan',
+                      route: AppRoutes.adminTransactions,
+                    ),
+                    const _BusinessDivider(),
+                    _BusinessRouteTile(
+                      icon: Icons.settings_outlined,
+                      title: 'Pengaturan Platform',
+                      route: AppRoutes.adminSettings,
+                    ),
+                    const _BusinessDivider(),
+                    _BusinessRouteTile(
+                      icon: Icons.history_outlined,
+                      title: 'Audit Log',
+                      route: AppRoutes.adminAuditLog,
+                    ),
+                    const _BusinessDivider(),
+                    _BusinessRouteTile(
+                      icon: Icons.person_outline,
+                      title: 'Profil Administrator',
+                      route: AppRoutes.adminProfile,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Card(
-              color: AppTheme.pureWhite,
-              elevation: 0,
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppTheme.subtleGray),
-              ),
-              child: const Column(
-                children: [
-                  _BusinessRouteTile(
-                    icon: Icons.inventory_2_outlined,
-                    title: 'Manajemen Paket Layanan',
-                    route: AppRoutes.adminPackages,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.card_membership_outlined,
-                    title: 'Langganan Organizer',
-                    route: AppRoutes.adminSubscriptions,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.monetization_on_outlined,
-                    title: 'Transaksi & Pendapatan',
-                    route: AppRoutes.adminTransactions,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.settings_outlined,
-                    title: 'Pengaturan Platform',
-                    route: AppRoutes.adminSettings,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.history_outlined,
-                    title: 'Audit Log',
-                    route: AppRoutes.adminAuditLog,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.person_outline,
-                    title: 'Profil Administrator',
-                    route: AppRoutes.adminProfile,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
+        );
+      },
+    );
+  }
+}
+
+/// Garis pemisah antar item di dalam satu permukaan kartu.
+class _BusinessDivider extends StatelessWidget {
+  const _BusinessDivider();
+
+  @override
+  Widget build(BuildContext context) => const Divider(
+    height: 1,
+    thickness: 1,
+    color: AppTheme.subtleGray,
+    indent: 16,
+    endIndent: 16,
+  );
 }
 
 class _BusinessRouteTile extends StatelessWidget {
@@ -248,12 +213,21 @@ class _BusinessRouteTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: Icon(icon, color: AppTheme.primaryColor),
-        title: Text(
-          title,
-          style: const TextStyle(color: AppTheme.offBlack, fontWeight: FontWeight.w600),
-        ),
-        trailing: const Icon(Icons.chevron_right, color: AppTheme.slateGray),
-        onTap: () => Navigator.pushNamed(context, route),
-      );
+    leading: Icon(icon, color: AppTheme.primaryColor),
+    title: Text(
+      title,
+      style: const TextStyle(
+        color: AppTheme.offBlack,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+      ),
+    ),
+    trailing: const Icon(
+      Icons.chevron_right,
+      size: 20,
+      color: AppTheme.slateGray,
+    ),
+    onTap: () => Navigator.pushNamed(context, route),
+  );
 }
+
