@@ -1,7 +1,7 @@
 /// Admin platform tab navigation controller (PRD section 6.1, 7.6).
 ///
 /// Seamless navigation between Admin Overview Dashboard, Event Moderation & Global Events,
-/// Account Management, and Support Center.
+/// Account Management, Support Center, and Admin Profile.
 library;
 
 import 'package:flutter/material.dart';
@@ -9,10 +9,10 @@ import 'package:flutter/material.dart';
 import '../../../core/navigation/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/report_provider.dart';
-import '../../../routes/app_routes.dart';
 import '../../../services/organizer_events/organizer_event_repository.dart';
 import '../screens/account_management_screen.dart';
 import '../screens/admin_dashboard_screen.dart';
+import '../screens/admin_profile_screen.dart';
 import '../screens/event_moderation_screen.dart';
 import '../screens/report_management_screen.dart';
 
@@ -82,7 +82,7 @@ class _AdminTabControllerState extends State<AdminTabController>
       EventModerationScreen(repository: widget.eventRepository),
       const AccountManagementScreen(),
       ReportManagementScreen(reportProvider: _reportProvider),
-      const _AdminBusinessHubScreen(),
+      const AdminProfileScreen(),
     ];
 
     final screens = widget.customScreens ?? defaultScreens;
@@ -150,110 +150,13 @@ class _AdminTabControllerState extends State<AdminTabController>
               label: 'Support',
             ),
             NavigationDestination(
-              icon: Icon(Icons.business_center_outlined),
-              selectedIcon: Icon(Icons.business_center),
-              label: 'Bisnis',
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profil',
             ),
           ].take(screens.length).toList(),
         ),
       ),
     );
   }
-}
-
-class _AdminBusinessHubScreen extends StatelessWidget {
-  const _AdminBusinessHubScreen();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppTheme.surfaceColor,
-        appBar: AppBar(
-          title: const Text('Modul Bisnis Platform'),
-          backgroundColor: AppTheme.pureWhite,
-          foregroundColor: AppTheme.offBlack,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-          ),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Card(
-              color: AppTheme.pureWhite,
-              elevation: 0,
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppTheme.subtleGray),
-              ),
-              child: const Column(
-                children: [
-                  _BusinessRouteTile(
-                    icon: Icons.inventory_2_outlined,
-                    title: 'Manajemen Paket Layanan',
-                    route: AppRoutes.adminPackages,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.card_membership_outlined,
-                    title: 'Langganan Organizer',
-                    route: AppRoutes.adminSubscriptions,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.monetization_on_outlined,
-                    title: 'Transaksi & Pendapatan',
-                    route: AppRoutes.adminTransactions,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.settings_outlined,
-                    title: 'Pengaturan Platform',
-                    route: AppRoutes.adminSettings,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.history_outlined,
-                    title: 'Audit Log',
-                    route: AppRoutes.adminAuditLog,
-                  ),
-                  Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
-                  _BusinessRouteTile(
-                    icon: Icons.person_outline,
-                    title: 'Profil Administrator',
-                    route: AppRoutes.adminProfile,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
-class _BusinessRouteTile extends StatelessWidget {
-  const _BusinessRouteTile({
-    required this.icon,
-    required this.title,
-    required this.route,
-  });
-
-  final IconData icon;
-  final String title;
-  final String route;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-        leading: Icon(icon, color: AppTheme.primaryColor),
-        title: Text(
-          title,
-          style: const TextStyle(color: AppTheme.offBlack, fontWeight: FontWeight.w600),
-        ),
-        trailing: const Icon(Icons.chevron_right, color: AppTheme.slateGray),
-        onTap: () => Navigator.pushNamed(context, route),
-      );
 }
