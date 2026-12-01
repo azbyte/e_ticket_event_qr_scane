@@ -357,8 +357,8 @@ class _PublicRegistrationConfirmScreenState
               Expanded(
                 child: Text(
                   ticketPrice > 0
-                      ? 'Biaya layanan (Virtual Account)'
-                      : 'Biaya layanan',
+                      ? 'Biaya admin (10%)'
+                      : 'Biaya admin',
                   style: const TextStyle(
                     fontSize: 12.5,
                     color: AppTheme.slateGray,
