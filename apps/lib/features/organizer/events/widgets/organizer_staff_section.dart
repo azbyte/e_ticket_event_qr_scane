@@ -288,13 +288,11 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                   ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             const Text(
-              'Tambahkan staf dengan nama saja. Sistem membuat kode akses '
-              'unik untuk setiap staf; staf tidak perlu memiliki akun.',
+              'Kelola staf pemindai tiket tanpa akun.',
               style: TextStyle(
                 fontSize: 12,
-                height: 1.45,
                 color: AppTheme.slateGray,
               ),
             ),
@@ -350,7 +348,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
-                  'Tautan akses staf · satu untuk semua staf',
+                  'Tautan akses staf',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -376,7 +374,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             padding: const EdgeInsets.only(right: 8),
             child: link == null
                 ? const Text(
-                    'Tautan belum dapat dibuat. Muat ulang halaman ini.',
+                    'Tautan belum tersedia.',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: AppTheme.slateGray,
@@ -385,22 +383,20 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                 : SelectableText(
                     link,
                     key: const Key('staff-access-link'),
-                    maxLines: 2,
+                    maxLines: 1,
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: AppTheme.slateGray,
                     ),
                   ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           const Padding(
             padding: EdgeInsets.only(right: 8),
             child: Text(
-              'Bagikan tautan ini ke seluruh staf event. Setiap staf masuk dengan '
-              'kode akses miliknya; tautan saja tidak memberi akses scanner.',
+              'Masuk memakai kode akses masing-masing staf.',
               style: TextStyle(
                 fontSize: 11,
-                height: 1.4,
                 color: AppTheme.slateGray,
               ),
             ),
