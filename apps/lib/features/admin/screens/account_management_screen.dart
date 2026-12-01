@@ -106,9 +106,7 @@ class AccountManagementScreen extends StatefulWidget {
   State<AccountManagementScreen> createState() => _AccountManagementScreenState();
 }
 
-class _AccountManagementScreenState extends State<AccountManagementScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _AccountManagementScreenState extends State<AccountManagementScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _statusFilter = 'all'; // all, active, disabled
   List<PlatformAccountItem> _accounts = [];
@@ -192,7 +190,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
     if (AppConfig.mockMode || _isTestEnvironment) {
       _accounts = List.from(_mockAccounts);
     } else {
@@ -240,17 +237,12 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
 
   @override
   void dispose() {
-    _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<PlatformAccountItem> _getFilteredAccounts(String? targetRole) {
+  List<PlatformAccountItem> _getFilteredAccounts() {
     var list = List<PlatformAccountItem>.from(_accounts);
-
-    if (targetRole != null) {
-      list = list.where((a) => a.role == targetRole).toList();
-    }
 
     if (_statusFilter == 'active') {
       list = list.where((a) => !a.isDisabled).toList();
@@ -492,14 +484,6 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pengelolaan Akun Platform'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'Semua Akun'),
-            Tab(text: 'Organizer'),
-            Tab(text: 'Participant'),
-          ],
-        ),
       ),
       body: Column(
         children: [
@@ -559,31 +543,19 @@ class _AccountManagementScreenState extends State<AccountManagementScreen>
 
           const Divider(height: 1),
 
-          // Tab Views
+          // Accounts List
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : TabBarView(
-                    controller: _tabController,
-                    children: [
-                      // Tab 1: Semua Akun
-                      _buildAccountsList(null, currentUserId),
-
-                      // Tab 2: Organizer
-                      _buildAccountsList('organizer', currentUserId),
-
-                      // Tab 3: Participant
-                      _buildAccountsList('attendee', currentUserId),
-                    ],
-                  ),
+                : _buildAccountsList(currentUserId),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAccountsList(String? targetRole, String? currentUserId) {
-    final accounts = _getFilteredAccounts(targetRole);
+  Widget _buildAccountsList(String? currentUserId) {
+    final accounts = _getFilteredAccounts();
 
     if (accounts.isEmpty) {
       return Center(
