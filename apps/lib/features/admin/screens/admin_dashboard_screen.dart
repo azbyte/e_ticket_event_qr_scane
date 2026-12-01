@@ -370,20 +370,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text('Super Admin Dashboard'),
-        leading: Consumer<AuthProvider>(
-          builder: (context, auth, _) {
-            final name = auth.user?.name ?? 'Admin';
-            return IconButton(
-              tooltip: 'Profil',
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.adminProfile),
-              icon: CircleAvatar(
-                radius: 17,
-                child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'A'),
-              ),
-            );
-          },
-        ),
         actions: [
           IconButton(
             tooltip: 'Notifikasi',
@@ -835,53 +823,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       other: otherCount + completedCount,
                     ),
 
-                    const SizedBox(height: 20),
-
-                    // SECTION 5: MODUL UTAMA OPERASIONAL
-                    const Text(
-                      'Navigasi Modul Operasional',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(child: Icon(Icons.manage_accounts)),
-                        title: const Text('Pengelolaan akun'),
-                        subtitle: const Text('Kelola akun Organizer, Participant, status penangguhan.'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.adminAccounts,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(child: Icon(Icons.approval)),
-                        title: const Text('Moderasi & Semua Event Platform'),
-                        subtitle: const Text('Setujui, tolak, minta revisi, atau tangguhkan event.'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.adminEventModeration,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(child: Icon(Icons.support_agent)),
-                        title: const Text('Admin Support Center'),
-                        subtitle: const Text('Tangani tiket keluhan, catatan internal, dan balasan.'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.adminReports,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                   ],
                 );
               },
