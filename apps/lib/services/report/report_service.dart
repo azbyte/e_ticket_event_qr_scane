@@ -327,7 +327,8 @@ class ReportService {
       return newReport.toJson();
     }
 
-    return _api.post('/support-reports', body: payload);
+    final result = await _api.post('/support-reports', body: payload);
+    return _unwrapReportMap(result);
   }
 
   /// Lists reports with optional filter (status, category, priority, query keyword).
@@ -368,9 +369,24 @@ class ReportService {
       return list.map((r) => r.toJson()).toList();
     }
 
-    final result = await _api.get('/support-reports', query: query);
-    final data = result['data'] as List? ?? [];
-    return data.cast<Map<String, dynamic>>();
+    final cleanQuery = <String, dynamic>{};
+    if (query != null) {
+      for (final entry in query.entries) {
+        final val = entry.value?.toString().trim() ?? '';
+        if (val.isEmpty || val.toLowerCase() == 'all') continue;
+        cleanQuery[entry.key] = val;
+      }
+    }
+
+    final result = await _api.get(
+      '/support-reports',
+      query: cleanQuery.isEmpty ? null : cleanQuery,
+    );
+    final data = (result['reports'] ?? result['data']) as List? ?? [];
+    return data
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   /// Gets single report details by ID or Ticket Number.
@@ -383,7 +399,16 @@ class ReportService {
       );
       return report.toJson();
     }
-    return _api.get('/support-reports/$reportId');
+    final result = await _api.get('/support-reports/$reportId');
+    return _unwrapReportMap(result);
+  }
+
+  static Map<String, dynamic> _unwrapReportMap(Map<String, dynamic> response) {
+    final nested = response['report'] ?? response['data'];
+    if (nested is Map) {
+      return Map<String, dynamic>.from(nested);
+    }
+    return response;
   }
 
   /// Updates report status and appends admin activity.

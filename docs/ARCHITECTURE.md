@@ -155,6 +155,13 @@ sebagai fallback.
   event milik Organizer, bukan hanya `recent_events` yang dibatasi backend 5
   baris) dan menyaring nama event di memori. Pencarian tidak memanggil endpoint
   tulis dan tidak mengubah data.
+- Pemuatan Dashboard mengambil daftar event dan ringkasan operasional secara
+  paralel; statistik yang tidak disajikan ulang dari endpoint overview dihitung
+  dari hasil tersebut. Endpoint `/organizer/events/summaries` mengagregasi
+  seluruh metrik milik Organizer dalam satu query ber-owner-scope, bukan query
+  berulang untuk setiap event. Pemuatan Dashboard memiliki batas waktu dan
+  pemanggilan ulang selama request aktif digabung; respons dari percobaan lama
+  diabaikan setelah timeout atau retry.
 
 ### Animasi navigasi
 

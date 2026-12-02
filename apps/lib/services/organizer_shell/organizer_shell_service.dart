@@ -71,39 +71,69 @@ class OrganizerShellService {
 
   /// Loads a summary for events owned by [organizerId].
   ///
-  /// Ketiga permintaan hanya membutuhkan [organizerId] dan tidak saling
-  /// bergantung, jadi dijalankan paralel. Sebelumnya dipanggil berurutan
-  /// sehingga waktu muat Dashboard = jumlah ketiga round-trip; sekarang =
-  /// round-trip terlama. `Future.wait` meneruskan error pertama apa adanya
-  /// sehingga pesan kegagalan ke UI tidak berubah.
+  /// Daftar event dan ringkasan operasional dimuat paralel. Data overview
+  /// diturunkan dari keduanya agar Dashboard tidak meminta agregasi ketiga yang
+  /// menghitung ulang statistik setiap event di server.
   Future<OrganizerDashboardMetrics> getDashboardMetrics(
     String organizerId,
   ) async {
     final responses = await Future.wait<Object>([
       _repository.listEvents(ownerId: organizerId),
       _repository.eventSummaries(ownerId: organizerId),
-      _repository.overview(ownerId: organizerId),
     ]);
     final events = responses[0] as List<EventModel>;
-    final summaries =
-        responses[1] as Map<String, OrganizerEventSummary>;
-    final overview = responses[2] as OrganizerOverview;
+    final summaries = responses[1] as Map<String, OrganizerEventSummary>;
+    final eventSummaries = events
+        .map(
+          (event) =>
+              summaries[event.id] ?? OrganizerEventSummary.empty(event.id),
+        )
+        .toList(growable: false);
+    final ticketsSold = eventSummaries.fold<int>(
+      0,
+      (total, summary) => total + summary.ticketsSold,
+    );
+    final pendingOrders = eventSummaries.fold<int>(
+      0,
+      (total, summary) => total + summary.pendingOrders,
+    );
+    final participants = eventSummaries.fold<int>(
+      0,
+      (total, summary) => total + summary.participants,
+    );
+    final checkedIn = eventSummaries.fold<int>(
+      0,
+      (total, summary) => total + summary.checkedIn,
+    );
+    final grossSales = eventSummaries.fold<double>(
+      0,
+      (total, summary) => total + summary.grossSales,
+    );
 
     return OrganizerDashboardMetrics(
       totalEvents: events.length,
-      draftEvents: overview.draftCount,
-      pendingReviewEvents: overview.pendingReviewCount,
-      revisionEvents: overview.revisionCount,
-      publishedEvents: overview.publishedCount,
-      totalTicketsSold: overview.ticketsSold,
-      pendingOrders: overview.pendingOrders,
-      totalParticipants: overview.participants,
-      attendeesCheckedIn: overview.checkedIn,
-      grossSales: overview.grossSales,
-      checkInRate: overview.participants == 0
-          ? 0
-          : overview.checkedIn / overview.participants,
-      recentEvents: overview.recentEvents
+      draftEvents: events
+          .where((event) => event.status == OrganizerEventStatus.draft)
+          .length,
+      pendingReviewEvents: events
+          .where((event) => event.status == OrganizerEventStatus.pendingReview)
+          .length,
+      revisionEvents: events
+          .where(
+            (event) => event.status == OrganizerEventStatus.revisionRequested,
+          )
+          .length,
+      publishedEvents: events
+          .where((event) => OrganizerEventStatus.isPublishedLike(event.status))
+          .length,
+      totalTicketsSold: ticketsSold,
+      pendingOrders: pendingOrders,
+      totalParticipants: participants,
+      attendeesCheckedIn: checkedIn,
+      grossSales: grossSales,
+      checkInRate: participants == 0 ? 0 : checkedIn / participants,
+      recentEvents: events
+          .take(5)
           .map((event) => _eventEntry(event, summaries[event.id]))
           .toList(growable: false),
       events: events

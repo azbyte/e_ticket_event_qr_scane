@@ -8,15 +8,21 @@ import '../../models/report/support_report_model.dart';
 import '../report/report_service.dart';
 
 class ComplaintReplyModel {
-  final String sender; // 'Admin Platform' or 'Penyelenggara'
+  final String sender; // e.g. 'Admin Platform' or organizer name
+  final String senderRole; // 'Admin Platform' | 'Penyelenggara' | 'Pelapor'
   final String message;
   final DateTime sentAt;
 
   const ComplaintReplyModel({
     required this.sender,
+    this.senderRole = 'Admin Platform',
     required this.message,
     required this.sentAt,
   });
+
+  bool get isFromAdmin =>
+      senderRole.toLowerCase().contains('admin') ||
+      sender.toLowerCase().contains('admin');
 }
 
 class OrganizerComplaintModel {
@@ -62,15 +68,16 @@ class OrganizerFaqItem {
 }
 
 class OrganizerSupportService {
-  OrganizerSupportService._internal();
+  final ReportService _reportService;
+
+  OrganizerSupportService._internal([ReportService? reportService])
+      : _reportService = reportService ?? ReportService();
   static final OrganizerSupportService instance =
       OrganizerSupportService._internal();
-  factory OrganizerSupportService() => instance;
-
-  static const String demoOrganizerId = 'org-001';
-  static const String demoOrganizerEmail = 'nadia@demo.eticket.local';
-
-  final ReportService _reportService = ReportService();
+  factory OrganizerSupportService({ReportService? reportService}) =>
+      reportService == null
+          ? instance
+          : OrganizerSupportService._internal(reportService);
 
   static const List<OrganizerFaqItem> _faqList = [
     OrganizerFaqItem(
@@ -106,7 +113,7 @@ class OrganizerSupportService {
           .map(
             (report) => SupportReportModel.fromJson(report),
           )
-          .where((report) => report.userId == organizerId)
+          .where((report) => report.userId == null || report.userId == organizerId)
           .map(_toOrganizerComplaint)
           .toList(growable: false),
     );
@@ -131,10 +138,9 @@ class OrganizerSupportService {
   }
 
   OrganizerComplaintModel _toOrganizerComplaint(SupportReportModel report) {
-    final token = report.statusToken;
-    if (token == null || token.isEmpty) {
-      throw StateError('Laporan ${report.id} tidak memiliki token status.');
-    }
+    final token = (report.statusToken ?? '').isNotEmpty
+        ? report.statusToken!
+        : report.id;
 
     return OrganizerComplaintModel(
       id: report.id,
@@ -145,13 +151,14 @@ class OrganizerSupportService {
       category: _toOrganizerCategory(report.category),
       subject: report.subject,
       description: report.description,
-      status: report.status,
+      status: ReportStatusMeta.normalizeCode(report.status),
       createdAt: report.createdAt,
       updatedAt: report.updatedAt,
       replies: report.replies
           .map(
             (reply) => ComplaintReplyModel(
               sender: reply.senderName,
+              senderRole: reply.senderRole,
               message: reply.message,
               sentAt: reply.createdAt,
             ),
@@ -162,23 +169,27 @@ class OrganizerSupportService {
 
   String _toReportCategory(String category) => switch (category) {
         'Moderasi Event' => 'EVENT',
+        'Undangan Staf' => 'ACCOUNT',
+        'Scanner & Check-in' => 'SCANNER',
+        'Scanner' => 'SCANNER',
+        'Paket & Langganan' => 'SUBSCRIPTION',
+        'Langganan' => 'SUBSCRIPTION',
         'Pembayaran' => 'PAYMENT',
         'Tiket Elektronik' => 'E_TICKET',
-        'Scanner' => 'SCANNER',
         'Akun' => 'ACCOUNT',
-        'Langganan' => 'SUBSCRIPTION',
         'Transaksi' => 'TRANSACTION',
         _ => 'OTHER',
       };
 
-  String _toOrganizerCategory(String category) => switch (category) {
+  String _toOrganizerCategory(String category) => switch (category.toUpperCase()) {
         'EVENT' => 'Moderasi Event',
         'PAYMENT' => 'Pembayaran',
         'E_TICKET' => 'Tiket Elektronik',
-        'SCANNER' => 'Scanner',
-        'ACCOUNT' => 'Akun',
-        'SUBSCRIPTION' => 'Langganan',
+        'SCANNER' => 'Scanner & Check-in',
+        'ACCOUNT' => 'Undangan Staf & Akun',
+        'SUBSCRIPTION' => 'Paket & Langganan',
         'TRANSACTION' => 'Transaksi',
+        'OTHER' => 'Lainnya',
         _ => category,
       };
 

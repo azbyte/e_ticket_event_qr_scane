@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:e_ticket_event_qr_scane/core/config/app_config.dart';
 import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/screens/organizer_dashboard_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/organizer/shell/organizer_page_background.dart';
@@ -21,30 +24,78 @@ class _FakeRepository implements OrganizerEventRepository {
     this.events = const <EventModel>[],
     this.summaries = const <String, OrganizerEventSummary>{},
     this.dashboardOverview = const OrganizerOverview(),
+    this.failFirstEventLoad = false,
   });
 
   final List<EventModel> events;
   final Map<String, OrganizerEventSummary> summaries;
   final OrganizerOverview dashboardOverview;
+  final bool failFirstEventLoad;
+  int listEventsCalls = 0;
+  int eventSummariesCalls = 0;
+  int overviewCalls = 0;
 
   @override
   Future<List<EventModel>> listEvents({
     required String ownerId,
     String search = '',
     OrganizerEventFilter filter = OrganizerEventFilter.all,
-  }) async => events;
+  }) async {
+    listEventsCalls += 1;
+    if (failFirstEventLoad && listEventsCalls == 1) {
+      throw Exception('temporary failure');
+    }
+    return events;
+  }
 
   @override
   Future<Map<String, OrganizerEventSummary>> eventSummaries({
     required String ownerId,
-  }) async => summaries;
+  }) async {
+    eventSummariesCalls += 1;
+    return summaries;
+  }
 
   @override
-  Future<OrganizerOverview> overview({required String ownerId}) async =>
-      dashboardOverview;
+  Future<OrganizerOverview> overview({required String ownerId}) async {
+    overviewCalls += 1;
+    return dashboardOverview;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _HangingFirstRequestRepository extends _FakeRepository {
+  _HangingFirstRequestRepository({
+    required super.events,
+    required super.summaries,
+  });
+
+  final firstEvents = Completer<List<EventModel>>();
+  final firstSummaries = Completer<Map<String, OrganizerEventSummary>>();
+
+  @override
+  Future<List<EventModel>> listEvents({
+    required String ownerId,
+    String search = '',
+    OrganizerEventFilter filter = OrganizerEventFilter.all,
+  }) {
+    listEventsCalls += 1;
+    return listEventsCalls == 1
+        ? firstEvents.future
+        : Future<List<EventModel>>.value(events);
+  }
+
+  @override
+  Future<Map<String, OrganizerEventSummary>> eventSummaries({
+    required String ownerId,
+  }) {
+    eventSummariesCalls += 1;
+    return eventSummariesCalls == 1
+        ? firstSummaries.future
+        : Future<Map<String, OrganizerEventSummary>>.value(summaries);
+  }
 }
 
 class _FakeAuthService extends AuthService {
@@ -147,6 +198,52 @@ void main() {
     ),
   );
 
+  test(
+    'dashboard aggregates all event summaries without overview request',
+    () async {
+      final metricsRepository = _FakeRepository(
+        events: <EventModel>[
+          _event(id: 'evt-published'),
+          _event(id: 'evt-draft', status: OrganizerEventStatus.draft),
+        ],
+        summaries: const <String, OrganizerEventSummary>{
+          'evt-published': OrganizerEventSummary(
+            eventId: 'evt-published',
+            status: OrganizerEventStatus.published,
+            ticketsSold: 3,
+            pendingOrders: 2,
+            participants: 3,
+            checkedIn: 1,
+            grossSales: 15000,
+          ),
+          'evt-draft': OrganizerEventSummary(
+            eventId: 'evt-draft',
+            status: OrganizerEventStatus.draft,
+            ticketsSold: 2,
+            participants: 1,
+            checkedIn: 1,
+            grossSales: 5000,
+          ),
+        },
+      );
+
+      final metrics = await OrganizerShellService.forRepository(
+        metricsRepository,
+      ).getDashboardMetrics('user-organizer-1');
+
+      expect(metrics.totalEvents, 2);
+      expect(metrics.draftEvents, 1);
+      expect(metrics.publishedEvents, 1);
+      expect(metrics.totalTicketsSold, 5);
+      expect(metrics.pendingOrders, 2);
+      expect(metrics.totalParticipants, 4);
+      expect(metrics.attendeesCheckedIn, 2);
+      expect(metrics.grossSales, 20000);
+      expect(metrics.checkInRate, 0.5);
+      expect(metricsRepository.overviewCalls, 0);
+    },
+  );
+
   testWidgets('menampilkan app bar, sapaan, heading, dan daftar acara', (
     tester,
   ) async {
@@ -184,10 +281,85 @@ void main() {
     expect(find.text('Kelola'), findsNWidgets(2));
     expect(find.text('Dipublikasikan'), findsNWidgets(2));
 
+    expect(repository.listEventsCalls, 1);
+    expect(repository.eventSummariesCalls, 1);
+    expect(repository.overviewCalls, 0);
+
     // Tombol Tambah Acara tampil sebagai extended FAB berlabel.
     expect(find.byKey(const Key('dashboard-create-event-fab')), findsOneWidget);
     expect(find.text('Tambah Acara'), findsOneWidget);
   });
+
+  testWidgets('gagal memuat berhenti dan tombol coba lagi memulihkan data', (
+    tester,
+  ) async {
+    final retryRepository = _FakeRepository(
+      events: <EventModel>[_event(title: 'Event setelah retry')],
+      failFirstEventLoad: true,
+    );
+
+    await tester.pumpWidget(_app(repository: retryRepository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Exception: temporary failure'), findsOneWidget);
+    expect(find.text('Memuat event Anda...'), findsNothing);
+
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Event setelah retry'), findsOneWidget);
+    expect(retryRepository.listEventsCalls, 2);
+    expect(retryRepository.eventSummariesCalls, 2);
+    expect(retryRepository.overviewCalls, 0);
+  });
+
+  testWidgets(
+    'timeout menghentikan loading dan respons lama tidak menimpa retry',
+    (tester) async {
+      final retryRepository = _HangingFirstRequestRepository(
+        events: <EventModel>[_event(title: 'Event setelah timeout')],
+        summaries: const <String, OrganizerEventSummary>{
+          'evt-1': OrganizerEventSummary(
+            eventId: 'evt-1',
+            status: OrganizerEventStatus.published,
+            ticketsSold: 1,
+            participants: 1,
+          ),
+        },
+      );
+
+      await tester.pumpWidget(_app(repository: retryRepository));
+      await tester.pump();
+      expect(find.text('Memuat event Anda...'), findsOneWidget);
+
+      await tester.pump(Duration(seconds: AppConfig.receiveTimeoutSeconds));
+      expect(
+        find.text(
+          'Pemuatan dashboard melewati batas waktu. Periksa koneksi lalu coba lagi.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Memuat event Anda...'), findsNothing);
+
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Event setelah timeout'), findsOneWidget);
+
+      retryRepository.firstEvents.complete(<EventModel>[
+        _event(id: 'evt-stale', title: 'Respons lama'),
+      ]);
+      retryRepository.firstSummaries.complete(
+        const <String, OrganizerEventSummary>{},
+      );
+      await tester.pump();
+
+      expect(find.text('Event setelah timeout'), findsOneWidget);
+      expect(find.text('Respons lama'), findsNothing);
+      expect(retryRepository.listEventsCalls, 2);
+      expect(retryRepository.eventSummariesCalls, 2);
+      expect(retryRepository.overviewCalls, 0);
+    },
+  );
 
   testWidgets('bottom navigation Dashboard, Scan QR, dan Profil tersedia', (
     tester,

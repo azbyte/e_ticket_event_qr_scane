@@ -6,6 +6,7 @@
 library;
 
 import 'package:e_ticket_event_qr_scane/core/theme/app_theme.dart';
+import 'package:e_ticket_event_qr_scane/core/errors/app_exception.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/admin_profile_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/tabs/admin_tab_controller.dart';
@@ -76,6 +77,21 @@ Future<void> _setSurface(WidgetTester tester, Size size) async {
 }
 
 void main() {
+  test('pesan ringkasan Admin membedakan koneksi dan sesi', () {
+    expect(
+      adminOverviewErrorMessage(
+        const NetworkException('Tidak dapat terhubung ke server'),
+      ),
+      contains('Backend belum dapat dijangkau'),
+    );
+    expect(
+      adminOverviewErrorMessage(
+        const AuthException('Sesi tidak berlaku', statusCode: 401),
+      ),
+      contains('Masuk ulang'),
+    );
+  });
+
   testWidgets('tab Admin memakai bottom navigation pada layar ponsel', (
     tester,
   ) async {

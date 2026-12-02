@@ -87,10 +87,9 @@ class RegistrationQrView extends StatelessWidget {
           ? qrBox
           : Tooltip(
               message: 'Ketuk untuk mengunduh QR',
-              child: InkWell(
+              child: GestureDetector(
                 key: const Key('registration-qr-download-tap'),
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(12),
                 child: qrBox,
               ),
             ),

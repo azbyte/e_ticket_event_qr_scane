@@ -87,13 +87,31 @@ const getEvents = asyncHandler(async (req, res) => {
     paramIndex += 1;
   }
 
+  let paginationSql = '';
+  const limit = Number.parseInt(String(req.query.limit || ''), 10);
+  const offset = Number.parseInt(String(req.query.offset || ''), 10);
+  if (Number.isInteger(limit) && limit > 0) {
+    paginationSql += ` LIMIT $${paramIndex}`;
+    params.push(Math.min(limit, 100));
+    paramIndex += 1;
+  }
+  if (paginationSql && Number.isInteger(offset) && offset >= 0) {
+    paginationSql += ` OFFSET $${paramIndex}`;
+    params.push(offset);
+  }
+
   const rows = await query(
-    `SELECT ${EVENT_SELECT_ALIAS} ${EVENT_FROM} WHERE ${conditions.join(' AND ')} ORDER BY e.created_at DESC`,
+    `SELECT ${EVENT_SELECT_ALIAS} ${EVENT_FROM} WHERE ${conditions.join(' AND ')} ORDER BY e.created_at DESC${paginationSql}`,
     params
   );
   const events = rows.map((r) => serializeEvent(attachCategory(r)));
 
-  res.json({ success: true, count: events.length, events });
+  res.json({
+    success: true,
+    count: events.length,
+    events,
+    ...(paginationSql ? { pagination: { limit: limit > 0 ? Math.min(limit, 100) : null, offset: Number.isInteger(offset) && offset >= 0 ? offset : 0 } } : {}),
+  });
 });
 
 const getEventById = asyncHandler(async (req, res) => {
@@ -135,12 +153,30 @@ const getMyEvents = asyncHandler(async (req, res) => {
     paramIndex += 1;
   }
 
+  let paginationSql = '';
+  const limit = Number.parseInt(String(req.query.limit || ''), 10);
+  const offset = Number.parseInt(String(req.query.offset || ''), 10);
+  if (Number.isInteger(limit) && limit > 0) {
+    paginationSql += ` LIMIT $${paramIndex}`;
+    params.push(Math.min(limit, 100));
+    paramIndex += 1;
+  }
+  if (paginationSql && Number.isInteger(offset) && offset >= 0) {
+    paginationSql += ` OFFSET $${paramIndex}`;
+    params.push(offset);
+  }
+
   const rows = await query(
-    `SELECT ${EVENT_SELECT_ALIAS} ${EVENT_FROM} WHERE ${conditions.join(' AND ')} ORDER BY e.updated_at DESC`,
+    `SELECT ${EVENT_SELECT_ALIAS} ${EVENT_FROM} WHERE ${conditions.join(' AND ')} ORDER BY e.updated_at DESC${paginationSql}`,
     params
   );
   const events = rows.map((r) => serializeEvent(attachCategory(r)));
-  res.json({ success: true, count: events.length, events });
+  res.json({
+    success: true,
+    count: events.length,
+    events,
+    ...(paginationSql ? { pagination: { limit: limit > 0 ? Math.min(limit, 100) : null, offset: Number.isInteger(offset) && offset >= 0 ? offset : 0 } } : {}),
+  });
 });
 const validateEventInput = (body) => {
   if (!body || typeof body !== 'object') return false;
