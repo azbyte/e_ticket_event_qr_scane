@@ -663,6 +663,37 @@ Periksa Android/web layout sempit dan lebar, teks panjang, fokus/keyboard,
 semantics/label, kontras, serta loading/error/empty/success state. Belum ada
 visual regression runner atau audit accessibility otomatis yang dikonfigurasi.
 
+### Tema Light/Dark (mode tampilan)
+
+- Sumber token warna tunggal: `apps/lib/core/theme/app_palette.dart`
+  (`AppPalette.light` dan `AppPalette.dark`). Token dipisah menurut fungsi
+  (`background`, `canvas`, `surface`, `surfaceElevated`, `surfaceMuted`, `border`,
+  `textPrimary/Secondary/Muted`, `onBrand`, `brandInk`, `scrim`, `primary`,
+  `primaryEmphasis`, `primarySoft`, `accentSoft`, status `error/success/warning`
+  beserta latar lembutnya, `glow`, dan `qrSurface/qrInk`).
+- `AppTheme` membangun satu `ThemeData` dari palet aktif (`AppTheme.theme`) dan
+  menyediakan alias token lama (`pureWhite`, `offBlack`, `surfaceColor`,
+  `subtleGray`, `slateGray`, `ashGray`, `warmLightGray`, `softTerracottaBg`,
+  `warmCanvas`, ...) sebagai getter, sehingga seluruh halaman ikut tema tanpa
+  penulisan ulang. Light Mode memakai nilai identik dengan desain sebelumnya.
+- `ThemeProvider` (`core/theme/theme_provider.dart`) menyimpan mode
+  (`light`/`dark`/`system`), menetapkan palet aktif, mengikuti brightness
+  perangkat pada mode `system`, dan memaksa elemen yang sedang aktif membangun
+  ulang (`rebuildAllElements`) agar pergantian tema berlaku seketika tanpa reload
+  dan tanpa kehilangan state navigasi/form.
+- Preferensi disimpan oleh `ThemePreferenceStore` (`flutter_secure_storage`,
+  kunci `theme_mode`, cadangan memori bila penyimpanan tidak tersedia) dan
+  dibaca di `main.dart` sebelum `runApp` untuk menghindari flash warna. Default
+  Light Mode bila pengguna belum pernah memilih.
+- Kontrol ada di `ThemeModeToggle` (`core/widgets/theme_mode_toggle.dart`, ikon
+  matahari/bulan/sistem) dan dipasang pada Drawer peserta, Profil Organizer, dan
+  Profil Admin.
+- Permukaan kode QR memakai `qrSurface`/`qrInk` (putih di atas hitam) agar tetap
+  terbaca pemindai pada kedua mode; pratinjau desain tiket
+  (`ticket_canvas_preview.dart`) sengaja mempertahankan warna karya tiket.
+- Validasi: `apps/test/core/theme/theme_mode_test.dart` (nilai palet, brightness
+  tema, pembangunan ulang halaman aktif, penyimpanan preferensi).
+
 ## Batas integrasi dan keamanan
 
 Supabase, kamera scanner, payment, autentikasi provider, API end-to-end dan

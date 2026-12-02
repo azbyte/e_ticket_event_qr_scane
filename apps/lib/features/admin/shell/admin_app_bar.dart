@@ -78,7 +78,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
                 title!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppTheme.offBlack,
                   fontWeight: FontWeight.w600,
                   fontSize: AppTheme.fontSizePageTitle,
@@ -97,7 +97,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
       // Tema global memberi garis bawah 1 dp pada setiap AppBar. Header yang
       // menyatu dengan kanvas menimpanya agar tidak ada garis pemisah.
       shape: const Border(),
-      iconTheme: const IconThemeData(color: AppTheme.offBlack),
+      iconTheme: IconThemeData(color: AppTheme.offBlack),
       bottom: bottom,
       actions: <Widget>[
         ...?actions,

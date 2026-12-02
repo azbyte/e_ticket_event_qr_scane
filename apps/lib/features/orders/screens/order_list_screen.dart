@@ -58,8 +58,8 @@ class _OrderListScreenState extends State<OrderListScreen> {
         break;
       case AppConstants.orderStatusCancelled:
       default:
-        bg = Colors.grey.shade100;
-        fg = Colors.grey.shade700;
+        bg = AppTheme.subtleGray;
+        fg = AppTheme.neutralStrong;
         label = 'DIBATALKAN';
     }
 
@@ -136,7 +136,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                   Icon(
                     Icons.receipt_long,
                     size: 72,
-                    color: Colors.grey.shade400,
+                    color: AppTheme.textMuted,
                   ),
                   const SizedBox(height: 16),
                   const Text(
@@ -150,7 +150,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                   Text(
                     'Anda belum memiliki riwayat pembelian tiket.',
                     style: TextStyle(
-                      color: Colors.grey.shade600,
+                      color: AppTheme.slateGray,
                       fontSize: AppTheme.fontSizeLabel,
                     ),
                   ),
@@ -205,7 +205,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                             children: [
                               Text(
                                 order.id,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w500,
                                   fontSize: AppTheme.fontSizeLabel,
                                   color: AppTheme.primaryColor,
@@ -228,7 +228,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                               Icon(
                                 Icons.access_time,
                                 size: 14,
-                                color: Colors.grey.shade600,
+                                color: AppTheme.slateGray,
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -237,7 +237,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                                 ),
                                 style: TextStyle(
                                   fontSize: AppTheme.fontSizeCaption,
-                                  color: Colors.grey.shade600,
+                                  color: AppTheme.slateGray,
                                 ),
                               ),
                               const Spacer(),
@@ -246,7 +246,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
                                 style: TextStyle(
                                   fontSize: AppTheme.fontSizeCaption,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.grey.shade700,
+                                  color: AppTheme.neutralStrong,
                                 ),
                               ),
                             ],
@@ -262,15 +262,15 @@ class _OrderListScreenState extends State<OrderListScreen> {
                                     'Total Biaya',
                                     style: TextStyle(
                                       fontSize: AppTheme.fontSizeCaption,
-                                      color: Colors.grey.shade600,
+                                      color: AppTheme.slateGray,
                                     ),
                                   ),
                                   Text(
                                     _formatCurrency(order.grandTotal),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: AppTheme.fontSizeBodyLarge,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.black87,
+                                      color: AppTheme.offBlack,
                                     ),
                                   ),
                                 ],

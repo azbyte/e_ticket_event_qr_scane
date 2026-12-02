@@ -65,7 +65,7 @@ class AccessDeniedScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeBody,
-                  color: Colors.grey.shade700,
+                  color: AppTheme.neutralStrong,
                   height: 1.5,
                 ),
               ),
@@ -75,7 +75,7 @@ class AccessDeniedScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.grey.shade500,
+                  color: AppTheme.textMuted,
                 ),
               ),
               const SizedBox(height: 32),

@@ -223,7 +223,7 @@ class _PublicRegistrationConfirmScreenState
       CircleAvatar(
         radius: 20,
         backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-        child: const Icon(
+        child: Icon(
           Icons.fact_check_outlined,
           color: AppTheme.primaryColor,
           size: 22,
@@ -264,14 +264,14 @@ class _PublicRegistrationConfirmScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.warmLightGray),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
+          Text(
             'Data peserta',
             style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
@@ -292,7 +292,7 @@ class _PublicRegistrationConfirmScreenState
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.alternate_email,
                 size: 18,
                 color: AppTheme.primaryColor,
@@ -348,14 +348,14 @@ class _PublicRegistrationConfirmScreenState
             core.DateUtils.formatDateTime(event.startDateTime),
             style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
-              color: Colors.grey.shade700,
+              color: AppTheme.neutralStrong,
             ),
           ),
           Text(
             event.location ?? event.onlineUrl ?? 'Online',
             style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
-              color: Colors.grey.shade700,
+              color: AppTheme.neutralStrong,
             ),
           ),
           const Divider(height: 22),
@@ -372,7 +372,7 @@ class _PublicRegistrationConfirmScreenState
               Expanded(
                 child: Text(
                   ticketPrice > 0 ? 'Biaya admin (10%)' : 'Biaya admin',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeLabel,
                     color: AppTheme.slateGray,
                   ),
@@ -407,7 +407,7 @@ class _PublicRegistrationConfirmScreenState
               Text(
                 _priceLabel(grandTotal),
                 key: const Key('public-confirm-grand-total'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppTheme.fontSizeBodyLarge,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.primaryColor,
@@ -432,12 +432,12 @@ class _PublicRegistrationConfirmScreenState
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Icon(Icons.error_outline, size: 18, color: AppTheme.errorColor),
+        Icon(Icons.error_outline, size: 18, color: AppTheme.errorColor),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             message,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               color: AppTheme.errorColor,
             ),
@@ -452,7 +452,7 @@ class _PublicRegistrationConfirmScreenState
         builder: (context, constraints) {
           final labelText = Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               color: AppTheme.slateGray,
             ),

@@ -230,7 +230,7 @@ class _AuthHeader extends StatelessWidget {
                                         maxLines: 3,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          color: AppTheme.pureWhite.withValues(
+                                          color: AppTheme.onBrand.withValues(
                                             alpha: 0.92,
                                           ),
                                           fontSize:
@@ -425,7 +425,7 @@ class _AuthFormBody extends StatelessWidget {
           SizedBox(height: compact ? 6 : 8),
           Text(
             description!,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppTheme.slateGray,
               fontSize: AppTheme.fontSizeBody,
               height: 1.45,

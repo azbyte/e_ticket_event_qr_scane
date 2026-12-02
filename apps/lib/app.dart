@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/admin/tabs/admin_tab_controller.dart';
 import 'features/events/screens/event_list_screen.dart';
@@ -15,7 +16,12 @@ import 'app_router.dart';
 import 'services/auth/auth_service.dart';
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.initialThemeMode = ThemeMode.light});
+
+  /// Mode tema yang sudah dibaca dari penyimpanan sebelum aplikasi dijalankan
+  /// (lihat `main.dart`). Default Light Mode agar tampilan awal aplikasi sama
+  /// dengan desain yang sudah ada.
+  final ThemeMode initialThemeMode;
 
   /// Peta route statis untuk [MaterialApp].
   ///
@@ -48,27 +54,38 @@ class MyApp extends StatelessWidget {
       ChangeNotifierProvider<AuthProvider>(
         create: (_) => AuthProvider(AuthService())..restoreSession(),
       ),
-      // Satu sumber state notifikasi untuk seluruh aplikasi: badge pada header
-      // dan halaman daftar notifikasi membaca data yang sama, sehingga jumlah
-      // belum dibaca selalu konsisten dengan isi daftar.
       ChangeNotifierProvider<NotificationProvider>(
         create: (_) => NotificationProvider(),
       ),
+      // Satu sumber state tema: palet aktif, mode tersimpan, dan pembangunan
+      // ulang tree saat tema diganti.
+      ChangeNotifierProvider<ThemeProvider>(
+        create: (_) => ThemeProvider(initialMode: initialThemeMode),
+      ),
     ],
-    child: MaterialApp(
-      title: AppConfig.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      // Sengaja tidak memakai `initialRoute: '/'`: nilai itu memaksa route
-      // awal selalu `/` sehingga deep link `/e/{eventId}` (tautan
-      // pendaftaran publik) dan `/invite/{token}` diabaikan browser.
-      // Tanpa `initialRoute`, MaterialApp memakai `defaultRouteName` dari
-      // platform (path URL di web) lalu meneruskannya ke [AppRouter].
-      onGenerateInitialRoutes: (String initialRouteName) => <Route<dynamic>>[
-        AppRouter.generateRoute(RouteSettings(name: initialRouteName)),
-      ],
-      routes: buildStaticRoutes(),
-      onGenerateRoute: AppRouter.generateRoute,
+    child: Consumer<ThemeProvider>(
+      builder: (context, _, _) => MaterialApp(
+        title: AppConfig.appName,
+        debugShowCheckedModeBanner: false,
+        // `theme` selalu berisi tema untuk palet aktif (Light/Dark), sehingga
+        // ColorScheme, brightness, dan komponen framework sejalan dengan token
+        // warna yang dipakai widget. `darkTheme`/`themeMode` bawaan tidak
+        // dipakai agar aplikasi tidak pernah memakai dua palet sekaligus.
+        theme: AppTheme.theme,
+        // Perpindahan warna terjadi serentak bersama token, tanpa animasi
+        // setengah jadi antara palet lama dan baru.
+        themeAnimationDuration: Duration.zero,
+        // Sengaja tidak memakai `initialRoute: '/'`: nilai itu memaksa route
+        // awal selalu `/` sehingga deep link `/e/{eventId}` (tautan
+        // pendaftaran publik) dan `/invite/{token}` diabaikan browser.
+        // Tanpa `initialRoute`, MaterialApp memakai `defaultRouteName` dari
+        // platform (path URL di web) lalu meneruskannya ke [AppRouter].
+        onGenerateInitialRoutes: (String initialRouteName) => <Route<dynamic>>[
+          AppRouter.generateRoute(RouteSettings(name: initialRouteName)),
+        ],
+        routes: buildStaticRoutes(),
+        onGenerateRoute: AppRouter.generateRoute,
+      ),
     ),
   );
 }

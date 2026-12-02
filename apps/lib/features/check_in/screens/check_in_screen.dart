@@ -150,7 +150,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                             Icon(
                               Icons.search_off,
                               size: 64,
-                              color: Colors.grey.shade400,
+                              color: AppTheme.textMuted,
                             ),
                             const SizedBox(height: 12),
                             const Text(
@@ -187,15 +187,15 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                 children: [
                                   CircleAvatar(
                                     backgroundColor: isCheckedIn
-                                        ? const Color(0xFFE8F5EE)
-                                        : const Color(0xFFFDF3F1),
+                                        ? AppTheme.softGreenBg
+                                        : AppTheme.softTerracottaBg,
                                     child: Icon(
                                       isCheckedIn
                                           ? Icons.check
                                           : Icons.person_outline,
                                       color: isCheckedIn
-                                          ? const Color(0xFF2E8B57)
-                                          : const Color(0xFFC94426),
+                                          ? AppTheme.successColor
+                                          : AppTheme.primaryColor,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -216,14 +216,14 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                           '$ticketType • $ticketCode',
                                           style: TextStyle(
                                             fontSize: AppTheme.fontSizeCaption,
-                                            color: Colors.grey.shade700,
+                                            color: AppTheme.neutralStrong,
                                           ),
                                         ),
                                         Text(
                                           email,
                                           style: TextStyle(
                                             fontSize: AppTheme.fontSizeCaption,
-                                            color: Colors.grey.shade500,
+                                            color: AppTheme.textMuted,
                                           ),
                                         ),
                                       ],

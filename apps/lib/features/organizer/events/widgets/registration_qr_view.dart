@@ -36,15 +36,15 @@ class RegistrationQrView extends StatelessWidget {
         height: size,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
+          color: AppTheme.neutralSoft,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
+          border: Border.all(color: AppTheme.subtleGray),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.qr_code_2, size: 30, color: Colors.grey.shade400),
+            Icon(Icons.qr_code_2, size: 30, color: AppTheme.textMuted),
             const SizedBox(height: 4),
             Flexible(
               child: Text(
@@ -54,7 +54,7 @@ class RegistrationQrView extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeMicro,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.slateGray,
                 ),
               ),
             ),
@@ -68,9 +68,9 @@ class RegistrationQrView extends StatelessWidget {
       height: size,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.qrSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppTheme.subtleGray),
       ),
       child: QrImageView(
         key: const Key('registration-qr-image'),
@@ -79,7 +79,7 @@ class RegistrationQrView extends StatelessWidget {
         size: size - 16,
         gapless: true,
         errorCorrectionLevel: QrErrorCorrectLevel.M,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.qrSurface,
         semanticsLabel: semanticLabel,
       ),
     );

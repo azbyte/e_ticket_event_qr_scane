@@ -136,7 +136,7 @@ class _EventListScreenState extends State<EventListScreen> {
                           selected: isSelected,
                           selectedColor: AppTheme.primaryColor,
                           labelStyle: TextStyle(
-                            color: isSelected ? Colors.white : Colors.black87,
+                            color: isSelected ? Colors.white : AppTheme.offBlack,
                             fontWeight: isSelected
                                 ? FontWeight.w600
                                 : FontWeight.normal,
@@ -202,7 +202,7 @@ class _EventListScreenState extends State<EventListScreen> {
                           Icon(
                             Icons.event_busy,
                             size: 70,
-                            color: Colors.grey.shade400,
+                            color: AppTheme.textMuted,
                           ),
                           const SizedBox(height: 16),
                           const Text(
@@ -216,7 +216,7 @@ class _EventListScreenState extends State<EventListScreen> {
                           Text(
                             'Coba gunakan kata kunci pencarian atau kategori lain.',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: AppTheme.slateGray,
                               fontSize: AppTheme.fontSizeLabel,
                             ),
                           ),

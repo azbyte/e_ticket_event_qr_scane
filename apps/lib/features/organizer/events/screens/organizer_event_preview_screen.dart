@@ -32,7 +32,7 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          const OrganizerInfoBanner(
+          OrganizerInfoBanner(
             message:
                 'Pratinjau lokal dari fixture. Halaman ini belum tayang di '
                 'server dan tombol registrasi tidak memproses apa pun.',
@@ -50,9 +50,9 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             event.organizerName ?? 'Penyelenggara',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
-              color: Colors.black54,
+              color: AppTheme.slateGray,
             ),
           ),
           const SizedBox(height: 16),
@@ -82,7 +82,7 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.03),
+                color: AppTheme.scrim.withValues(alpha: 0.03),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -97,11 +97,11 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (ticketTypes.isEmpty)
-            const Text(
+            Text(
               'Belum ada kategori tiket yang ditampilkan.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
-                color: Colors.black54,
+                color: AppTheme.slateGray,
               ),
             )
           else
@@ -162,7 +162,7 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 18, color: Colors.black45),
+        Icon(icon, size: 18, color: AppTheme.slateGray),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -178,9 +178,9 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppTheme.pureWhite,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+      border: Border.all(color: AppTheme.scrim.withValues(alpha: 0.06)),
     ),
     child: Row(
       children: <Widget>[
@@ -196,9 +196,9 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
                 type.isActive
                     ? 'Sisa kuota ${type.remainingQuota}'
                     : 'Sedang tidak dijual',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.black54,
+                  color: AppTheme.slateGray,
                 ),
               ),
             ],

@@ -217,11 +217,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
+                        color: AppTheme.shadowBase.withValues(alpha: 0.08),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -235,7 +235,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         decoration: BoxDecoration(
                           color: isValid
                               ? AppTheme.primaryColor
-                              : Colors.grey.shade700,
+                              : AppTheme.surfaceMuted,
                           borderRadius: const BorderRadius.only(
                             topLeft: Radius.circular(24),
                             topRight: Radius.circular(24),
@@ -246,11 +246,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Flexible(
+                                Flexible(
                                   child: Text(
                                     'E-TICKET EVENT PASS',
                                     style: TextStyle(
-                                      color: Colors.white70,
+                                      color: AppTheme.onBrand.withValues(alpha: 0.7),
                                       fontSize: AppTheme.fontSizeCaption,
                                       letterSpacing: 1.5,
                                       fontWeight: FontWeight.w600,
@@ -266,7 +266,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white24,
+                                      color: AppTheme.pureWhite,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -309,8 +309,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 ticket.attendeeEmail!,
-                                style: const TextStyle(
-                                  color: Colors.white70,
+                                style: TextStyle(
+                                  color: AppTheme.onBrand.withValues(alpha: 0.7),
                                   fontSize: AppTheme.fontSizeCaption,
                                 ),
                               ),
@@ -333,7 +333,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                                   ),
                                   child: Container(
                                     height: 1.5,
-                                    color: Colors.grey.shade300,
+                                    color: AppTheme.warmLightGray,
                                   ),
                                 ),
                               ),
@@ -519,7 +519,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lightbulb_outline,
                         color: AppTheme.primaryColor,
                         size: 24,
@@ -529,7 +529,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Panduan Check-in di Lokasi Acara',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
@@ -543,7 +543,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                               style: TextStyle(
                                 fontSize: AppTheme.fontSizeCaption,
                                 height: 1.4,
-                                color: Colors.grey.shade800,
+                                color: AppTheme.neutralDeep,
                               ),
                             ),
                           ],
@@ -673,7 +673,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: AppTheme.slateGray,
               fontSize: AppTheme.fontSizeCaption,
             ),
             overflow: TextOverflow.ellipsis,
@@ -686,10 +686,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
             value,
             textAlign: TextAlign.end,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: AppTheme.fontSizeCaption,
-              color: Colors.black87,
+              color: AppTheme.offBlack,
             ),
           ),
         ),

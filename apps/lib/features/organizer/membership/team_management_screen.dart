@@ -207,9 +207,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         key: const Key('staff-invitation-result-dialog'),
-        title: const Row(
+        title: Row(
           children: <Widget>[
-            Icon(Icons.mark_email_read_outlined, color: Color(0xFFC94426)),
+            Icon(Icons.mark_email_read_outlined, color: AppTheme.primaryColor),
             SizedBox(width: 8),
             Expanded(child: Text('Staf Ditambahkan')),
           ],
@@ -257,9 +257,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     'Berlaku sampai ${_formatDate(invitation.expiresAt!)}. '
                     'Staf memasukkan kode akses pada tautan untuk membuka '
                     'scanner event ini.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
-                      color: Colors.black54,
+                      color: AppTheme.slateGray,
                     ),
                   ),
                 ),
@@ -564,21 +564,21 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
         children: [
           // Banner context
           Container(
-            color: const Color(0xFFEAEAEA),
+            color: AppTheme.warmLightGray,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
-                const Icon(Icons.event, color: Color(0xFFC94426)),
+                Icon(Icons.event, color: AppTheme.primaryColor),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Event Terpilih:',
                         style: TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
-                          color: Colors.grey,
+                          color: AppTheme.neutral,
                         ),
                       ),
                       Text(
@@ -610,16 +610,16 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.pureWhite,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E2E2)),
+              border: Border.all(color: AppTheme.subtleGray),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    const Icon(Icons.link, size: 16, color: Color(0xFFC94426)),
+                    Icon(Icons.link, size: 16, color: AppTheme.primaryColor),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
@@ -645,14 +645,14 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     _accessLink ?? 'Tautan belum dapat dibuat.',
                     key: const Key('staff-access-link'),
                     maxLines: 2,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
-                      color: Colors.black54,
+                      color: AppTheme.slateGray,
                     ),
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(right: 8),
                   child: Text(
                     'Bagikan tautan ini ke seluruh staf event. Setiap staf masuk '
@@ -661,7 +661,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
                       height: 1.4,
-                      color: Colors.black54,
+                      color: AppTheme.slateGray,
                     ),
                   ),
                 ),
@@ -715,15 +715,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: <Widget>[
-                const Icon(Icons.key_outlined, size: 14, color: Colors.grey),
+                Icon(Icons.key_outlined, size: 14, color: AppTheme.neutral),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     '$activeInvitations staf aktif Â· staf masuk dengan kode '
                     'akses pada tautan akses staf event.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
-                      color: Colors.grey,
+                      color: AppTheme.neutral,
                     ),
                   ),
                 ),
@@ -801,7 +801,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                         Icon(
                           Icons.group_off,
                           size: 64,
-                          color: Colors.grey.shade400,
+                          color: AppTheme.textMuted,
                         ),
                         const SizedBox(height: 12),
                         const Text(
@@ -814,7 +814,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: AppTheme.fontSizeCaption,
-                            color: Colors.grey.shade600,
+                            color: AppTheme.slateGray,
                           ),
                         ),
                       ],
@@ -843,15 +843,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                 children: [
                                   CircleAvatar(
                                     backgroundColor: m.isOwner
-                                        ? const Color(0xFFFDF3F1)
-                                        : const Color(0xFFEAEAEA),
+                                        ? AppTheme.softTerracottaBg
+                                        : AppTheme.warmLightGray,
                                     child: Icon(
                                       m.isOwner
                                           ? Icons.workspace_premium
                                           : Icons.badge,
                                       color: m.isOwner
-                                          ? const Color(0xFFC94426)
-                                          : const Color(0xFF1E1E1E),
+                                          ? AppTheme.primaryColor
+                                          : AppTheme.offBlack,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -870,9 +870,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                         ),
                                         Text(
                                           m.email,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: AppTheme.fontSizeCaption,
-                                            color: Colors.grey,
+                                            color: AppTheme.neutral,
                                           ),
                                         ),
                                       ],
@@ -887,16 +887,16 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                 runSpacing: 4,
                                 children: m.isOwner
                                     ? [
-                                        const Chip(
+                                        Chip(
                                           label: Text(
                                             'Full Access (Owner)',
                                             style: TextStyle(
                                               fontSize:
                                                   AppTheme.fontSizeCaption,
-                                              color: Color(0xFFC94426),
+                                              color: AppTheme.primaryColor,
                                             ),
                                           ),
-                                          backgroundColor: Color(0xFFFDF3F1),
+                                          backgroundColor: AppTheme.softTerracottaBg,
                                           padding: EdgeInsets.zero,
                                         ),
                                       ]
@@ -904,9 +904,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                         return Chip(
                                           label: Text(
                                             p.code,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: AppTheme.fontSizeMicro,
-                                              color: Color(0xFF181818),
+                                              color: AppTheme.offBlack,
                                             ),
                                           ),
                                           backgroundColor: const Color(
@@ -1035,11 +1035,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const CircleAvatar(
-                  backgroundColor: Color(0xFFFDF3F1),
+                CircleAvatar(
+                  backgroundColor: AppTheme.softTerracottaBg,
                   child: Icon(
                     Icons.person_pin_circle,
-                    color: Color(0xFFC94426),
+                    color: AppTheme.primaryColor,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1058,9 +1058,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                         invitation.isActive
                             ? 'Staf panitia Â· akses scanner'
                             : 'Akses staf tidak aktif',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
-                          color: Colors.grey,
+                          color: AppTheme.neutral,
                         ),
                       ),
                     ],
@@ -1073,13 +1073,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF7F7F7),
+                color: AppTheme.surfaceColor,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E2E2)),
+                border: Border.all(color: AppTheme.subtleGray),
               ),
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.key, size: 16, color: Color(0xFFC94426)),
+                  Icon(Icons.key, size: 16, color: AppTheme.primaryColor),
                   const SizedBox(width: 8),
                   Expanded(
                     child: SelectableText(
@@ -1089,7 +1089,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                         fontSize: AppTheme.fontSizeBodyLarge,
                         letterSpacing: 2,
                         fontWeight: FontWeight.w600,
-                        color: code == null ? Colors.grey : Colors.black87,
+                        color: code == null ? AppTheme.neutral : AppTheme.offBlack,
                       ),
                     ),
                   ),
@@ -1115,12 +1115,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                         (permission) => Chip(
                           label: Text(
                             permission,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: AppTheme.fontSizeMicro,
-                              color: Color(0xFF181818),
+                              color: AppTheme.offBlack,
                             ),
                           ),
-                          backgroundColor: const Color(0xFFEAEAEA),
+                          backgroundColor: AppTheme.warmLightGray,
                           padding: EdgeInsets.zero,
                         ),
                       )
@@ -1208,13 +1208,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFFDF3F1),
+          color: AppTheme.softTerracottaBg,
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
+        child: Text(
           'Owner',
           style: TextStyle(
-            color: Color(0xFFC94426),
+            color: AppTheme.primaryColor,
             fontSize: AppTheme.fontSizeCaption,
             fontWeight: FontWeight.w600,
           ),
@@ -1278,9 +1278,9 @@ class _InvitationValueRow extends StatelessWidget {
     children: <Widget>[
       Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: AppTheme.fontSizeCaption,
-          color: Colors.black45,
+          color: AppTheme.slateGray,
         ),
       ),
       const SizedBox(height: 2),
@@ -1294,7 +1294,7 @@ class _InvitationValueRow extends StatelessWidget {
                 fontSize: emphasize ? 18 : 12.5,
                 letterSpacing: emphasize ? 2 : 0,
                 fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
-                color: emphasize ? const Color(0xFFC94426) : Colors.black87,
+                color: emphasize ? AppTheme.primaryColor : AppTheme.offBlack,
               ),
             ),
           ),

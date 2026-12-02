@@ -27,9 +27,9 @@ class OrganizerSurface {
 
   /// Shadow lembut kartu: bayangan lebar untuk kedalaman + sentuhan terracotta
   /// tipis agar kartu terasa hangat di atas kanvas.
-  static final List<BoxShadow> cardShadow = <BoxShadow>[
+  static List<BoxShadow> get cardShadow => <BoxShadow>[
     BoxShadow(
-      color: AppTheme.offBlack.withValues(alpha: 0.06),
+      color: AppTheme.shadowBase.withValues(alpha: 0.06),
       blurRadius: 18,
       offset: const Offset(0, 7),
     ),
@@ -42,11 +42,11 @@ class OrganizerSurface {
 
   /// Dekorasi permukaan kartu standar halaman Organizer.
   static BoxDecoration cardDecoration({
-    Color color = AppTheme.pureWhite,
+    Color? color,
     BorderRadius? borderRadius,
   }) {
     return BoxDecoration(
-      color: color,
+      color: color ?? AppTheme.pureWhite,
       borderRadius: borderRadius ?? BorderRadius.circular(cardRadius),
       boxShadow: cardShadow,
     );

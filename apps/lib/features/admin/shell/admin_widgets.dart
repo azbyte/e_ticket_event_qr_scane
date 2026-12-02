@@ -77,7 +77,7 @@ class AdminPageHeader extends StatelessWidget {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeSectionHeading,
               fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
@@ -91,7 +91,7 @@ class AdminPageHeader extends StatelessWidget {
             subtitle!,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               height: 1.35,
               color: AppTheme.slateGray,
@@ -135,7 +135,7 @@ class AdminSectionHeader extends StatelessWidget {
           title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeBodyLarge,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
@@ -149,7 +149,7 @@ class AdminSectionHeader extends StatelessWidget {
             subtitle!,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               height: 1.35,
               color: AppTheme.slateGray,
@@ -184,18 +184,19 @@ class AdminStatTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
-    this.color = AppTheme.primaryColor,
+    this.color,
     this.isLoading = false,
   });
 
   final String label;
   final String value;
   final IconData icon;
-  final Color color;
+  final Color? color;
   final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = color ?? AppTheme.primaryColor;
     return Container(
       padding: const EdgeInsets.all(_tilePadding),
       decoration: AdminSurface.cardDecoration(),
@@ -212,10 +213,10 @@ class AdminStatTile extends StatelessWidget {
                   width: _iconSize,
                   height: _iconSize,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.10),
+                    color: accent.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(icon, size: 18, color: color),
+                  child: Icon(icon, size: 18, color: accent),
                 ),
                 if (isLoading)
                   const Align(
@@ -262,7 +263,7 @@ class AdminStatTile extends StatelessWidget {
             label,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               height: 1.3,
               color: AppTheme.slateGray,
@@ -395,7 +396,7 @@ class AdminSearchField extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textInputAction: TextInputAction.search,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: AppTheme.fontSizeBody,
           color: AppTheme.offBlack,
         ),
@@ -523,12 +524,12 @@ class AdminDropdownField<T> extends StatelessWidget {
           onChanged: onChanged,
           isDense: true,
           borderRadius: BorderRadius.circular(12),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeLabel,
             fontWeight: FontWeight.w600,
             color: AppTheme.offBlack,
           ),
-          icon: const Icon(
+          icon: Icon(
             Icons.keyboard_arrow_down,
             size: 18,
             color: AppTheme.slateGray,
@@ -555,7 +556,7 @@ class AdminLoadingView extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeLabel,
             color: AppTheme.slateGray,
           ),
@@ -591,7 +592,7 @@ class AdminEmptyView extends StatelessWidget {
         children: <Widget>[
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppTheme.softTerracottaBg,
               shape: BoxShape.circle,
             ),
@@ -601,7 +602,7 @@ class AdminEmptyView extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeBodyLarge,
               fontWeight: FontWeight.w600,
               color: AppTheme.offBlack,
@@ -612,7 +613,7 @@ class AdminEmptyView extends StatelessWidget {
             Text(
               message!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: AppTheme.fontSizeLabel,
                 height: 1.4,
                 color: AppTheme.slateGray,
@@ -651,11 +652,11 @@ class AdminErrorView extends StatelessWidget {
         children: <Widget>[
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppTheme.softRedBg,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.cloud_off,
               size: 28,
               color: AppTheme.errorColor,
@@ -665,7 +666,7 @@ class AdminErrorView extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeBodyLarge,
               fontWeight: FontWeight.w600,
               color: AppTheme.offBlack,
@@ -675,7 +676,7 @@ class AdminErrorView extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               height: 1.4,
               color: AppTheme.slateGray,

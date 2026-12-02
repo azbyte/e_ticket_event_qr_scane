@@ -345,7 +345,7 @@ class _OrganizerTicketTypeFormScreenState
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   _fieldErrors[OrganizerEventValidators.fieldTicketPeriod]!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppTheme.errorColor,
                     fontSize: AppTheme.fontSizeCaption,
                   ),
@@ -392,13 +392,13 @@ class _OrganizerTicketTypeFormScreenState
         key: const Key('ticket-type-design-hint'),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.grey.shade50,
+          color: AppTheme.neutralSoft,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.grey.shade300),
+          border: Border.all(color: AppTheme.warmLightGray),
         ),
-        child: const Row(
+        child: Row(
           children: <Widget>[
-            Icon(Icons.brush_outlined, size: 18, color: Colors.black45),
+            Icon(Icons.brush_outlined, size: 18, color: AppTheme.slateGray),
             SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -406,7 +406,7 @@ class _OrganizerTicketTypeFormScreenState
                 'tersimpan, melalui menu "Atur desain tiket".',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.black54,
+                  color: AppTheme.slateGray,
                 ),
               ),
             ),
@@ -433,12 +433,12 @@ class _OrganizerTicketTypeFormScreenState
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Pilih orientasi landscape/portrait, unduh template, lalu unggah '
             'desain khusus kategori ini.',
             style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
-              color: Colors.black54,
+              color: AppTheme.slateGray,
             ),
           ),
           const SizedBox(height: 8),

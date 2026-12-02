@@ -89,9 +89,9 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFDF3F1),
+                color: AppTheme.softTerracottaBg,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E2E2)),
+                border: Border.all(color: AppTheme.subtleGray),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,24 +148,24 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Card(
-                color: const Color(0xFFEAEAEA),
+                color: AppTheme.warmLightGray,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: Color(0xFFE2E2E2)),
+                  side: BorderSide(color: AppTheme.subtleGray),
                 ),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(16.0),
                   child: Row(
                     children: [
-                      Icon(Icons.help_outline, color: Color(0xFFC94426)),
+                      Icon(Icons.help_outline, color: AppTheme.primaryColor),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'Tim bantuan siap membantu masalah pembayaran, kegagalan check-in tiket, atau koreksi data pendaftaran.',
                           style: TextStyle(
                             fontSize: AppTheme.fontSizeLabel,
-                            color: Color(0xFF181818),
+                            color: AppTheme.offBlack,
                           ),
                         ),
                       ),

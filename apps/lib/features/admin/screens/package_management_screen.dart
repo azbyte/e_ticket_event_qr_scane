@@ -492,7 +492,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                           pkg.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeBodyLarge,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
@@ -507,7 +507,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                       pkg.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppTheme.fontSizeLabel,
                         height: 1.35,
                         color: AppTheme.slateGray,
@@ -568,7 +568,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                     ),
                   ),
                   if (!pkg.isArchived)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'archive',
                       child: Row(
                         children: <Widget>[
@@ -605,7 +605,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                     pkg.isFree
                         ? 'Gratis'
                         : 'Rp ${pkg.priceMonthly.toInt()} / bulan',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeBodyLarge,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.primaryColor,
@@ -614,7 +614,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                   if (!pkg.isFree)
                     Text(
                       '(Rp ${pkg.priceYearly.toInt()} / thn)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                       ),
@@ -698,7 +698,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               color: AppTheme.offBlack,
             ),

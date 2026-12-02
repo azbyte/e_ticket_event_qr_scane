@@ -187,7 +187,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeSectionHeading,
                   fontWeight: FontWeight.w600,
-                  color: success ? Colors.black87 : Colors.red.shade800,
+                  color: success ? AppTheme.offBlack : Colors.red.shade800,
                 ),
               ),
               const SizedBox(height: 8),
@@ -197,7 +197,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeBody,
                   height: 1.45,
-                  color: Colors.grey.shade700,
+                  color: AppTheme.neutralStrong,
                 ),
               ),
               if (showEmailStatus) ...<Widget>[
@@ -280,7 +280,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Icon(Icons.autorenew, size: 18, color: AppTheme.primaryColor),
+        Icon(Icons.autorenew, size: 18, color: AppTheme.primaryColor),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -332,9 +332,9 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: AppTheme.neutralSoft,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.warmLightGray),
       ),
       child: Column(children: rows),
     );
@@ -432,7 +432,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
         child: Text(
           label,
           style: TextStyle(
-            color: Colors.grey.shade600,
+            color: AppTheme.slateGray,
             fontSize: AppTheme.fontSizeLabel,
           ),
         ),
@@ -446,7 +446,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
           style: TextStyle(
             fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
             fontSize: AppTheme.fontSizeBody,
-            color: textColor ?? Colors.black87,
+            color: textColor ?? AppTheme.offBlack,
           ),
         ),
       ),

@@ -155,7 +155,7 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 24),
               children: <Widget>[
-                const OrganizerInfoBanner(
+                OrganizerInfoBanner(
                   message:
                       'Pilih event yang sedang berlangsung. Validasi tiket '
                       'dilakukan per event agar check-in tercatat pada acara '
@@ -213,7 +213,7 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             child: Row(
               children: <Widget>[
-                const CircleAvatar(
+                CircleAvatar(
                   backgroundColor: AppTheme.softTerracottaBg,
                   child: Icon(
                     Icons.qr_code_scanner,
@@ -240,7 +240,7 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
                         ' • $location',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
                           color: AppTheme.slateGray,
                         ),
@@ -251,7 +251,7 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
                   size: 20,
                   color: AppTheme.slateGray,

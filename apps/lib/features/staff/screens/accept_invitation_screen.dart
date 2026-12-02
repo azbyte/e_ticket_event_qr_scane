@@ -150,7 +150,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
+        Icon(
           Icons.mark_email_read_outlined,
           size: 64,
           color: AppTheme.primaryColor,
@@ -177,7 +177,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: AppTheme.neutralSoft,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -286,9 +286,9 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
-                color: Colors.black54,
+                color: AppTheme.slateGray,
               ),
             ),
           ),

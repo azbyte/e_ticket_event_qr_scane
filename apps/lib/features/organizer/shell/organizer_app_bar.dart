@@ -60,7 +60,7 @@ class OrganizerAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppTheme.offBlack,
                 fontWeight: FontWeight.w600,
                 fontSize: AppTheme.fontSizePageTitle,
@@ -81,10 +81,10 @@ class OrganizerAppBar extends StatelessWidget implements PreferredSizeWidget {
       // menyatu dengan kanvas menimpanya agar tidak ada garis yang memisahkan
       // header dari isi halaman di bawahnya.
       shape: transparent ? const Border() : null,
-      iconTheme: const IconThemeData(color: AppTheme.offBlack),
+      iconTheme: IconThemeData(color: AppTheme.offBlack),
       bottom: transparent
           ? null
-          : const PreferredSize(
+          : PreferredSize(
               preferredSize: Size.fromHeight(1.0),
               child: Divider(
                 height: 1.0,

@@ -12,6 +12,7 @@ import '../../features/reports/screens/report_form_screen.dart';
 import '../../features/staff/screens/staff_dashboard_screen.dart';
 import '../../features/tickets/screens/ticket_list_screen.dart';
 import '../theme/app_theme.dart';
+import 'theme_mode_toggle.dart';
 
 /// Navigation Drawer providing access to all 4 platform roles and core features.
 class AppDrawer extends StatelessWidget {
@@ -29,9 +30,9 @@ class AppDrawer extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          const DrawerHeader(
+          DrawerHeader(
             decoration: BoxDecoration(
-              color: AppTheme.secondaryColor,
+              color: AppTheme.offBlack,
               border: Border(
                 bottom: BorderSide(color: AppTheme.primaryColor, width: 3),
               ),
@@ -72,7 +73,7 @@ class AppDrawer extends StatelessWidget {
           // PESERTA SECTION
           _buildSectionHeader('PESERTA / ATTENDEE'),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.home_outlined,
               color: AppTheme.primaryColor,
             ),
@@ -85,7 +86,7 @@ class AppDrawer extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.event_outlined,
               color: AppTheme.primaryColor,
             ),
@@ -93,7 +94,7 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const EventListScreen()),
           ),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.confirmation_number_outlined,
               color: AppTheme.primaryColor,
             ),
@@ -101,7 +102,7 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const TicketListScreen()),
           ),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.receipt_long_outlined,
               color: AppTheme.primaryColor,
             ),
@@ -109,7 +110,7 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const OrderListScreen()),
           ),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.help_outline,
               color: AppTheme.primaryColor,
             ),
@@ -117,12 +118,12 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const ReportFormScreen()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
 
           // PENYELENGGARA SECTION
           _buildSectionHeader('PENYELENGGARA / ORGANIZER'),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.business_center_outlined,
               color: AppTheme.primaryColor,
             ),
@@ -131,12 +132,12 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const OrganizerTabController()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
 
           // STAF CHECK-IN SECTION
           _buildSectionHeader('STAF EVENT / CHECK-IN'),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.qr_code_scanner,
               color: AppTheme.successColor,
             ),
@@ -145,26 +146,35 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const StaffDashboardScreen()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
 
           // ADMIN SECTION
           _buildSectionHeader('ADMINISTRATOR PLATFORM'),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.admin_panel_settings_outlined,
-              color: AppTheme.secondaryColor,
+              color: AppTheme.offBlack,
             ),
             title: const Text('Portal Admin'),
             subtitle: const Text('Moderasi Event & Laporan Kendala'),
             onTap: () => _navigateTo(context, const AdminTabController()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
+
+          // TAMPILAN APLIKASI
+          _buildSectionHeader('TAMPILAN APLIKASI'),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: ThemeModeToggle(),
+          ),
+
+          Divider(color: AppTheme.subtleGray),
 
           // AKUN & NOTIFIKASI
           _buildSectionHeader('AKUN & NOTIFIKASI'),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.notifications_outlined,
               color: AppTheme.slateGray,
             ),
@@ -172,12 +182,12 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const NotificationListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.login, color: AppTheme.slateGray),
+            leading: Icon(Icons.login, color: AppTheme.slateGray),
             title: const Text('Masuk (Login)'),
             onTap: () => _navigateTo(context, const LoginScreen()),
           ),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.person_add_outlined,
               color: AppTheme.slateGray,
             ),
@@ -195,10 +205,10 @@ class AppDrawer extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: AppTheme.fontSizeCaption,
           fontWeight: FontWeight.w500,
-          color: Colors.grey,
+          color: AppTheme.slateGray,
           letterSpacing: 0.8,
         ),
       ),

@@ -23,7 +23,7 @@ class OrganizerLoadingView extends StatelessWidget {
       children: <Widget>[
         const CircularProgressIndicator(),
         const SizedBox(height: 16),
-        Text(message, style: const TextStyle(color: Colors.grey)),
+        Text(message, style: TextStyle(color: AppTheme.slateGray)),
       ],
     ),
   );
@@ -57,7 +57,7 @@ class OrganizerEmptyView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 64, color: Colors.grey),
+          Icon(icon, size: 64, color: AppTheme.slateGray),
           const SizedBox(height: 16),
           Text(
             title,
@@ -68,7 +68,7 @@ class OrganizerEmptyView extends StatelessWidget {
           Text(
             description,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.grey),
+            style: TextStyle(color: AppTheme.slateGray),
           ),
           if (primaryLabel != null) ...<Widget>[
             const SizedBox(height: 20),
@@ -104,7 +104,7 @@ class OrganizerErrorView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const Icon(Icons.cloud_off, size: 64, color: AppTheme.errorColor),
+          Icon(Icons.cloud_off, size: 64, color: AppTheme.errorColor),
           const SizedBox(height: 16),
           Text(
             title,
@@ -115,7 +115,7 @@ class OrganizerErrorView extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.grey),
+            style: TextStyle(color: AppTheme.slateGray),
           ),
           if (onRetry != null) ...<Widget>[
             const SizedBox(height: 20),
@@ -150,7 +150,7 @@ class OrganizerAccessDeniedView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const Icon(Icons.lock_outline, size: 64, color: Colors.grey),
+          Icon(Icons.lock_outline, size: 64, color: AppTheme.slateGray),
           const SizedBox(height: 16),
           Text(
             'Akses ditolak',
@@ -161,7 +161,7 @@ class OrganizerAccessDeniedView extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.grey),
+            style: TextStyle(color: AppTheme.slateGray),
           ),
           if (onBack != null) ...<Widget>[
             const SizedBox(height: 20),
@@ -183,7 +183,7 @@ class OrganizerInfoBanner extends StatelessWidget {
     super.key,
     required this.message,
     this.icon = Icons.info_outline,
-    this.color = AppTheme.primaryColor,
+    this.color,
     this.backgroundColor,
     this.borderColor,
     this.iconColor,
@@ -192,31 +192,36 @@ class OrganizerInfoBanner extends StatelessWidget {
 
   final String message;
   final IconData icon;
-  final Color color;
+  final Color? color;
   final Color? backgroundColor;
   final Color? borderColor;
   final Color? iconColor;
   final Color? textColor;
+
+  /// Aksen aktif: warna yang diminta pemanggil atau warna utama tema.
+  Color get _accent => color ?? AppTheme.primaryColor;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: backgroundColor ?? color.withValues(alpha: 0.08),
+      color: backgroundColor ?? _accent.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: borderColor ?? color.withValues(alpha: 0.35)),
+      border: Border.all(
+        color: borderColor ?? _accent.withValues(alpha: 0.35),
+      ),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 18, color: iconColor ?? color),
+        Icon(icon, size: 18, color: iconColor ?? _accent),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             message,
             style: TextStyle(
-              color: textColor ?? color,
+              color: textColor ?? _accent,
               fontSize: AppTheme.fontSizeLabel,
               height: 1.35,
             ),

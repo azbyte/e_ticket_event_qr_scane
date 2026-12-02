@@ -49,7 +49,7 @@ class AuthVisuals {
   static LinearGradient get buttonGradient => AppTheme.actionGradient;
 
   /// Latar isian input: krem hangat dari token proyek (bukan warna baru).
-  static const Color fieldFill = AppTheme.softTerracottaBg;
+  static Color get fieldFill => AppTheme.softTerracottaBg;
 
   /// Tinggi tombol utama autentikasi (bentuk pill).
   static const double primaryButtonHeight = 54;
@@ -315,8 +315,8 @@ class TicketIllustration extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: <Color>[
-                    AppTheme.pureWhite.withValues(alpha: 0.22),
-                    AppTheme.pureWhite.withValues(alpha: 0),
+                    AppTheme.onBrand.withValues(alpha: 0.22),
+                    AppTheme.onBrand.withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -331,7 +331,7 @@ class TicketIllustration extends StatelessWidget {
                   borderRadius: BorderRadius.circular(size),
                   boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: AppTheme.offBlack.withValues(alpha: 0.35),
+                      color: AppTheme.shadowBase.withValues(alpha: 0.35),
                       blurRadius: size * 0.11,
                       spreadRadius: size * 0.015,
                     ),
@@ -346,7 +346,7 @@ class TicketIllustration extends StatelessWidget {
                 width: size * 0.44,
                 height: size * 0.3,
                 decoration: BoxDecoration(
-                  color: AppTheme.pureWhite.withValues(alpha: 0.18),
+                  color: AppTheme.onBrand.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
@@ -371,7 +371,7 @@ class TicketIllustration extends StatelessWidget {
               child: Icon(
                 Icons.auto_awesome,
                 size: size * 0.16,
-                color: AppTheme.pureWhite,
+                color: AppTheme.onBrand,
               ),
             ),
             Positioned(
@@ -380,7 +380,7 @@ class TicketIllustration extends StatelessWidget {
               child: Icon(
                 Icons.auto_awesome,
                 size: size * 0.12,
-                color: AppTheme.pureWhite.withValues(alpha: 0.8),
+                color: AppTheme.onBrand.withValues(alpha: 0.8),
               ),
             ),
           ],

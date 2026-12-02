@@ -384,8 +384,8 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: <Color>[
-                              AppTheme.pureWhite.withValues(alpha: 0.16),
-                              AppTheme.pureWhite.withValues(alpha: 0),
+                              AppTheme.onBrand.withValues(alpha: 0.16),
+                              AppTheme.onBrand.withValues(alpha: 0),
                             ],
                           ),
                         ),
@@ -403,7 +403,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppTheme.pureWhite.withValues(alpha: 0.14),
+                            color: AppTheme.onBrand.withValues(alpha: 0.14),
                             width: 1.4,
                           ),
                         ),
@@ -438,8 +438,8 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                                 'Halo, $displayName',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.pureWhite,
+                                style: TextStyle(
+                                  color: AppTheme.onBrand,
                                   fontSize: AppTheme.fontSizePageTitle,
                                   fontWeight: FontWeight.w600,
                                   height: 1.15,
@@ -453,7 +453,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: AppTheme.pureWhite.withValues(
+                                  color: AppTheme.onBrand.withValues(
                                     alpha: 0.94,
                                   ),
                                   fontSize: AppTheme.fontSizeBody,
@@ -491,7 +491,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(
+          Icon(
             Icons.info_outline,
             size: 18,
             color: AppTheme.warningColor,
@@ -522,7 +522,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
       controller: _searchController,
       onChanged: _onSearchChanged,
       textInputAction: TextInputAction.search,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: AppTheme.fontSizeBody,
         color: AppTheme.offBlack,
       ),
@@ -574,11 +574,11 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
         children: <Widget>[
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppTheme.softTerracottaBg,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.search_off,
               size: 28,
               color: AppTheme.primaryColor,
@@ -666,7 +666,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
               color: AppTheme.softTerracottaBg,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.event_available_outlined,
               size: 32,
               color: AppTheme.primaryColor,
@@ -921,7 +921,7 @@ class _EventInfoLine extends StatelessWidget {
             text,
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               color: AppTheme.slateGray,
               height: 1.3,
@@ -954,7 +954,7 @@ class _EventMetric extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               height: 1.2,
               color: AppTheme.offBlack,
@@ -1009,7 +1009,7 @@ class _ManageEventButton extends StatelessWidget {
                 color: AppTheme.softPeachBg,
                 borderRadius: radius,
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
@@ -1089,22 +1089,22 @@ class _CreateEventFabState extends State<_CreateEventFab> {
             child: InkWell(
               onTap: widget.onPressed,
               borderRadius: radius,
-              splashColor: AppTheme.pureWhite.withValues(alpha: 0.14),
-              highlightColor: AppTheme.pureWhite.withValues(alpha: 0.06),
+              splashColor: AppTheme.onBrand.withValues(alpha: 0.14),
+              highlightColor: AppTheme.onBrand.withValues(alpha: 0.06),
               child: ConstrainedBox(
                 // Tinggi 48 dp sesuai referensi (bentuk pill penuh).
                 constraints: const BoxConstraints(minHeight: 48),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(Icons.add, size: 22, color: AppTheme.pureWhite),
+                      Icon(Icons.add, size: 22, color: AppTheme.onBrand),
                       SizedBox(width: 8),
                       Text(
                         'Tambah Acara',
                         style: TextStyle(
-                          color: AppTheme.pureWhite,
+                          color: AppTheme.onBrand,
                           fontSize: AppTheme.fontSizeButton,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.1,
@@ -1146,17 +1146,17 @@ class _InlineCreateEventButton extends StatelessWidget {
           key: const Key('dashboard-create-event-inline'),
           onTap: onPressed,
           borderRadius: radius,
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                Icon(Icons.add, size: 20, color: AppTheme.pureWhite),
+                Icon(Icons.add, size: 20, color: AppTheme.onBrand),
                 SizedBox(width: 8),
                 Text(
                   'Tambah Acara',
                   style: TextStyle(
-                    color: AppTheme.pureWhite,
+                    color: AppTheme.onBrand,
                     fontSize: AppTheme.fontSizeButton,
                     fontWeight: FontWeight.w600,
                   ),

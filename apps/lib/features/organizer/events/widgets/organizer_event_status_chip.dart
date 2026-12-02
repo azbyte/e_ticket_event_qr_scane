@@ -20,7 +20,7 @@ class OrganizerEventStatusChip extends StatelessWidget {
       case OrganizerEventStatus.pendingReview:
         return AppTheme.warningColor;
       case OrganizerEventStatus.revisionRequested:
-        return AppTheme.secondaryColor;
+        return AppTheme.offBlack;
       case OrganizerEventStatus.rejected:
       case OrganizerEventStatus.cancelled:
         return AppTheme.errorColor;
@@ -29,7 +29,7 @@ class OrganizerEventStatusChip extends StatelessWidget {
       case OrganizerEventStatus.suspended:
         return Colors.blueGrey;
       default:
-        return Colors.grey;
+        return AppTheme.neutral;
     }
   }
 
@@ -40,12 +40,12 @@ class OrganizerEventStatusChip extends StatelessWidget {
         status == OrganizerEventStatus.approved;
 
     final bg = isPublished
-        ? const Color(0xFFE8F5EE)
+        ? AppTheme.softGreenBg
         : colorFor(status).withValues(alpha: 0.12);
     final border = isPublished
-        ? const Color(0xFF2E8B57)
+        ? AppTheme.successColor
         : colorFor(status).withValues(alpha: 0.5);
-    final textColor = isPublished ? const Color(0xFF2E8B57) : colorFor(status);
+    final textColor = isPublished ? AppTheme.successColor : colorFor(status);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),

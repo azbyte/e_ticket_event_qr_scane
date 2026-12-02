@@ -89,7 +89,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   Widget _buildCameraPermissionDenied() {
     return Container(
-      color: Colors.black87,
+      color: AppTheme.scrim,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Center(
         child: SingleChildScrollView(
@@ -111,11 +111,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Aplikasi memerlukan akses kamera untuk scan QR. Anda juga dapat menggunakan input kode manual.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: AppTheme.onBrand.withValues(alpha: 0.7),
                   fontSize: AppTheme.fontSizeCaption,
                 ),
               ),
@@ -281,7 +281,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                                         'secara manual untuk melanjutkan check-in.',
                               style: TextStyle(
                                 fontSize: AppTheme.fontSizeCaption,
-                                color: Colors.grey.shade700,
+                                color: AppTheme.neutralStrong,
                                 height: 1.4,
                               ),
                             ),
@@ -294,7 +294,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                                 style: Theme.of(context).textTheme.labelLarge
                                     ?.copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.grey.shade700,
+                                      color: AppTheme.neutralStrong,
                                     ),
                               ),
                               const SizedBox(height: 8),
@@ -326,7 +326,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               ),
               if (_provider.isLoading)
                 Container(
-                  color: Colors.black45,
+                  color: AppTheme.surfaceMuted,
                   child: const Center(child: CircularProgressIndicator()),
                 ),
             ],

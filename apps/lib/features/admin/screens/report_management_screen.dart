@@ -282,7 +282,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                   children: <Widget>[
                     Text(
                       item.ticketNumber,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w500,
                         fontSize: AppTheme.fontSizeBody,
                         color: AppTheme.offBlack,
@@ -302,7 +302,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
               item.subject,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: AppTheme.fontSizeBody,
                 height: 1.3,
@@ -314,7 +314,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
             item.description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               height: 1.4,
               color: AppTheme.slateGray,
@@ -330,7 +330,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                   'Email: ${item.contactEmail ?? "Tanpa Akun"}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
                     color: AppTheme.slateGray,
                   ),
@@ -349,7 +349,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                   '${item.replies.length} balasan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
                     color: AppTheme.ashGray,
                   ),
@@ -562,12 +562,12 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                   ),
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: Colors.grey.shade300),
+                      bottom: BorderSide(color: AppTheme.subtleGray),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.support_agent, color: Color(0xFFC94426)),
+                      Icon(Icons.support_agent, color: AppTheme.primaryColor),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -584,7 +584,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                               'Token Status: ${currentReport.statusToken ?? "-"}',
                               style: TextStyle(
                                 fontSize: AppTheme.fontSizeCaption,
-                                color: Colors.grey.shade600,
+                                color: AppTheme.slateGray,
                               ),
                             ),
                           ],
@@ -600,7 +600,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
 
                 // Status & Priority Quick Change
                 Container(
-                  color: Colors.grey.shade50,
+                  color: AppTheme.neutralSoft,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 8,
@@ -707,7 +707,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                         ReportStatusMeta.of(_currentStatus).description,
                         style: TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
-                          color: Colors.grey.shade700,
+                          color: AppTheme.neutralStrong,
                         ),
                       ),
                     ],
@@ -813,10 +813,10 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                         ),
                         decoration: BoxDecoration(
                           color: isAdmin
-                              ? const Color(0xFFFDF3F1)
-                              : const Color(0xFFEAEAEA),
+                              ? AppTheme.softTerracottaBg
+                              : AppTheme.warmLightGray,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E2E2)),
+                          border: Border.all(color: AppTheme.subtleGray),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,8 +827,8 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                                 fontSize: AppTheme.fontSizeCaption,
                                 fontWeight: FontWeight.w600,
                                 color: isAdmin
-                                    ? const Color(0xFFC94426)
-                                    : const Color(0xFF181818),
+                                    ? AppTheme.primaryColor
+                                    : AppTheme.offBlack,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -843,9 +843,9 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                               alignment: Alignment.bottomRight,
                               child: Text(
                                 '${rep.createdAt.hour.toString().padLeft(2, '0')}:${rep.createdAt.minute.toString().padLeft(2, '0')}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: AppTheme.fontSizeMicro,
-                                  color: Colors.grey,
+                                  color: AppTheme.neutral,
                                 ),
                               ),
                             ),
@@ -893,7 +893,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: Colors.amber.shade300),
           ),
-          child: const Row(
+          child: Row(
             children: [
               Icon(Icons.lock_outline, color: Colors.amber, size: 20),
               SizedBox(width: 8),
@@ -902,7 +902,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                   'Catatan internal ini STRICTLY PRIVAT untuk admin dan tidak dapat diakses oleh pelapor/penyelenggara (FR-101).',
                   style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
-                    color: Colors.black87,
+                    color: AppTheme.offBlack,
                   ),
                 ),
               ),
@@ -942,9 +942,9 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                                 ),
                                 Text(
                                   '${note.createdAt.day}/${note.createdAt.month} ${note.createdAt.hour.toString().padLeft(2, '0')}:${note.createdAt.minute.toString().padLeft(2, '0')}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: AppTheme.fontSizeMicro,
-                                    color: Colors.grey,
+                                    color: AppTheme.neutral,
                                   ),
                                 ),
                               ],
@@ -1026,15 +1026,15 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                       act.note!,
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
-                        color: Colors.grey.shade700,
+                        color: AppTheme.neutralStrong,
                       ),
                     ),
                   const SizedBox(height: 4),
                   Text(
                     '${act.staffName ?? "Sistem"} • ${act.createdAt.day}/${act.createdAt.month} ${act.createdAt.hour.toString().padLeft(2, '0')}:${act.createdAt.minute.toString().padLeft(2, '0')}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeMicro,
-                      color: Colors.grey,
+                      color: AppTheme.neutral,
                     ),
                   ),
                 ],

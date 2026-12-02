@@ -296,16 +296,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.pureWhite,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
+                            color: AppTheme.shadowBase.withValues(alpha: 0.04),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
                         ],
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: AppTheme.subtleGray),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +336,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                   color: AppTheme.softTerracottaBg,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'SIMULASI',
                                   style: TextStyle(
                                     color: AppTheme.primaryColor,
@@ -353,7 +353,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           Text(
                             'Nomor Virtual Account',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: AppTheme.slateGray,
                               fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
@@ -392,7 +392,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           Text(
                             'Total Pembayaran',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: AppTheme.slateGray,
                               fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
@@ -403,7 +403,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 _formatCurrency(payment.amount),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: AppTheme.fontSizePageTitle,
                                   fontWeight: FontWeight.w700,
                                   color: AppTheme.primaryColor,
@@ -429,7 +429,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           Text(
                             'ID Pesanan: ${payment.orderId}',
                             style: TextStyle(
-                              color: Colors.grey.shade500,
+                              color: AppTheme.textMuted,
                               fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
@@ -462,7 +462,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeLabel,
                               height: 1.5,
-                              color: Colors.grey.shade800,
+                              color: AppTheme.neutralDeep,
                             ),
                           ),
                         ),
@@ -482,7 +482,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeLabel,
                               height: 1.5,
-                              color: Colors.grey.shade800,
+                              color: AppTheme.neutralDeep,
                             ),
                           ),
                         ),

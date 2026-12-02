@@ -133,12 +133,12 @@ class _AttendeeFieldBuilderState extends State<AttendeeFieldBuilder> {
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Nama dan Email selalu wajib. Field lain dapat diberi tipe, '
           'ditandai wajib, dan diurutkan.',
           style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
-            color: Colors.black54,
+            color: AppTheme.slateGray,
           ),
         ),
         const SizedBox(height: 12),
@@ -402,7 +402,7 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
                   'e-ticket PDF dikirim ke alamat ini.',
                   style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
-                    color: Colors.grey.shade700,
+                    color: AppTheme.neutralStrong,
                   ),
                 ),
               ),

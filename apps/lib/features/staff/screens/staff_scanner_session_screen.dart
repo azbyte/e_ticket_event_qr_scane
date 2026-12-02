@@ -118,7 +118,7 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
           right: 12,
           child: SafeArea(
             child: Material(
-              color: Colors.black.withValues(alpha: 0.55),
+              color: AppTheme.scrim.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(20),
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
@@ -167,7 +167,7 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Row(
-                    children: const <Widget>[
+                    children: <Widget>[
                       Icon(Icons.lock_outline, color: AppTheme.errorColor),
                       SizedBox(width: 8),
                       Expanded(
@@ -186,9 +186,9 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
                   Text(
                     _deniedReason ??
                         'Akses staf tidak valid untuk halaman ini.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeLabel,
-                      color: Colors.black87,
+                      color: AppTheme.offBlack,
                     ),
                   ),
                   const SizedBox(height: 12),

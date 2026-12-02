@@ -9,10 +9,13 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import 'app_motion.dart';
 
 /// Warna barrier standar untuk seluruh pop-up agar konten di belakang meredup.
-const Color appPopupBarrierColor = Color(0xA6101010);
+///
+/// Mengikuti token tema supaya lapisan peredup tetap terbaca di kedua mode.
+Color get appPopupBarrierColor => AppTheme.shadowBase.withValues(alpha: 0.65);
 
 /// Menampilkan dialog dengan barrier kontras, blur latar, dan fade + scale ringan.
 ///

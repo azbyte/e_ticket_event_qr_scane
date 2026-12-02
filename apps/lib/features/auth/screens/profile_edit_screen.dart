@@ -53,7 +53,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       foregroundColor: AppTheme.offBlack,
       elevation: 0,
       scrolledUnderElevation: 0,
-      bottom: const PreferredSize(
+      bottom: PreferredSize(
         preferredSize: Size.fromHeight(1),
         child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
       ),
@@ -76,7 +76,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 TextFormField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Nama',
                     prefixIcon: Icon(Icons.person_outline, color: AppTheme.primaryColor),
                   ),
@@ -89,7 +89,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   builder: (context, auth, _) => FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: AppTheme.pureWhite,
+                      foregroundColor: AppTheme.onBrand,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -97,12 +97,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     ),
                     onPressed: auth.isLoading ? null : _save,
                     child: auth.isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppTheme.pureWhite,
+                              color: AppTheme.onBrand,
                             ),
                           )
                         : const Text('Simpan Perubahan'),
