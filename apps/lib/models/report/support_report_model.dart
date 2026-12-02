@@ -1,7 +1,64 @@
 /// Support report / trouble ticket model (PRD sections 4.10, 6.8, FR-94 s.d. FR-101).
 library;
 
+import '../../core/constants/app_constants.dart';
 import 'report_activity_model.dart';
+
+/// Metadata label & penjelasan status laporan/aduan agar seragam antara Admin dan Organizer.
+class ReportStatusMeta {
+  const ReportStatusMeta({
+    required this.code,
+    required this.label,
+    required this.description,
+  });
+
+  final String code;
+  final String label;
+  final String description;
+
+  /// Menormalkan status backend/legacy ke 3 status utama:
+  /// `open` (Menunggu), `in_progress` (Sedang Ditinjau), `resolved` (Selesai).
+  static String normalizeCode(String rawStatus) {
+    switch (rawStatus.trim().toLowerCase()) {
+      case AppConstants.reportStatusInProgress:
+      case AppConstants.reportStatusWaitingForUser:
+        return AppConstants.reportStatusInProgress;
+      case AppConstants.reportStatusResolved:
+      case AppConstants.reportStatusClosed:
+        return AppConstants.reportStatusResolved;
+      case AppConstants.reportStatusOpen:
+      default:
+        return AppConstants.reportStatusOpen;
+    }
+  }
+
+  static ReportStatusMeta of(String rawStatus) {
+    switch (normalizeCode(rawStatus)) {
+      case AppConstants.reportStatusInProgress:
+        return const ReportStatusMeta(
+          code: AppConstants.reportStatusInProgress,
+          label: 'Sedang Ditinjau',
+          description:
+              'Admin sudah membaca laporan dan sedang memeriksa atau menangani permasalahan.',
+        );
+      case AppConstants.reportStatusResolved:
+        return const ReportStatusMeta(
+          code: AppConstants.reportStatusResolved,
+          label: 'Selesai',
+          description:
+              'Admin sudah memberikan penanganan dan laporan dinyatakan selesai.',
+        );
+      case AppConstants.reportStatusOpen:
+      default:
+        return const ReportStatusMeta(
+          code: AppConstants.reportStatusOpen,
+          label: 'Menunggu',
+          description:
+              'Laporan berhasil dikirim oleh Organizer dan belum ditinjau oleh Admin.',
+        );
+    }
+  }
+}
 
 /// Model untuk balasan publik pada laporan kendala (FR-99).
 class ReportReplyModel {
@@ -23,13 +80,13 @@ class ReportReplyModel {
 
   factory ReportReplyModel.fromJson(Map<String, dynamic> json) {
     return ReportReplyModel(
-      id: json['id'] as String? ?? '',
-      reportId: json['report_id'] as String? ?? '',
-      senderName: json['sender_name'] as String? ?? 'Admin Platform',
-      senderRole: json['sender_role'] as String? ?? 'Admin Platform',
-      message: json['message'] as String? ?? '',
+      id: json['id']?.toString() ?? '',
+      reportId: json['report_id']?.toString() ?? '',
+      senderName: (json['sender_name'] ?? json['author_name'])?.toString() ?? 'Admin Platform',
+      senderRole: json['sender_role']?.toString() ?? 'Admin Platform',
+      message: json['message']?.toString() ?? '',
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'] as String) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
     );
   }
@@ -66,12 +123,12 @@ class ReportInternalNoteModel {
 
   factory ReportInternalNoteModel.fromJson(Map<String, dynamic> json) {
     return ReportInternalNoteModel(
-      id: json['id'] as String? ?? '',
-      reportId: json['report_id'] as String? ?? '',
-      authorName: json['author_name'] as String? ?? 'Admin',
-      note: json['note'] as String? ?? '',
+      id: json['id']?.toString() ?? '',
+      reportId: json['report_id']?.toString() ?? '',
+      authorName: json['author_name']?.toString() ?? 'Admin',
+      note: (json['note'] ?? json['message'])?.toString() ?? '',
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'] as String) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
     );
   }
@@ -129,24 +186,24 @@ class SupportReportModel {
 
   factory SupportReportModel.fromJson(Map<String, dynamic> json) {
     return SupportReportModel(
-      id: json['id'] as String? ?? '',
-      userId: json['user_id'] as String?,
-      contactEmail: json['contact_email'] as String?,
-      orderReference: json['order_reference'] as String? ?? '',
-      category: json['category'] as String? ?? '',
-      subject: json['subject'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      status: json['status'] as String? ?? 'open',
-      priority: json['priority'] as String? ?? 'medium',
-      ticketNumber: json['ticket_number'] as String? ?? '',
-      statusToken: json['status_token'] as String?,
+      id: json['id']?.toString() ?? '',
+      userId: (json['user_id'] ?? json['reporter_id'])?.toString(),
+      contactEmail: json['contact_email']?.toString(),
+      orderReference: json['order_reference']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      subject: json['subject']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      status: (json['status']?.toString() ?? 'open').trim().toLowerCase(),
+      priority: (json['priority']?.toString() ?? 'medium').trim().toLowerCase(),
+      ticketNumber: json['ticket_number']?.toString() ?? '',
+      statusToken: (json['status_token'] ?? json['status_token_hash'])?.toString(),
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'] as String) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
       updatedAt: json['updated_at'] != null
-          ? DateTime.tryParse(json['updated_at'] as String)
+          ? DateTime.tryParse(json['updated_at'].toString())
           : null,
-      handledBy: json['handled_by'] as String?,
+      handledBy: json['handled_by']?.toString(),
       replies: (json['replies'] as List?)
               ?.map((e) => ReportReplyModel.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??

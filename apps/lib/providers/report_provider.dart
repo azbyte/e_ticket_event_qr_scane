@@ -16,6 +16,7 @@ class ReportProvider extends ChangeNotifier {
 
   List<SupportReportModel> _reports = [];
   SupportReportModel? _selectedReport;
+  Map<String, dynamic>? _lastQuery;
   bool _isLoading = false;
   String? _error;
 
@@ -31,10 +32,11 @@ class ReportProvider extends ChangeNotifier {
 
   /// Loads reports with optional filters.
   Future<bool> loadReports({Map<String, dynamic>? query}) async {
+    _lastQuery = query == null ? null : Map<String, dynamic>.from(query);
     _setLoading(true);
     _error = null;
     try {
-      final list = await _reportService.listReports(query: query);
+      final list = await _reportService.listReports(query: _lastQuery);
       _reports = list.map((e) => SupportReportModel.fromJson(e)).toList();
       if (_selectedReport != null) {
         final match = _reports.where((r) => r.id == _selectedReport!.id);
@@ -124,7 +126,7 @@ class ReportProvider extends ChangeNotifier {
         _error = data['message']?.toString() ?? 'Gagal memperbarui status';
         return false;
       }
-      await loadReports();
+      await loadReports(query: _lastQuery);
       return true;
     } catch (e) {
       _error = e.toString();
@@ -152,7 +154,7 @@ class ReportProvider extends ChangeNotifier {
         _error = data['message']?.toString() ?? 'Gagal memperbarui prioritas';
         return false;
       }
-      await loadReports();
+      await loadReports(query: _lastQuery);
       return true;
     } catch (e) {
       _error = e.toString();
@@ -182,7 +184,7 @@ class ReportProvider extends ChangeNotifier {
         _error = data['message']?.toString() ?? 'Gagal mengirim balasan';
         return false;
       }
-      await loadReports();
+      await loadReports(query: _lastQuery);
       return true;
     } catch (e) {
       _error = e.toString();
@@ -210,7 +212,7 @@ class ReportProvider extends ChangeNotifier {
         _error = data['message']?.toString() ?? 'Gagal menambahkan catatan internal';
         return false;
       }
-      await loadReports();
+      await loadReports(query: _lastQuery);
       return true;
     } catch (e) {
       _error = e.toString();

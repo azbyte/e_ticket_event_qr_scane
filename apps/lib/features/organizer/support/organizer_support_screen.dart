@@ -7,17 +7,24 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_constants.dart';
+import '../../../core/navigation/app_dialogs.dart';
 import '../../../core/validators/input_validator.dart';
+import '../../../models/report/support_report_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_support/organizer_support_service.dart';
 import '../shell/organizer_shell.dart';
-import '../../../core/navigation/app_dialogs.dart';
 
 class OrganizerSupportScreen extends StatefulWidget {
-  const OrganizerSupportScreen({super.key, this.initialTab = 0});
+  const OrganizerSupportScreen({
+    super.key,
+    this.initialTab = 0,
+    this.supportService,
+  });
 
   final int initialTab;
+  final OrganizerSupportService? supportService;
 
   @override
   State<OrganizerSupportScreen> createState() => _OrganizerSupportScreenState();
@@ -26,7 +33,8 @@ class OrganizerSupportScreen extends StatefulWidget {
 class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-  final OrganizerSupportService _service = OrganizerSupportService.instance;
+  late final OrganizerSupportService _service =
+      widget.supportService ?? OrganizerSupportService.instance;
 
   List<OrganizerComplaintModel> _complaints = [];
   bool _isLoading = true;
@@ -106,6 +114,13 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
       if (!mounted) return;
       _subjectController.clear();
       _descController.clear();
+      setState(() {
+        _complaints = [
+          created,
+          ..._complaints.where((item) => item.id != created.id),
+        ];
+        _loadError = null;
+      });
       _tabController.animateTo(1); // Jump to complaints list tab
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -115,7 +130,19 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
           backgroundColor: Colors.green.shade800,
         ),
       );
-      await _loadComplaints();
+      try {
+        final refreshed = await _service.listComplaints(_organizerId);
+        if (!mounted) return;
+        setState(() {
+          if (refreshed.any((item) => item.id == created.id)) {
+            _complaints = refreshed;
+          } else {
+            _complaints = [created, ...refreshed];
+          }
+        });
+      } on Exception {
+        // Pertahankan item yang baru dibuat di daftar bila refresh sesaat gagal.
+      }
     } on Exception catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -128,6 +155,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
   }
 
   void _showDetailDialog(OrganizerComplaintModel complaint) {
+    final statusMeta = ReportStatusMeta.of(complaint.status);
     showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -141,6 +169,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                 style: const TextStyle(fontSize: 16),
               ),
             ),
+            _buildStatusBadge(complaint.status),
           ],
         ),
         content: SingleChildScrollView(
@@ -149,29 +178,55 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Subjek: ${complaint.subject}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                complaint.subject,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 4),
               Text(
-                'Kategori: ${complaint.category} • Status: ${complaint.status.toUpperCase()}',
+                'Kategori: ${complaint.category} • ${complaint.createdAt.day}/${complaint.createdAt.month}/${complaint.createdAt.year}',
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: _getStatusColor(complaint.status).withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: _getStatusColor(complaint.status).withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  '${statusMeta.label}: ${statusMeta.description}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _getStatusColor(complaint.status),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                complaint.description,
+                style: const TextStyle(fontSize: 13, height: 1.4),
               ),
               const Divider(height: 20),
               const Text(
-                'Riwayat Komunikasi:',
+                'Komentar / Respon Admin:',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               const SizedBox(height: 8),
               if (complaint.replies.isEmpty)
                 const Text(
-                  'Belum ada tanggapan.',
+                  'Belum ada tanggapan dari Admin.',
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 )
               else
                 ...complaint.replies.map((r) {
-                  final isAdmin = r.sender.toLowerCase().contains('admin');
+                  final isAdmin = r.isFromAdmin;
                   return Container(
+                    width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
@@ -186,15 +241,27 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          r.sender,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            color: isAdmin
-                                ? const Color(0xFFC94426)
-                                : const Color(0xFF181818),
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              r.sender,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: isAdmin
+                                    ? const Color(0xFFC94426)
+                                    : const Color(0xFF181818),
+                              ),
+                            ),
+                            Text(
+                              '${r.sentAt.day}/${r.sentAt.month} ${r.sentAt.hour.toString().padLeft(2, '0')}:${r.sentAt.minute.toString().padLeft(2, '0')}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Text(r.message, style: const TextStyle(fontSize: 12)),
@@ -202,7 +269,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                     ),
                   );
                 }),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               // Note per FR-96: internal notes are completely excluded from presentation
               const Text(
                 'Catatan: Tiket dipantau oleh Helpdesk Platform E-Ticket.',
@@ -368,55 +435,209 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
     }
 
     if (_complaints.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      return RefreshIndicator(
+        onRefresh: _loadComplaints,
+        child: ListView(
           children: [
-            Icon(
-              Icons.mark_email_read_outlined,
-              size: 64,
-              color: Colors.grey.shade400,
+            const SizedBox(height: 100),
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.mark_email_read_outlined,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Belum ada tiket keluhan yang diajukan.'),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _loadComplaints,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Muat Ulang'),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            const Text('Belum ada tiket keluhan yang diajukan.'),
           ],
         ),
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(16.0),
-      itemCount: _complaints.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final c = _complaints[index];
-        return Card(
-          elevation: 1,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: _getStatusColor(c.status)
-                  .withValues(alpha: 0.15),
-              child: Icon(
-                Icons.report_problem_outlined,
-                color: _getStatusColor(c.status),
+    return RefreshIndicator(
+      onRefresh: _loadComplaints,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16.0),
+        itemCount: _complaints.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final c = _complaints[index];
+          final statusMeta = ReportStatusMeta.of(c.status);
+          final statusColor = _getStatusColor(c.status);
+          final adminReplies = c.replies.where((r) => r.isFromAdmin).toList();
+          final shownReplies = adminReplies.isNotEmpty ? adminReplies : c.replies;
+
+          return Card(
+            elevation: 1,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _showDetailDialog(c),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: statusColor.withValues(alpha: 0.14),
+                          child: Icon(
+                            Icons.report_problem_outlined,
+                            size: 18,
+                            color: statusColor,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            c.ticketNumber,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                        _buildStatusBadge(c.status),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      c.subject,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${c.category} • ${c.createdAt.day}/${c.createdAt.month}/${c.createdAt.year}',
+                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                    ),
+                    if (c.description.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        c.description,
+                        style: const TextStyle(fontSize: 12.5, height: 1.4),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Text(
+                      statusMeta.description,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: statusColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Divider(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: shownReplies.isNotEmpty
+                            ? const Color(0xFFFDF3F1)
+                            : const Color(0xFFF6F6F6),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: shownReplies.isNotEmpty
+                              ? const Color(0xFFC94426).withValues(alpha: 0.25)
+                              : const Color(0xFFE2E2E2),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.forum_outlined,
+                                size: 15,
+                                color: shownReplies.isNotEmpty
+                                    ? const Color(0xFFC94426)
+                                    : Colors.grey.shade600,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Respon Admin',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: shownReplies.isNotEmpty
+                                      ? const Color(0xFFC94426)
+                                      : Colors.grey.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          if (shownReplies.isEmpty)
+                            Text(
+                              'Belum ada respon atau komentar dari Admin.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            )
+                          else
+                            ...shownReplies.map(
+                              (reply) => Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          reply.sender,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${reply.sentAt.day}/${reply.sentAt.month} ${reply.sentAt.hour.toString().padLeft(2, '0')}:${reply.sentAt.minute.toString().padLeft(2, '0')}',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      reply.message,
+                                      style: const TextStyle(fontSize: 12.5),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            title: Text(
-              c.ticketNumber,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            subtitle: Text(
-              '${c.subject}\nKategori: ${c.category} • ${c.createdAt.day}/${c.createdAt.month}/${c.createdAt.year}',
-            ),
-            isThreeLine: true,
-            trailing: _buildStatusBadge(c.status),
-            onTap: () => _showDetailDialog(c),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -519,24 +740,20 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
   }
 
   Color _getStatusColor(String status) {
-    switch (status) {
-      case 'open':
-        return Colors.orange;
-      case 'in_progress':
-        return const Color(0xFFC94426);
-      case 'waiting_for_user':
-        return const Color(0xFFA8351C);
-      case 'resolved':
+    switch (ReportStatusMeta.normalizeCode(status)) {
+      case AppConstants.reportStatusInProgress:
+        return const Color(0xFFD97706);
+      case AppConstants.reportStatusResolved:
         return const Color(0xFF2E8B57);
-      case 'closed':
-        return const Color(0xFF7A7A7A);
+      case AppConstants.reportStatusOpen:
       default:
-        return const Color(0xFF7A7A7A);
+        return const Color(0xFFC94426);
     }
   }
 
   Widget _buildStatusBadge(String status) {
-    Color color = _getStatusColor(status);
+    final meta = ReportStatusMeta.of(status);
+    final color = _getStatusColor(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -544,10 +761,10 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        status.toUpperCase(),
+        meta.label,
         style: TextStyle(
           color: color,
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.bold,
         ),
       ),
