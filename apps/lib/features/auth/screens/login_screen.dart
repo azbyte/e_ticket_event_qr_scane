@@ -145,8 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      headerSubtitle:
-          'Kelola event, terbitkan tiket, dan atur peserta dalam satu platform.',
+      headerSubtitle: 'Kelola event, terbitkan tiket, dan atur peserta dalam satu platform.',
       title: 'Selamat Datang',
       description: 'Masuk sebagai Penyelenggara, Staf, atau Admin Platform.',
       form: Form(
@@ -208,8 +207,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       minimumSize: const Size(0, 40),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       textStyle: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: AppTheme.fontSizeLabel,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     child: const Text('Lupa Password?'),

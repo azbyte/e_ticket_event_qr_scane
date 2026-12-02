@@ -114,7 +114,10 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                 color: Colors.grey.shade100,
                 child: Text(
                   'Pratinjau CSV (${csvData.split("\n").length - 1} baris):\n${csvData.split("\n").take(3).join("\n")}...',
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: AppTheme.fontSizeMicro,
+                  ),
                 ),
               ),
             ],
@@ -176,7 +179,10 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'Akses Laporan Ditolak',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCardHeading,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -288,12 +294,18 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
             // Event Header
             Text(
               widget.eventName,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeSectionHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               'Ringkasan data transaksi, kuota tiket, dan persentase check-in.',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: AppTheme.fontSizeLabel,
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -350,7 +362,10 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
             // Financial Isolation Card (FR-70–73 requirement)
             const Text(
               'Rincian Keuangan Penjualan Tiket (Transparan)',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeBodyLarge,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Card(
@@ -407,7 +422,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                     child: Text(
                       'Catatan: Pendapatan paket langganan platform (${_formatCurrency(report.packageRevenue)}) dipisahkan secara ketat dan bukan bagian dari hasil penjualan tiket acara.',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: Colors.black87,
                       ),
                     ),
@@ -423,7 +438,10 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
               children: [
                 const Text(
                   'Distribusi Penjualan per Kategori Tiket',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 DropdownButton<String>(
                   value: _selectedTierFilter,
@@ -433,7 +451,12 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                       .map(
                         (k) => DropdownMenuItem(
                           value: k,
-                          child: Text(k, style: const TextStyle(fontSize: 12)),
+                          child: Text(
+                            k,
+                            style: const TextStyle(
+                              fontSize: AppTheme.fontSizeCaption,
+                            ),
+                          ),
                         ),
                       )
                       .toList(),
@@ -476,7 +499,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                                   Text(
                                     tierName,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   Text(
@@ -548,16 +571,25 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
             const SizedBox(height: 12),
             Text(
               value,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeSectionHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               title,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: AppTheme.fontSizeCaption,
+              ),
             ),
             Text(
               subtitle,
-              style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
+              style: TextStyle(
+                color: Colors.grey.shade500,
+                fontSize: AppTheme.fontSizeMicro,
+              ),
             ),
           ],
         ),
@@ -580,7 +612,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
             label,
             style: TextStyle(
               fontSize: textSize,
-              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
             ),
           ),
         ),
@@ -588,7 +620,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
           value,
           style: TextStyle(
             fontSize: textSize,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
             color: textColor ?? Colors.black87,
           ),
         ),

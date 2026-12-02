@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 /// QR pendaftaran peserta yang benar-benar dapat dipindai.
 ///
 /// Isi QR adalah URL pendaftaran publik event (`{origin}/e/{eventId}`), bukan
@@ -50,7 +52,10 @@ class RegistrationQrView extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 9.5, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeMicro,
+                  color: Colors.grey.shade600,
+                ),
               ),
             ),
           ],

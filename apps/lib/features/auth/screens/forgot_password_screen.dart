@@ -47,8 +47,8 @@ class ForgotPasswordScreen extends StatelessWidget {
           const Text(
             'Langkah yang dapat dilakukan',
             style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
+              fontSize: AppTheme.fontSizeBodyLarge,
+              fontWeight: FontWeight.w600,
               color: AppTheme.offBlack,
             ),
           ),
@@ -120,8 +120,8 @@ class _RecoveryStep extends StatelessWidget {
             child: Text(
               number,
               style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+                fontSize: AppTheme.fontSizeCaption,
+                fontWeight: FontWeight.w600,
                 color: AppTheme.primaryColor,
               ),
             ),
@@ -131,7 +131,7 @@ class _RecoveryStep extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontSizeLabel,
                 height: 1.5,
                 color: AppTheme.slateGray,
               ),

@@ -269,8 +269,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               Text(
                                 statusTitle,
                                 style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTheme.fontSizeBodyLarge,
                                   color: statusColor,
                                 ),
                               ),
@@ -278,7 +278,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               Text(
                                 statusDescription,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontSizeCaption,
                                   color: statusColor,
                                 ),
                               ),
@@ -321,8 +321,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: AppTheme.fontSizeBodyLarge,
                                   ),
                                 ),
                               ),
@@ -340,8 +340,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                   'SIMULASI',
                                   style: TextStyle(
                                     color: AppTheme.primaryColor,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppTheme.fontSizeCaption,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
@@ -354,7 +354,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             'Nomor Virtual Account',
                             style: TextStyle(
                               color: Colors.grey.shade600,
-                              fontSize: 12,
+                              fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -365,8 +365,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               child: Text(
                                 vaNumber,
                                 style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: AppTheme.fontSizeSectionHeading,
+                                  fontWeight: FontWeight.w600,
                                   letterSpacing: 1.2,
                                 ),
                               ),
@@ -393,7 +393,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             'Total Pembayaran',
                             style: TextStyle(
                               color: Colors.grey.shade600,
-                              fontSize: 12,
+                              fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -404,8 +404,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               child: Text(
                                 _formatCurrency(payment.amount),
                                 style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: AppTheme.fontSizePageTitle,
+                                  fontWeight: FontWeight.w700,
                                   color: AppTheme.primaryColor,
                                 ),
                               ),
@@ -430,7 +430,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             'ID Pesanan: ${payment.orderId}',
                             style: TextStyle(
                               color: Colors.grey.shade500,
-                              fontSize: 11,
+                              fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
                         ],
@@ -442,8 +442,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     const Text(
                       'Petunjuk Pembayaran (Simulasi)',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeBodyLarge,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -460,7 +460,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             '4. Periksa nominal: ${_formatCurrency(payment.amount)}\n'
                             '5. Konfirmasi pembayaran dan simpan bukti transfer.',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTheme.fontSizeLabel,
                               height: 1.5,
                               color: Colors.grey.shade800,
                             ),
@@ -480,7 +480,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             '3. Masukkan nomor Virtual Account: $vaNumber\n'
                             '4. Tagihan akan otomatis lunas.',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTheme.fontSizeLabel,
                               height: 1.5,
                               color: Colors.grey.shade800,
                             ),
@@ -506,8 +506,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               'Simulasikan Pembayaran Berhasil',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                fontSize: AppTheme.fontSizeButton,
                               ),
                             ),
                             style: ElevatedButton.styleFrom(

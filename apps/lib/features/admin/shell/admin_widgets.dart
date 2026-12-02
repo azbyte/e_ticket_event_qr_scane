@@ -1,4 +1,4 @@
-﻿/// Komponen visual bersama halaman Admin.
+/// Komponen visual bersama halaman Admin.
 ///
 /// Satu sumber definisi untuk permukaan kartu, judul halaman/seksi, kotak
 /// statistik, chip status, kolom pencarian, kontrol filter, dan state
@@ -34,16 +34,16 @@ class AdminCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(radius ?? AdminSurface.cardRadius);
+    final borderRadius = BorderRadius.circular(
+      radius ?? AdminSurface.cardRadius,
+    );
     final content = Padding(padding: padding, child: child);
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: AdminSurface.cardDecoration(borderRadius: borderRadius),
       child: Material(
         color: Colors.transparent,
-        child: onTap == null
-            ? content
-            : InkWell(onTap: onTap, child: content),
+        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
       ),
     );
   }
@@ -78,8 +78,8 @@ class AdminPageHeader extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
+              fontSize: AppTheme.fontSizeSectionHeading,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
               height: 1.2,
               color: AppTheme.offBlack,
@@ -92,7 +92,7 @@ class AdminPageHeader extends StatelessWidget {
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.35,
               color: AppTheme.slateGray,
             ),
@@ -136,8 +136,8 @@ class AdminSectionHeader extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontSize: AppTheme.fontSizeBodyLarge,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
             height: 1.25,
             color: AppTheme.offBlack,
@@ -150,7 +150,7 @@ class AdminSectionHeader extends StatelessWidget {
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               height: 1.35,
               color: AppTheme.slateGray,
             ),
@@ -245,12 +245,11 @@ class AdminStatTile extends StatelessWidget {
                         value,
                         maxLines: 1,
                         softWrap: false,
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                              color: AppTheme.offBlack,
-                            ),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                          color: AppTheme.offBlack,
+                        ),
                       ),
                     ),
                   ),
@@ -264,7 +263,7 @@ class AdminStatTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               height: 1.3,
               color: AppTheme.slateGray,
             ),
@@ -354,7 +353,7 @@ class AdminStatusChip extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: dense ? 10 : 11.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           letterSpacing: dense ? 0.2 : 0,
           color: foreground,
         ),
@@ -362,7 +361,6 @@ class AdminStatusChip extends StatelessWidget {
     );
   }
 }
-
 
 /// Kolom pencarian standar halaman Admin.
 ///
@@ -397,7 +395,10 @@ class AdminSearchField extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textInputAction: TextInputAction.search,
-        style: const TextStyle(fontSize: 14, color: AppTheme.offBlack),
+        style: const TextStyle(
+          fontSize: AppTheme.fontSizeBody,
+          color: AppTheme.offBlack,
+        ),
         decoration: InputDecoration(
           hintText: hintText,
           isDense: true,
@@ -453,8 +454,8 @@ class AdminFilterChip extends StatelessWidget {
       onSelected: onSelected,
       showCheckmark: false,
       labelStyle: TextStyle(
-        fontSize: 12.5,
-        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        fontSize: AppTheme.fontSizeLabel,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         color: selected ? AppTheme.primaryColor : AppTheme.offBlack,
       ),
       backgroundColor: AppTheme.pureWhite,
@@ -523,7 +524,7 @@ class AdminDropdownField<T> extends StatelessWidget {
           isDense: true,
           borderRadius: BorderRadius.circular(12),
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: AppTheme.fontSizeLabel,
             fontWeight: FontWeight.w600,
             color: AppTheme.offBlack,
           ),
@@ -537,7 +538,6 @@ class AdminDropdownField<T> extends StatelessWidget {
     );
   }
 }
-
 
 /// State memuat data.
 class AdminLoadingView extends StatelessWidget {
@@ -555,7 +555,10 @@ class AdminLoadingView extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: AppTheme.slateGray),
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeLabel,
+            color: AppTheme.slateGray,
+          ),
         ),
       ],
     ),
@@ -599,8 +602,8 @@ class AdminEmptyView extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontSize: AppTheme.fontSizeBodyLarge,
+              fontWeight: FontWeight.w600,
               color: AppTheme.offBlack,
             ),
           ),
@@ -610,7 +613,7 @@ class AdminEmptyView extends StatelessWidget {
               message!,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppTheme.fontSizeLabel,
                 height: 1.4,
                 color: AppTheme.slateGray,
               ),
@@ -663,8 +666,8 @@ class AdminErrorView extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontSize: AppTheme.fontSizeBodyLarge,
+              fontWeight: FontWeight.w600,
               color: AppTheme.offBlack,
             ),
           ),
@@ -673,7 +676,7 @@ class AdminErrorView extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.4,
               color: AppTheme.slateGray,
             ),
@@ -691,7 +694,6 @@ class AdminErrorView extends StatelessWidget {
     ),
   );
 }
-
 
 /// Banner informasi ringkas (mis. status pemuatan atau kegagalan data).
 ///
@@ -743,7 +745,7 @@ class AdminInfoBanner extends StatelessWidget {
             child: Text(
               message,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontSizeLabel,
                 height: 1.35,
                 color: foreground,
               ),

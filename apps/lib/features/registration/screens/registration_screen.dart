@@ -388,15 +388,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           Text(
                             event.title,
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              fontSize: AppTheme.fontSizeBodyLarge,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             event.location ?? (event.onlineUrl ?? 'Online'),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontSizeCaption,
                               color: Colors.grey.shade700,
                             ),
                           ),
@@ -411,12 +411,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               // Section 1: pilih tepat satu kategori tiket (PRD §7).
               const Text(
                 '1. Pilih Kategori Tiket',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCardHeading,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.grey.shade600,
+                ),
               ),
               const SizedBox(height: 12),
 
@@ -475,8 +481,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                   Text(
                                     tt.name,
                                     style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: AppTheme.fontSizeBodyLarge,
                                       color: available
                                           ? Colors.black87
                                           : Colors.grey,
@@ -488,7 +494,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                         ? 'Sisa kuota: ${tt.remainingQuota}'
                                         : 'Tidak tersedia',
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: AppTheme.fontSizeCaption,
                                       color: available
                                           ? Colors.grey.shade600
                                           : Colors.red,
@@ -500,7 +506,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             Text(
                               _formatCurrency(tt.price),
                               style: TextStyle(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: available
                                     ? AppTheme.primaryColor
                                     : Colors.grey,
@@ -518,12 +524,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               // Section 2: Attendee Info Form (No mandatory account PRD FR-04)
               const Text(
                 '2. Data Peserta (Tanpa Wajib Akun)',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCardHeading,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Isi data setiap peserta. E-ticket akan dikirim ke alamat email masing-masing.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.grey.shade600,
+                ),
               ),
               const SizedBox(height: 14),
 
@@ -559,8 +571,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         const Text(
                           'Ringkasan Biaya',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            fontSize: AppTheme.fontSizeBodyLarge,
                           ),
                         ),
                         const Divider(height: 20),
@@ -601,14 +613,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           children: [
                             const Text(
                               'Total Pembayaran',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                             Text(
                               hasSelection
                                   ? _formatCurrency(grandTotal)
                                   : 'Rp 0',
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 color: AppTheme.primaryColor,
                               ),
                             ),
@@ -622,7 +634,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               ? 'Sudah termasuk biaya admin 10% (${_formatCurrency(serviceFee)}) untuk pembayaran Virtual Account.'
                               : 'Tiket gratis tidak dikenakan biaya admin.',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSizeCaption,
                             color: Colors.grey.shade600,
                           ),
                         ),
@@ -659,8 +671,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               ? 'Daftar Sekarang (Gratis)'
                               : 'Lanjut ke Pembayaran',
                           style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                            fontSize: AppTheme.fontSizeButton,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                 ),

@@ -9,12 +9,10 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../models/report/support_report_model.dart';
 import '../../../services/report/report_service.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ReportStatusScreen extends StatefulWidget {
-  const ReportStatusScreen({
-    super.key,
-    this.ticketNumber,
-  });
+  const ReportStatusScreen({super.key, this.ticketNumber});
 
   final String? ticketNumber;
 
@@ -32,7 +30,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController(text: widget.ticketNumber ?? 'RPT-2026-001');
+    _searchController = TextEditingController(
+      text: widget.ticketNumber ?? 'RPT-2026-001',
+    );
     _lookupReport(_searchController.text.trim());
   }
 
@@ -57,7 +57,8 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Laporan dengan nomor atau token "$query" tidak ditemukan.';
+        _errorMessage =
+            'Laporan dengan nomor atau token "$query" tidak ditemukan.';
         _report = null;
         _isLoading = false;
       });
@@ -67,9 +68,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lacak Status Laporan'),
-      ),
+      appBar: AppBar(title: const Text('Lacak Status Laporan')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -84,8 +83,12 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                     decoration: InputDecoration(
                       labelText: 'Nomor Tiket Laporan',
                       hintText: 'Cth: RPT-2026-001',
-                      prefixIcon: const Icon(Icons.confirmation_number_outlined),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      prefixIcon: const Icon(
+                        Icons.confirmation_number_outlined,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       isDense: true,
                     ),
                     onSubmitted: _lookupReport,
@@ -94,8 +97,13 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                 const SizedBox(width: 8),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                   ),
                   onPressed: () => _lookupReport(_searchController.text.trim()),
                   child: const Text('Cari'),
@@ -135,7 +143,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               // Milestone Tracker Card
               Card(
                 elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Column(
@@ -146,7 +156,10 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                         children: [
                           Text(
                             _report!.ticketNumber,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: AppTheme.fontSizeCardHeading,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                           _buildStatusBadge(_report!.status),
                         ],
@@ -154,26 +167,35 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                       const SizedBox(height: 8),
                       Text(
                         'Kategori: ${_report!.category}',
-                        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                        style: TextStyle(
+                          color: Colors.grey.shade700,
+                          fontSize: AppTheme.fontSizeLabel,
+                        ),
                       ),
                       const Divider(height: 24),
                       // Stepper / Timeline
                       _buildTimelineStep(
                         title: 'Laporan Diterima',
-                        subtitle: 'Tiket berhasil didaftarkan ke sistem antrean.',
+                        subtitle:
+                            'Tiket berhasil didaftarkan ke sistem antrean.',
                         isCompleted: true,
                       ),
                       _buildTimelineStep(
                         title: 'Sedang Ditinjau Tim Support',
                         subtitle: 'Petugas sedang memvalidasi data dan konfirmasi sistem.',
-                        isCompleted: _report!.status == AppConstants.reportStatusInProgress ||
-                            _report!.status == AppConstants.reportStatusResolved ||
+                        isCompleted:
+                            _report!.status ==
+                                AppConstants.reportStatusInProgress ||
+                            _report!.status ==
+                                AppConstants.reportStatusResolved ||
                             _report!.status == AppConstants.reportStatusClosed,
                       ),
                       _buildTimelineStep(
                         title: 'Solusi Diberikan & Selesai',
                         subtitle: 'Masalah berhasil diselesaikan oleh admin platform.',
-                        isCompleted: _report!.status == AppConstants.reportStatusResolved ||
+                        isCompleted:
+                            _report!.status ==
+                                AppConstants.reportStatusResolved ||
                             _report!.status == AppConstants.reportStatusClosed,
                         isLast: true,
                       ),
@@ -187,7 +209,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               // Detail Details Card
               Card(
                 elevation: 1,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
@@ -195,7 +219,10 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                     children: [
                       const Text(
                         'Rincian Kendala yang Dilaporkan',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBody,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Container(
@@ -207,23 +234,34 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                         ),
                         child: Text(
                           _report!.description,
-                          style: const TextStyle(fontSize: 13),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeLabel,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
                       if (_report!.orderReference.isNotEmpty)
                         Text(
                           'No. Referensi Pesanan: ${_report!.orderReference}',
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                            color: Colors.grey,
+                          ),
                         ),
                       Text(
                         'Email Pelapor: ${_report!.contactEmail ?? "-"}',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: Colors.grey,
+                        ),
                       ),
                       if (_report!.handledBy != null)
                         Text(
                           'Ditangani Oleh: ${_report!.handledBy}',
-                          style: const TextStyle(fontSize: 12, color: Colors.teal),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                            color: Colors.teal,
+                          ),
                         ),
                     ],
                   ),
@@ -249,7 +287,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundColor: isCompleted ? Colors.green : Colors.grey.shade300,
+              backgroundColor: isCompleted
+                  ? Colors.green
+                  : Colors.grey.shade300,
               child: Icon(
                 isCompleted ? Icons.check : Icons.circle,
                 size: 14,
@@ -272,15 +312,18 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               Text(
                 title,
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBody,
                   color: isCompleted ? Colors.black87 : Colors.grey,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.grey.shade600,
+                ),
               ),
               if (!isLast) const SizedBox(height: 12),
             ],
@@ -324,8 +367,18 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: fg,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

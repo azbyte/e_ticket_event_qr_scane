@@ -58,7 +58,7 @@ class _EventListScreenState extends State<EventListScreen> {
       appBar: AppBar(
         title: const Text(
           'Jelajahi Event',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         actions: [
           IconButton(
@@ -138,7 +138,7 @@ class _EventListScreenState extends State<EventListScreen> {
                           labelStyle: TextStyle(
                             color: isSelected ? Colors.white : Colors.black87,
                             fontWeight: isSelected
-                                ? FontWeight.bold
+                                ? FontWeight.w600
                                 : FontWeight.normal,
                           ),
                           onSelected: (_) => _onCategorySelected(cat),
@@ -179,7 +179,9 @@ class _EventListScreenState extends State<EventListScreen> {
                             Text(
                               _provider.error ?? 'Gagal memuat daftar event.',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 15),
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeBodyLarge,
+                              ),
                             ),
                             const SizedBox(height: 16),
                             ElevatedButton(
@@ -206,8 +208,8 @@ class _EventListScreenState extends State<EventListScreen> {
                           const Text(
                             'Tidak ada event ditemukan',
                             style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                              fontSize: AppTheme.fontSizeCardHeading,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -215,7 +217,7 @@ class _EventListScreenState extends State<EventListScreen> {
                             'Coba gunakan kata kunci pencarian atau kategori lain.',
                             style: TextStyle(
                               color: Colors.grey.shade600,
-                              fontSize: 13,
+                              fontSize: AppTheme.fontSizeLabel,
                             ),
                           ),
                         ],

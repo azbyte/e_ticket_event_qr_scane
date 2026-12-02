@@ -10,12 +10,10 @@ import '../../../core/constants/app_constants.dart';
 import '../../../providers/report_provider.dart';
 import 'report_form_screen.dart';
 import 'report_status_screen.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ReportListScreen extends StatefulWidget {
-  const ReportListScreen({
-    super.key,
-    this.reportProvider,
-  });
+  const ReportListScreen({super.key, this.reportProvider});
 
   final ReportProvider? reportProvider;
 
@@ -54,7 +52,9 @@ class _ReportListScreenState extends State<ReportListScreen> {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ReportStatusScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const ReportStatusScreen(),
+                    ),
                   );
                 },
               ),
@@ -77,7 +77,10 @@ class _ReportListScreenState extends State<ReportListScreen> {
               // Filter Chips
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 12.0,
+                ),
                 child: Row(
                   children: [
                     ChoiceChip(
@@ -89,19 +92,25 @@ class _ReportListScreenState extends State<ReportListScreen> {
                     ChoiceChip(
                       label: const Text('Open'),
                       selected: _filter == AppConstants.reportStatusOpen,
-                      onSelected: (_) => setState(() => _filter = AppConstants.reportStatusOpen),
+                      onSelected: (_) => setState(
+                        () => _filter = AppConstants.reportStatusOpen,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
                       label: const Text('In Progress'),
                       selected: _filter == AppConstants.reportStatusInProgress,
-                      onSelected: (_) => setState(() => _filter = AppConstants.reportStatusInProgress),
+                      onSelected: (_) => setState(
+                        () => _filter = AppConstants.reportStatusInProgress,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
                       label: const Text('Resolved'),
                       selected: _filter == AppConstants.reportStatusResolved,
-                      onSelected: (_) => setState(() => _filter = AppConstants.reportStatusResolved),
+                      onSelected: (_) => setState(
+                        () => _filter = AppConstants.reportStatusResolved,
+                      ),
                     ),
                   ],
                 ),
@@ -114,85 +123,121 @@ class _ReportListScreenState extends State<ReportListScreen> {
                 child: _provider.isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : reports.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.assignment_outlined, size: 64, color: Colors.grey.shade400),
-                                const SizedBox(height: 12),
-                                const Text('Belum ada laporan kendala pada kategori ini.'),
-                              ],
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.assignment_outlined,
+                              size: 64,
+                              color: Colors.grey.shade400,
                             ),
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(16.0),
-                            itemCount: reports.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 10),
-                            itemBuilder: (context, index) {
-                              final item = reports[index];
-                              return Card(
-                                elevation: 1,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(12),
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => ReportStatusScreen(ticketNumber: item.ticketNumber),
-                                      ),
-                                    );
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16.0),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Belum ada laporan kendala pada kategori ini.',
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16.0),
+                        itemCount: reports.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final item = reports[index];
+                          return Card(
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ReportStatusScreen(
+                                      ticketNumber: item.ticketNumber,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        Text(
+                                          item.ticketNumber,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize:
+                                                AppTheme.fontSizeBodyLarge,
+                                          ),
+                                        ),
+                                        _buildBadge(item.status),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Kategori: ${item.category}',
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeCaption,
+                                        color: Colors.grey.shade700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      item.description,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: AppTheme.fontSizeLabel,
+                                      ),
+                                    ),
+                                    const Divider(height: 20),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Diajukan: ${item.createdAt.day}/${item.createdAt.month}/${item.createdAt.year}',
+                                          style: const TextStyle(
+                                            fontSize: AppTheme.fontSizeCaption,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                        const Row(
                                           children: [
                                             Text(
-                                              item.ticketNumber,
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                              'Lacak Status',
+                                              style: TextStyle(
+                                                fontSize:
+                                                    AppTheme.fontSizeCaption,
+                                                color: Color(0xFFC94426),
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
-                                            _buildBadge(item.status),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          'Kategori: ${item.category}',
-                                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          item.description,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 13),
-                                        ),
-                                        const Divider(height: 20),
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              'Diajukan: ${item.createdAt.day}/${item.createdAt.month}/${item.createdAt.year}',
-                                              style: const TextStyle(fontSize: 11, color: Colors.grey),
-                                            ),
-                                            const Row(
-                                              children: [
-                                                Text('Lacak Status', style: TextStyle(fontSize: 12, color: Color(0xFFC94426), fontWeight: FontWeight.w600)),
-                                                Icon(Icons.chevron_right, size: 16, color: Color(0xFFC94426)),
-                                              ],
+                                            Icon(
+                                              Icons.chevron_right,
+                                              size: 16,
+                                              color: Color(0xFFC94426),
                                             ),
                                           ],
                                         ),
                                       ],
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              );
-                            },
-                          ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -235,8 +280,18 @@ class _ReportListScreenState extends State<ReportListScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: fg,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

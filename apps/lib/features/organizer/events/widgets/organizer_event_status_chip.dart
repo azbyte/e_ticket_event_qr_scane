@@ -71,7 +71,7 @@ class OrganizerEventStatusChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: textColor,
-                fontSize: 12,
+                fontSize: AppTheme.fontSizeCaption,
                 fontWeight: FontWeight.w600,
               ),
             ),

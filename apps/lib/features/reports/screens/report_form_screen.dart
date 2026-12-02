@@ -10,6 +10,7 @@ import '../../../core/validators/input_validator.dart';
 import '../../../providers/report_provider.dart';
 import 'report_status_screen.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ReportFormScreen extends StatefulWidget {
   const ReportFormScreen({
@@ -40,7 +41,9 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     super.initState();
     _provider = widget.reportProvider ?? ReportProvider();
     _emailController = TextEditingController();
-    _orderRefController = TextEditingController(text: widget.initialOrderReference ?? '');
+    _orderRefController = TextEditingController(
+      text: widget.initialOrderReference ?? '',
+    );
     _descController = TextEditingController();
   }
 
@@ -79,7 +82,9 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Laporan kendala Anda telah diterima oleh tim admin support.'),
+            const Text(
+              'Laporan kendala Anda telah diterima oleh tim admin support.',
+            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -91,11 +96,15 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Nomor Tiket Laporan: ${created.ticketNumber}',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(
+                    'Nomor Tiket Laporan: ${created.ticketNumber}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 4),
-                  const Text('Simpan nomor ini untuk melacak status penanganan kendala.',
-                      style: TextStyle(fontSize: 12)),
+                  const Text(
+                    'Simpan nomor ini untuk melacak status penanganan kendala.',
+                    style: TextStyle(fontSize: AppTheme.fontSizeCaption),
+                  ),
                 ],
               ),
             ),
@@ -115,7 +124,8 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => ReportStatusScreen(ticketNumber: created.ticketNumber),
+                  builder: (_) =>
+                      ReportStatusScreen(ticketNumber: created.ticketNumber),
                 ),
               );
             },
@@ -129,9 +139,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Laporkan Kendala Acara'),
-      ),
+      appBar: AppBar(title: const Text('Laporkan Kendala Acara')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -155,7 +163,10 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                       Expanded(
                         child: Text(
                           'Tim bantuan siap membantu masalah pembayaran, kegagalan check-in tiket, atau koreksi data pendaftaran.',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF181818)),
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeLabel,
+                            color: Color(0xFF181818),
+                          ),
                         ),
                       ),
                     ],
@@ -198,11 +209,26 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                   border: OutlineInputBorder(),
                 ),
                 items: const [
-                  DropdownMenuItem(value: 'Pembayaran', child: Text('Kendala Pembayaran / Konfirmasi')),
-                  DropdownMenuItem(value: 'E-Tiket & QR', child: Text('E-Tiket & Kode QR Tidak Terbaca')),
-                  DropdownMenuItem(value: 'Check-in Lapangan', child: Text('Gagal Check-in di Gerbang')),
-                  DropdownMenuItem(value: 'Data Peserta', child: Text('Perubahan Data Peserta / Salah Ketik')),
-                  DropdownMenuItem(value: 'Lainnya', child: Text('Pertanyaan Umum / Lainnya')),
+                  DropdownMenuItem(
+                    value: 'Pembayaran',
+                    child: Text('Kendala Pembayaran / Konfirmasi'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'E-Tiket & QR',
+                    child: Text('E-Tiket & Kode QR Tidak Terbaca'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Check-in Lapangan',
+                    child: Text('Gagal Check-in di Gerbang'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Data Peserta',
+                    child: Text('Perubahan Data Peserta / Salah Ketik'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Lainnya',
+                    child: Text('Pertanyaan Umum / Lainnya'),
+                  ),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _category = val);
@@ -227,12 +253,17 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 icon: const Icon(Icons.send),
                 label: const Text(
                   'Kirim Laporan Bantuan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 onPressed: _submitReport,
               ),

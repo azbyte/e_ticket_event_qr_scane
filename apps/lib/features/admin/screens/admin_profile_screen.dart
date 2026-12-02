@@ -57,9 +57,7 @@ class AdminProfileScreen extends StatelessWidget {
                   32,
                 ),
                 children: <Widget>[
-                  if (embedded) ...<Widget>[
-                    const SizedBox(height: 16),
-                  ],
+                  if (embedded) ...<Widget>[const SizedBox(height: 16)],
                   Center(
                     child: CircleAvatar(
                       key: const Key('admin-profile-avatar'),
@@ -68,7 +66,7 @@ class AdminProfileScreen extends StatelessWidget {
                       child: Text(
                         initial,
                         style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: AppTheme.pureWhite,
                         ),
                       ),
@@ -81,7 +79,7 @@ class AdminProfileScreen extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                       color: AppTheme.offBlack,
                     ),
@@ -93,7 +91,7 @@ class AdminProfileScreen extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: AppTheme.fontSizeLabel,
                       color: AppTheme.slateGray,
                     ),
                   ),
@@ -251,7 +249,7 @@ class AdminProfileScreen extends StatelessWidget {
         style: const TextStyle(
           fontWeight: FontWeight.w600,
           color: AppTheme.offBlack,
-          fontSize: 14,
+          fontSize: AppTheme.fontSizeBody,
         ),
       ),
       trailing: const Icon(

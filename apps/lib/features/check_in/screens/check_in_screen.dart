@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../providers/check_in_provider.dart';
 import '../../../services/check_in/check_in_service.dart';
+import '../../../core/theme/app_theme.dart';
 
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({
@@ -55,10 +56,12 @@ class _CheckInScreenState extends State<CheckInScreen> {
         final filteredList = _provider.attendees.where((att) {
           final name = (att['name'] as String? ?? '').toLowerCase();
           final email = (att['email'] as String? ?? '').toLowerCase();
-          final ticketCode = (att['ticket_code'] as String? ?? '').toLowerCase();
+          final ticketCode = (att['ticket_code'] as String? ?? '')
+              .toLowerCase();
           final isCheckedIn = att['checked_in'] == true;
 
-          final matchesQuery = query.isEmpty ||
+          final matchesQuery =
+              query.isEmpty ||
               name.contains(query) ||
               email.contains(query) ||
               ticketCode.contains(query);
@@ -71,9 +74,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
         }).toList();
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Check-in Peserta'),
-          ),
+          appBar: AppBar(title: const Text('Check-in Peserta')),
           body: Column(
             children: [
               // Search & Filter Header
@@ -96,7 +97,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                 },
                               )
                             : null,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         isDense: true,
                       ),
                       onChanged: (_) => setState(() {}),
@@ -109,19 +112,22 @@ class _CheckInScreenState extends State<CheckInScreen> {
                           ChoiceChip(
                             label: const Text('Semua Peserta'),
                             selected: _filter == 'all',
-                            onSelected: (val) => setState(() => _filter = 'all'),
+                            onSelected: (val) =>
+                                setState(() => _filter = 'all'),
                           ),
                           const SizedBox(width: 8),
                           ChoiceChip(
                             label: const Text('Belum Check-in'),
                             selected: _filter == 'pending',
-                            onSelected: (val) => setState(() => _filter = 'pending'),
+                            onSelected: (val) =>
+                                setState(() => _filter = 'pending'),
                           ),
                           const SizedBox(width: 8),
                           ChoiceChip(
                             label: const Text('Sudah Check-in'),
                             selected: _filter == 'checked_in',
-                            onSelected: (val) => setState(() => _filter = 'checked_in'),
+                            onSelected: (val) =>
+                                setState(() => _filter = 'checked_in'),
                           ),
                         ],
                       ),
@@ -137,99 +143,144 @@ class _CheckInScreenState extends State<CheckInScreen> {
                 child: _provider.isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : filteredList.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.search_off, size: 64, color: Colors.grey.shade400),
-                                const SizedBox(height: 12),
-                                const Text('Tidak ada peserta yang cocok dengan filter.'),
-                              ],
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.search_off,
+                              size: 64,
+                              color: Colors.grey.shade400,
                             ),
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(16.0),
-                            itemCount: filteredList.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
-                            itemBuilder: (context, index) {
-                              final attendee = filteredList[index];
-                              final isCheckedIn = attendee['checked_in'] == true;
-                              final ticketCode = attendee['ticket_code'] as String? ?? '-';
-                              final ticketId = attendee['ticket_id'] as String? ?? '';
-                              final name = attendee['name'] as String? ?? 'Peserta';
-                              final email = attendee['email'] as String? ?? '-';
-                              final ticketType = attendee['ticket_type'] as String? ?? 'Tiket Reguler';
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Tidak ada peserta yang cocok dengan filter.',
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16.0),
+                        itemCount: filteredList.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final attendee = filteredList[index];
+                          final isCheckedIn = attendee['checked_in'] == true;
+                          final ticketCode =
+                              attendee['ticket_code'] as String? ?? '-';
+                          final ticketId =
+                              attendee['ticket_id'] as String? ?? '';
+                          final name = attendee['name'] as String? ?? 'Peserta';
+                          final email = attendee['email'] as String? ?? '-';
+                          final ticketType =
+                              attendee['ticket_type'] as String? ??
+                              'Tiket Reguler';
 
-                              return Card(
-                                elevation: 1,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12.0),
-                                  child: Row(
-                                    children: [
-                                      CircleAvatar(
-                                        backgroundColor: isCheckedIn
-                                            ? const Color(0xFFE8F5EE)
-                                            : const Color(0xFFFDF3F1),
-                                        child: Icon(
-                                          isCheckedIn ? Icons.check : Icons.person_outline,
-                                          color: isCheckedIn
-                                              ? const Color(0xFF2E8B57)
-                                              : const Color(0xFFC94426),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              name,
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                            ),
-                                            Text(
-                                              '$ticketType • $ticketCode',
-                                              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                                            ),
-                                            Text(
-                                              email,
-                                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      if (isCheckedIn)
-                                        Chip(
-                                          avatar: const Icon(Icons.check, size: 14, color: Colors.green),
-                                          label: const Text('Hadir', style: TextStyle(fontSize: 12, color: Colors.green)),
-                                          backgroundColor: Colors.green.shade50,
-                                        )
-                                      else
-                                        FilledButton.tonal(
-                                          style: FilledButton.styleFrom(
-                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          return Card(
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: isCheckedIn
+                                        ? const Color(0xFFE8F5EE)
+                                        : const Color(0xFFFDF3F1),
+                                    child: Icon(
+                                      isCheckedIn
+                                          ? Icons.check
+                                          : Icons.person_outline,
+                                      color: isCheckedIn
+                                          ? const Color(0xFF2E8B57)
+                                          : const Color(0xFFC94426),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize:
+                                                AppTheme.fontSizeBodyLarge,
                                           ),
-                                          onPressed: () async {
-                                            final ok = await _provider.manualCheckIn(
+                                        ),
+                                        Text(
+                                          '$ticketType • $ticketCode',
+                                          style: TextStyle(
+                                            fontSize: AppTheme.fontSizeCaption,
+                                            color: Colors.grey.shade700,
+                                          ),
+                                        ),
+                                        Text(
+                                          email,
+                                          style: TextStyle(
+                                            fontSize: AppTheme.fontSizeCaption,
+                                            color: Colors.grey.shade500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isCheckedIn)
+                                    Chip(
+                                      avatar: const Icon(
+                                        Icons.check,
+                                        size: 14,
+                                        color: Colors.green,
+                                      ),
+                                      label: const Text(
+                                        'Hadir',
+                                        style: TextStyle(
+                                          fontSize: AppTheme.fontSizeCaption,
+                                          color: Colors.green,
+                                        ),
+                                      ),
+                                      backgroundColor: Colors.green.shade50,
+                                    )
+                                  else
+                                    FilledButton.tonal(
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                      ),
+                                      onPressed: () async {
+                                        final ok = await _provider
+                                            .manualCheckIn(
                                               ticketId,
                                               eventId: widget.eventId,
                                               staffId: widget.staffId,
                                               staffName: widget.staffName,
                                             );
-                                            if (context.mounted && ok) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                SnackBar(content: Text('Check-in manual berhasil: $name')),
-                                              );
-                                            }
-                                          },
-                                          child: const Text('Check-in'),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+                                        if (context.mounted && ok) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Check-in manual berhasil: $name',
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      child: const Text('Check-in'),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),

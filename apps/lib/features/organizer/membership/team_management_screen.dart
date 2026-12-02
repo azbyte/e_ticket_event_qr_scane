@@ -1,4 +1,4 @@
-﻿/// Team and staff membership management screen (FR-60â€“65).
+/// Team and staff membership management screen (FR-60â€“65).
 ///
 /// Manages Owner and Staff member listing, invite dispatch, 7-day expiration,
 /// acceptance, granular permission checkboxes, and access revocation per PRD.
@@ -18,6 +18,7 @@ import 'add_staff_dialog.dart';
 import 'staff_csv_dialog.dart';
 import 'staff_invitation_csv.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../../../core/theme/app_theme.dart';
 
 class TeamManagementScreen extends StatefulWidget {
   const TeamManagementScreen({
@@ -222,7 +223,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                 'Staf ${invitation.staffName} berhasil ditambahkan. Bagikan '
                 'kode akses staf ini, dan tautan akses yang sama dapat dipakai '
                 'seluruh staf event.',
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
               ),
               const SizedBox(height: 14),
               _InvitationValueRow(
@@ -257,7 +258,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     'Staf memasukkan kode akses pada tautan untuk membuka '
                     'scanner event ini.',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppTheme.fontSizeCaption,
                       color: Colors.black54,
                     ),
                   ),
@@ -302,7 +303,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             Text(
               'Kode akses lama akan langsung tidak berlaku dan undangan '
               'berlaku kembali selama 7 hari.',
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -451,7 +452,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
               children: [
                 Text(
                   'Atur hak akses staf pada event "${widget.eventTitle}":',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: AppTheme.fontSizeCaption),
                 ),
                 const SizedBox(height: 12),
                 ...OrganizerPermission.values
@@ -465,12 +466,14 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                           perm.code,
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
-                            fontSize: 13,
+                            fontSize: AppTheme.fontSizeLabel,
                           ),
                         ),
                         subtitle: Text(
                           perm.label,
-                          style: const TextStyle(fontSize: 11),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                          ),
                         ),
                         value: isChecked,
                         onChanged: (val) {
@@ -573,13 +576,16 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     children: [
                       const Text(
                         'Event Terpilih:',
-                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: Colors.grey,
+                        ),
                       ),
                       Text(
                         widget.eventTitle,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                         ),
                       ),
                     ],
@@ -619,8 +625,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                       child: Text(
                         'Tautan akses staf · satu untuk semua staf',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeCaption,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -639,7 +645,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     _accessLink ?? 'Tautan belum dapat dibuat.',
                     key: const Key('staff-access-link'),
                     maxLines: 2,
-                    style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                    style: const TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: Colors.black54,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -650,7 +659,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     'dengan kode akses miliknya; tautan saja tidak memberi akses '
                     'scanner.',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: AppTheme.fontSizeCaption,
                       height: 1.4,
                       color: Colors.black54,
                     ),
@@ -712,7 +721,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   child: Text(
                     '$activeInvitations staf aktif Â· staf masuk dengan kode '
                     'akses pada tautan akses staf event.',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    style: const TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: Colors.grey,
+                    ),
                   ),
                 ),
               ],
@@ -742,7 +754,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                     child: Text(
                       'Daftar staf gagal dimuat: $_invitationError',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: Colors.red.shade900,
                       ),
                     ),
@@ -801,7 +813,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                           'kode akses, dan tautan undangan staf.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSizeCaption,
                             color: Colors.grey.shade600,
                           ),
                         ),
@@ -851,14 +863,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                         Text(
                                           m.name,
                                           style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize:
+                                                AppTheme.fontSizeBodyLarge,
                                           ),
                                         ),
                                         Text(
                                           m.email,
                                           style: const TextStyle(
-                                            fontSize: 12,
+                                            fontSize: AppTheme.fontSizeCaption,
                                             color: Colors.grey,
                                           ),
                                         ),
@@ -878,7 +891,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                           label: Text(
                                             'Full Access (Owner)',
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize:
+                                                  AppTheme.fontSizeCaption,
                                               color: Color(0xFFC94426),
                                             ),
                                           ),
@@ -891,7 +905,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                                           label: Text(
                                             p.code,
                                             style: const TextStyle(
-                                              fontSize: 10,
+                                              fontSize: AppTheme.fontSizeMicro,
                                               color: Color(0xFF181818),
                                             ),
                                           ),
@@ -1036,8 +1050,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                       Text(
                         invitation.staffName,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                         ),
                       ),
                       Text(
@@ -1045,7 +1059,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                             ? 'Staf panitia Â· akses scanner'
                             : 'Akses staf tidak aktif',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontSizeCaption,
                           color: Colors.grey,
                         ),
                       ),
@@ -1072,9 +1086,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                       code ?? 'Kode tidak tersedia â€” buat kode baru',
                       key: Key('staff-invitation-code-${invitation.id}'),
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTheme.fontSizeBodyLarge,
                         letterSpacing: 2,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: code == null ? Colors.grey : Colors.black87,
                       ),
                     ),
@@ -1102,7 +1116,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                           label: Text(
                             permission,
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: AppTheme.fontSizeMicro,
                               color: Color(0xFF181818),
                             ),
                           ),
@@ -1182,8 +1196,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -1201,8 +1215,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
           'Owner',
           style: TextStyle(
             color: Color(0xFFC94426),
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
+            fontSize: AppTheme.fontSizeCaption,
+            fontWeight: FontWeight.w600,
           ),
         ),
       );
@@ -1218,8 +1232,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
           'Pending (7 Hari)',
           style: TextStyle(
             color: Colors.orange,
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
+            fontSize: AppTheme.fontSizeCaption,
+            fontWeight: FontWeight.w600,
           ),
         ),
       );
@@ -1234,8 +1248,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
         'Aktif (Staff)',
         style: TextStyle(
           color: Colors.green,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -1262,7 +1276,13 @@ class _InvitationValueRow extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
-      Text(label, style: const TextStyle(fontSize: 11, color: Colors.black45)),
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: AppTheme.fontSizeCaption,
+          color: Colors.black45,
+        ),
+      ),
       const SizedBox(height: 2),
       Row(
         children: <Widget>[

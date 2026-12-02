@@ -415,7 +415,7 @@ class _AuthFormBody extends StatelessWidget {
           title,
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             fontSize: metrics.titleFontSize,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
             height: 1.15,
             color: AppTheme.offBlack,
@@ -427,7 +427,7 @@ class _AuthFormBody extends StatelessWidget {
             description!,
             style: const TextStyle(
               color: AppTheme.slateGray,
-              fontSize: 13.5,
+              fontSize: AppTheme.fontSizeBody,
               height: 1.45,
             ),
           ),

@@ -164,7 +164,8 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
           entityType: 'EVENT',
           entityId: event.id,
           reason: reasonNote,
-          details: 'Memulihkan event "${event.title}" ke status tayang/published.',
+          details:
+              'Memulihkan event "${event.title}" ke status tayang/published.',
           metadata: {
             'title': event.title,
             'status': OrganizerEventStatus.published,
@@ -174,7 +175,11 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
       await _loadEvents();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Event "${event.title}" telah dipulihkan ke status tayang.')),
+          SnackBar(
+            content: Text(
+              'Event "${event.title}" telah dipulihkan ke status tayang.',
+            ),
+          ),
         );
       }
     } on Exception catch (error) {
@@ -187,7 +192,9 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
   }
 
   void _showRestoreDialog(EventModel event) {
-    final reasonController = TextEditingController(text: 'Dipulihkan oleh Super Admin');
+    final reasonController = TextEditingController(
+      text: 'Dipulihkan oleh Super Admin',
+    );
     final formKey = GlobalKey<FormState>();
 
     showAppDialog<void>(
@@ -208,7 +215,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
             children: [
               const Text(
                 'Event yang dipulihkan akan kembali tayang dan menerima pesanan tiket.',
-                style: TextStyle(fontSize: 12),
+                style: TextStyle(fontSize: AppTheme.fontSizeCaption),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -271,8 +278,8 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
               Text(
                 'Sesuai FR-88, penangguhan event WAJIB mencatat alasan penangguhan ke AuditLog:',
                 style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
+                  fontSize: AppTheme.fontSizeCaption,
+                  fontWeight: FontWeight.w600,
                   color: Colors.red,
                 ),
               ),
@@ -338,8 +345,8 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                     child: Text(
                       event.title,
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeCardHeading,
                       ),
                     ),
                   ),
@@ -350,26 +357,29 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
               Text(
                 'Penyelenggara: ${event.organizerName ?? event.organizerId}',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppTheme.fontSizeLabel,
                   color: Colors.grey.shade700,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
                 'Kontak: ${event.contactInfo ?? "-"}',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.grey.shade600,
+                ),
               ),
               const Divider(height: 24),
               const Text(
                 'Deskripsi Acara:',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               Text(event.description ?? 'Tidak ada deskripsi acara.'),
               const SizedBox(height: 16),
               const Text(
                 'Jadwal & Lokasi:',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               Text(
@@ -384,7 +394,10 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'URL Publik: ${event.publicUrl}',
-                  style: const TextStyle(color: Color(0xFFC94426), fontSize: 12),
+                  style: const TextStyle(
+                    color: Color(0xFFC94426),
+                    fontSize: AppTheme.fontSizeCaption,
+                  ),
                 ),
               ],
               if (event.reviewNote != null && event.reviewNote!.isNotEmpty) ...[
@@ -402,14 +415,16 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                       const Text(
                         'Alasan penangguhan terakhir:',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeCaption,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         event.reviewNote!,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeLabel,
+                        ),
                       ),
                     ],
                   ),
@@ -477,8 +492,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                     const SizedBox(height: 14),
                     AdminSearchField(
                       controller: _searchController,
-                      hintText:
-                          'Cari judul event, kategori, penyelenggara...',
+                      hintText: 'Cari judul event, kategori, penyelenggara...',
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 10),
@@ -530,10 +544,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
     );
 
     if (widget.embedded) return content;
-    return AdminShell(
-      title: 'Moderasi & Event Platform',
-      child: content,
-    );
+    return AdminShell(title: 'Moderasi & Event Platform', child: content);
   }
 
   Widget _buildEventCard(EventModel item) {
@@ -555,8 +566,8 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeBodyLarge,
                     height: 1.3,
                     letterSpacing: -0.2,
                     color: AppTheme.offBlack,
@@ -573,7 +584,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
             '${item.eventType.toUpperCase()} • Penyelenggara: '
             '${item.organizerName ?? item.organizerId}',
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               height: 1.35,
               color: AppTheme.slateGray,
             ),
@@ -584,7 +595,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.4,
               color: AppTheme.offBlack,
             ),
@@ -608,7 +619,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTheme.fontSizeCaption,
                     height: 1.3,
                     color: AppTheme.slateGray,
                   ),
@@ -630,7 +641,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
               child: Text(
                 'Alasan: "${item.reviewNote}"',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppTheme.fontSizeCaption,
                   height: 1.35,
                   color: AppTheme.warningColor,
                 ),

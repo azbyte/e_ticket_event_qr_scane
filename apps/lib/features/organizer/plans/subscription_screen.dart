@@ -11,6 +11,7 @@ import '../../../services/organizer_plans/organizer_plans_service.dart';
 import '../events/widgets/organizer_feedback_view.dart';
 import '../shell/organizer_shell.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../../../core/theme/app_theme.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key, this.initialTab = 0});
@@ -91,7 +92,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             const SizedBox(height: 12),
             const Text(
               'Catatan: Ini adalah alur simulasi UI prototype (Tahap 0). Tidak ada penagihan uang nyata.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.grey,
+              ),
             ),
             const SizedBox(height: 12),
             const Text('Keuntungan paket:'),
@@ -103,7 +107,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     const Icon(Icons.check, size: 14, color: Colors.green),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(f, style: const TextStyle(fontSize: 12)),
+                      child: Text(
+                        f,
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -232,8 +241,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                               Text(
                                 'Paket Aktif: ${_subscription!.planName}',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTheme.fontSizeBodyLarge,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -250,8 +259,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                                   'AKTIF',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppTheme.fontSizeMicro,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -261,7 +270,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           Text(
                             'Sisa masa aktif: ${_subscription!.remainingDays} hari (hingga ${_subscription!.endDate.day}/${_subscription!.endDate.month}/${_subscription!.endDate.year})',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontSizeCaption,
                               color: Colors.grey.shade700,
                             ),
                           ),
@@ -277,7 +286,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           Text(
             'Pilihan Paket Penyelenggara Acara:',
             style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
 
@@ -291,7 +300,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
                 side: BorderSide(
-                  color: isCurrent ? const Color(0xFFC94426) : const Color(0xFFE2E2E2),
+                  color: isCurrent
+                      ? const Color(0xFFC94426)
+                      : const Color(0xFFE2E2E2),
                   width: isCurrent ? 2 : 1,
                 ),
               ),
@@ -306,8 +317,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         Text(
                           p.name,
                           style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                            fontSize: AppTheme.fontSizeCardHeading,
+                            fontWeight: FontWeight.w600,
                             color: Color(0xFF181818),
                           ),
                         ),
@@ -325,8 +336,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           child: Text(
                             isCurrent ? 'PAKET ANDA' : p.badge,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                              fontSize: AppTheme.fontSizeCaption,
+                              fontWeight: FontWeight.w600,
                               color: isCurrent
                                   ? const Color(0xFFC94426)
                                   : const Color(0xFF7A7A7A),
@@ -339,7 +350,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     Text(
                       p.priceDescription,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTheme.fontSizeLabel,
                         color: Colors.grey.shade800,
                         fontWeight: FontWeight.w500,
                       ),
@@ -359,7 +370,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                             Expanded(
                               child: Text(
                                 f,
-                                style: const TextStyle(fontSize: 13),
+                                style: const TextStyle(
+                                  fontSize: AppTheme.fontSizeLabel,
+                                ),
                               ),
                             ),
                           ],
@@ -419,7 +432,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             ),
             title: Text(
               trx.planName,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               '${trx.invoiceNumber}\n${trx.paymentMethod} • ${trx.transactionDate.day}/${trx.transactionDate.month}/${trx.transactionDate.year}',
@@ -432,8 +445,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 Text(
                   'Rp ${trx.amount.toInt()}',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeBody,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -449,9 +462,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   child: Text(
                     trx.status.toUpperCase(),
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: AppTheme.fontSizeMicro,
                       color: Colors.green.shade800,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

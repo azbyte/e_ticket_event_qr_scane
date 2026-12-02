@@ -183,8 +183,11 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
       );
     }
 
-    final blocked = !_eventMode &&
-        (_preview!.isRevoked || _preview!.isExpired || _preview!.requiresNewCode);
+    final blocked =
+        !_eventMode &&
+        (_preview!.isRevoked ||
+            _preview!.isExpired ||
+            _preview!.requiresNewCode);
     final eventTitle = _eventMode
         ? _eventPreview!.eventTitle
         : _preview!.eventTitle;
@@ -218,7 +221,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                       Text(
                         _eventMode ? 'Akses staf event' : 'Undangan staf',
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppTheme.fontSizeCaption,
                           color: Colors.black45,
                         ),
                       ),
@@ -226,8 +229,8 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                         eventTitle,
                         key: const Key('staff-access-event-title'),
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -243,7 +246,10 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                         'kode akses menentukan akun Anda.'
                   : 'Halo ${_preview!.staffName}, masukkan kode akses yang '
                         'diberikan Organizer untuk membuka scanner event ini.',
-              style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
+                color: Colors.black87,
+              ),
             ),
             if (eventDate != null || (location ?? '').isNotEmpty)
               Padding(
@@ -253,7 +259,10 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                     if (eventDate != null) _formatDate(eventDate),
                     if ((location ?? '').isNotEmpty) location!,
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 11.5, color: Colors.black45),
+                  style: const TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: Colors.black45,
+                  ),
                 ),
               ),
             if (_eventMode && _eventPreview!.activeStaffCount > 0)
@@ -262,7 +271,10 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                 child: Text(
                   '${_eventPreview!.activeStaffCount} staf terdaftar pada event '
                   'ini.',
-                  style: const TextStyle(fontSize: 11.5, color: Colors.black45),
+                  style: const TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: Colors.black45,
+                  ),
                 ),
               ),
             const SizedBox(height: 16),
@@ -271,7 +283,10 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
             const Text(
               'Tautan ini tidak memberi akses tanpa kode akses yang valid. '
               'Scanner hanya terbuka untuk event pada tautan ini.',
-              style: TextStyle(fontSize: 11, color: Colors.black45),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.black45,
+              ),
             ),
           ],
         ),
@@ -293,7 +308,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
           enableSuggestions: false,
           textInputAction: TextInputAction.done,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: AppTheme.fontSizeCardHeading,
             letterSpacing: 3,
             fontWeight: FontWeight.w700,
           ),
@@ -325,7 +340,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
               _accessError!,
               key: const Key('staff-access-error'),
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontSizeLabel,
                 color: AppTheme.errorColor,
                 fontWeight: FontWeight.w600,
               ),
@@ -377,7 +392,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                 child: Text(
                   message,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppTheme.fontSizeLabel,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.errorColor,
                   ),
@@ -388,7 +403,10 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
           const SizedBox(height: 6),
           const Text(
             'Hubungi Organizer event untuk memperbarui undangan Anda.',
-            style: TextStyle(fontSize: 11.5, color: Colors.black87),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: Colors.black87,
+            ),
           ),
         ],
       ),
@@ -444,8 +462,8 @@ class _DeniedCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                    fontWeight: FontWeight.w600,
                     color: AppTheme.errorColor,
                   ),
                 ),
@@ -455,7 +473,10 @@ class _DeniedCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             message,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(

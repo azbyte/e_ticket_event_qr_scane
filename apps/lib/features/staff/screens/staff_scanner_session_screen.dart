@@ -136,7 +136,7 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
                       Text(
                         session.staffName,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTheme.fontSizeCaption,
                           color: Colors.white,
                         ),
                       ),
@@ -174,8 +174,8 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
                         child: Text(
                           'Tidak memiliki akses ke scanner',
                           style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
+                            fontSize: AppTheme.fontSizeBodyLarge,
+                            fontWeight: FontWeight.w600,
                             color: AppTheme.errorColor,
                           ),
                         ),
@@ -187,7 +187,7 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
                     _deniedReason ??
                         'Akses staf tidak valid untuk halaman ini.',
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppTheme.fontSizeLabel,
                       color: Colors.black87,
                     ),
                   ),

@@ -175,8 +175,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                       event.category!,
                                       style: TextStyle(
                                         color: AppTheme.primaryColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: AppTheme.fontSizeCaption,
                                       ),
                                     ),
                                   ),
@@ -194,8 +194,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     event.eventType.toUpperCase(),
                                     style: TextStyle(
                                       color: Colors.grey.shade800,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: AppTheme.fontSizeCaption,
                                     ),
                                   ),
                                 ),
@@ -207,8 +207,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             Text(
                               event.title,
                               style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
+                                fontSize: AppTheme.fontSizePageTitle,
+                                fontWeight: FontWeight.w600,
                                 height: 1.3,
                               ),
                             ),
@@ -252,8 +252,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             const Text(
                               'Tentang Acara Ini',
                               style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                                fontSize: AppTheme.fontSizeCardHeading,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -261,7 +261,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               event.description ??
                                   'Belum ada deskripsi untuk acara ini.',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTheme.fontSizeBody,
                                 height: 1.6,
                                 color: Colors.grey.shade800,
                               ),
@@ -276,15 +276,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 const Text(
                                   'Kategori Tiket',
                                   style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppTheme.fontSizeCardHeading,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 Text(
                                   '${ticketTypes.length} Kategori',
                                   style: TextStyle(
                                     color: Colors.grey.shade600,
-                                    fontSize: 13,
+                                    fontSize: AppTheme.fontSizeLabel,
                                   ),
                                 ),
                               ],
@@ -345,7 +345,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 'Mulai dari',
                                 style: TextStyle(
                                   color: Colors.grey.shade600,
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontSizeCaption,
                                 ),
                               ),
                               Text(
@@ -357,8 +357,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                       )
                                     : 'Gratis',
                                 style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: AppTheme.fontSizeCardHeading,
+                                  fontWeight: FontWeight.w600,
                                   color: AppTheme.primaryColor,
                                 ),
                               ),
@@ -389,8 +389,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           child: Text(
                             canRegister ? 'Daftar Sekarang' : 'Tidak tersedia',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              fontSize: AppTheme.fontSizeButton,
                             ),
                           ),
                         ),
@@ -433,7 +433,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: Colors.grey.shade600,
                     fontWeight: FontWeight.w500,
                   ),
@@ -442,7 +442,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppTheme.fontSizeLabel,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -480,8 +480,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     Text(
                       ticketType.name,
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeBodyLarge,
+                        fontWeight: FontWeight.w600,
                         color: isSoldOut
                             ? Colors.grey.shade600
                             : Colors.black87,
@@ -502,8 +502,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           'HABIS',
                           style: TextStyle(
                             color: Colors.red,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                            fontSize: AppTheme.fontSizeMicro,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -513,7 +513,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   const SizedBox(height: 4),
                   Text(
                     ticketType.description!,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: Colors.grey.shade600,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -522,7 +525,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ? 'Kuota telah habis terjual'
                       : 'Sisa kuota: ${ticketType.availableQuota} tiket',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: isSoldOut ? Colors.grey : Colors.green.shade700,
                     fontWeight: FontWeight.w500,
                   ),
@@ -534,8 +537,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           Text(
             _formatCurrency(ticketType.price),
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+              fontSize: AppTheme.fontSizeBodyLarge,
+              fontWeight: FontWeight.w600,
               color: isSoldOut ? Colors.grey : AppTheme.primaryColor,
             ),
           ),

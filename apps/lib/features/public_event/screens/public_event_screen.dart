@@ -234,7 +234,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeCardHeading,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -338,7 +341,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
             'E-Ticket Event',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.9),
-              fontSize: 12.5,
+              fontSize: AppTheme.fontSizeLabel,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
             ),
@@ -372,8 +375,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
         Text(
           event.title,
           style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
+            fontSize: AppTheme.fontSizeMetric,
+            fontWeight: FontWeight.w700,
             height: 1.25,
             letterSpacing: -0.3,
           ),
@@ -394,7 +397,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppTheme.fontSizeLabel,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.slateGray,
                   ),
@@ -467,7 +470,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppTheme.fontSizeCaption,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.2,
                   color: AppTheme.slateGray,
@@ -477,7 +480,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppTheme.fontSizeBody,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                   color: AppTheme.offBlack,
@@ -515,8 +518,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           label,
           style: TextStyle(
             color: color,
-            fontWeight: FontWeight.bold,
-            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            fontSize: AppTheme.fontSizeCaption,
           ),
         ),
       ],
@@ -546,7 +549,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               SizedBox(width: 8),
               Text(
                 'Tentang acara',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeBodyLarge,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -556,7 +562,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                 ? description
                 : 'Penyelenggara belum menambahkan deskripsi untuk acara ini.',
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: AppTheme.fontSizeBody,
               height: 1.65,
               color: hasDescription ? AppTheme.offBlack : AppTheme.slateGray,
             ),
@@ -582,7 +588,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                   Expanded(
                     child: Text(
                       publicInfo,
-                      style: const TextStyle(fontSize: 12.5, height: 1.55),
+                      style: const TextStyle(
+                        fontSize: AppTheme.fontSizeLabel,
+                        height: 1.55,
+                      ),
                     ),
                   ),
                 ],
@@ -607,13 +616,16 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           const Expanded(
             child: Text(
               'Kategori tiket',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCardHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Text(
             '${data.ticketTypes.length} kategori',
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               fontWeight: FontWeight.w600,
               color: AppTheme.slateGray,
             ),
@@ -642,7 +654,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
         Text(
           'Semua kategori sedang tidak dapat dipesan (habis atau di luar '
           'periode penjualan).',
-          style: const TextStyle(fontSize: 12, color: AppTheme.errorColor),
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: AppTheme.errorColor,
+          ),
         ),
     ],
   );
@@ -710,7 +725,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           child: Text(
             note,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.5,
               color: AppTheme.slateGray,
             ),
@@ -754,8 +769,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                     const Text(
                       'Kontak panitia',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: AppTheme.fontSizeBodyLarge,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
@@ -763,7 +778,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                           ? 'Hubungi panitia bila butuh bantuan'
                           : 'Hubungi $organizer bila butuh bantuan',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                       ),
                     ),
@@ -811,7 +826,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                     Text(
                       label,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTheme.fontSizeCaption,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.slateGray,
                       ),
@@ -821,7 +836,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTheme.fontSizeLabel,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.offBlack,
                       ),
@@ -833,8 +848,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               Text(
                 actionLabel,
                 style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTheme.fontSizeCaption,
+                  fontWeight: FontWeight.w600,
                   color: AppTheme.primaryColor,
                 ),
               ),
@@ -876,8 +891,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                 Text(
                   type.name,
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                    fontWeight: FontWeight.w600,
                     color: available ? Colors.black87 : Colors.grey.shade600,
                   ),
                 ),
@@ -885,7 +900,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                   const SizedBox(height: 4),
                   Text(
                     type.description!,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: Colors.grey.shade600,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -894,7 +912,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                       ? 'Sisa kuota: ${type.remainingQuota} tiket'
                       : 'Tidak tersedia untuk dipesan',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: available ? Colors.green.shade700 : Colors.red,
                     fontWeight: FontWeight.w500,
                   ),
@@ -906,8 +924,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           Text(
             _priceLabel(type.price),
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+              fontSize: AppTheme.fontSizeBodyLarge,
+              fontWeight: FontWeight.w600,
               color: available ? AppTheme.primaryColor : Colors.grey,
             ),
           ),
@@ -945,7 +963,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
         const Text(
           'Mulai dari',
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: AppTheme.fontSizeCaption,
             fontWeight: FontWeight.w500,
             color: AppTheme.slateGray,
           ),
@@ -953,8 +971,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
         Text(
           _priceLabel(cheapest),
           style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontSize: AppTheme.fontSizeCardHeading,
+            fontWeight: FontWeight.w600,
             color: AppTheme.primaryColor,
           ),
         ),
@@ -974,7 +992,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
       child: Text(
         buttonLabel,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+        style: const TextStyle(
+          fontSize: AppTheme.fontSizeButton,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
 

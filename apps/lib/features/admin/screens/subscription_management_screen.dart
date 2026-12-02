@@ -74,7 +74,7 @@ class _SubscriptionManagementScreenState
           children: [
             Text(
               'Tangguhkan akses langganan paket "${sub.planName}" milik "${sub.organizerName}"?',
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -89,7 +89,10 @@ class _SubscriptionManagementScreenState
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () async {
@@ -106,7 +109,9 @@ class _SubscriptionManagementScreenState
                 actorName: auth.user?.name ?? 'Super Admin',
               );
               messenger.showSnackBar(
-                SnackBar(content: Text('Langganan ${sub.organizerName} ditangguhkan.')),
+                SnackBar(
+                  content: Text('Langganan ${sub.organizerName} ditangguhkan.'),
+                ),
               );
               _loadSubscriptions();
             },
@@ -131,7 +136,7 @@ class _SubscriptionManagementScreenState
           children: [
             Text(
               'Tambah masa aktif untuk "${sub.organizerName}" (${sub.planName}).',
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -155,7 +160,10 @@ class _SubscriptionManagementScreenState
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             onPressed: () async {
               final days = int.tryParse(daysCtrl.text.trim()) ?? 0;
@@ -174,7 +182,9 @@ class _SubscriptionManagementScreenState
                 actorName: auth.user?.name ?? 'Super Admin',
               );
               messenger.showSnackBar(
-                SnackBar(content: Text('Masa aktif berhasil diperpanjang $days hari.')),
+                SnackBar(
+                  content: Text('Masa aktif berhasil diperpanjang $days hari.'),
+                ),
               );
               _loadSubscriptions();
             },
@@ -216,65 +226,118 @@ class _SubscriptionManagementScreenState
               const SizedBox(height: 16),
               Text(
                 'Detail Langganan & Riwayat',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               Text(
                 '${sub.organizerName} (${sub.organizerEmail})',
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                style: TextStyle(
+                  color: Colors.grey.shade700,
+                  fontSize: AppTheme.fontSizeLabel,
+                ),
               ),
               const Divider(height: 24),
               // Plan info
               _buildInfoRow('Paket Layanan', sub.planName),
               _buildInfoRow('Status Langganan', sub.status),
-              _buildInfoRow('Periode Aktif', '${_formatDate(sub.startDate)} s/d ${_formatDate(sub.endDate)}'),
+              _buildInfoRow(
+                'Periode Aktif',
+                '${_formatDate(sub.startDate)} s/d ${_formatDate(sub.endDate)}',
+              ),
               _buildInfoRow('Sisa Waktu', '${sub.remainingDays} hari'),
-              _buildInfoRow('Perpanjangan Otomatis', sub.autoRenew ? 'Aktif' : 'Tidak Aktif'),
+              _buildInfoRow(
+                'Perpanjangan Otomatis',
+                sub.autoRenew ? 'Aktif' : 'Tidak Aktif',
+              ),
               const SizedBox(height: 20),
               // Plan Change History (FR-79)
               const Text(
                 'Riwayat Perubahan Paket:',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBody,
+                ),
               ),
               const SizedBox(height: 8),
               if (sub.changeHistory.isEmpty)
-                Text('Belum ada catatan riwayat perubahan paket.', style: TextStyle(color: Colors.grey.shade600, fontSize: 12))
+                Text(
+                  'Belum ada catatan riwayat perubahan paket.',
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: AppTheme.fontSizeCaption,
+                  ),
+                )
               else
                 ...sub.changeHistory.map(
                   (c) => ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.change_circle_outlined, color: Color(0xFFC94426)),
+                    leading: const Icon(
+                      Icons.change_circle_outlined,
+                      color: Color(0xFFC94426),
+                    ),
                     title: Text(
                       '${c.fromPlan} → ${c.toPlan}',
                       style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeLabel,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: Text('${c.reason}\n${_formatDate(c.changedAt)}', style: const TextStyle(fontSize: 11)),
+                    subtitle: Text(
+                      '${c.reason}\n${_formatDate(c.changedAt)}',
+                      style: const TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
+                      ),
+                    ),
                   ),
                 ),
               const SizedBox(height: 16),
               // Payment History (FR-79)
               const Text(
                 'Riwayat Pembayaran Paket:',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBody,
+                ),
               ),
               const SizedBox(height: 8),
               if (sub.paymentHistory.isEmpty)
-                Text('Belum ada riwayat pembayaran faktur.', style: TextStyle(color: Colors.grey.shade600, fontSize: 12))
+                Text(
+                  'Belum ada riwayat pembayaran faktur.',
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: AppTheme.fontSizeCaption,
+                  ),
+                )
               else
                 ...sub.paymentHistory.map(
                   (p) => Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
-                      leading: const Icon(Icons.receipt_long, color: Colors.green),
-                      title: Text(p.invoiceNumber, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      leading: const Icon(
+                        Icons.receipt_long,
+                        color: Colors.green,
+                      ),
+                      title: Text(
+                        p.invoiceNumber,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: AppTheme.fontSizeLabel,
+                        ),
+                      ),
                       subtitle: Text(
                         '${p.paymentMethod} • ${_formatDate(p.paidAt)}',
-                        style: const TextStyle(fontSize: 11),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                        ),
                       ),
-                      trailing: Text('Rp ${p.amount.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                      trailing: Text(
+                        'Rp ${p.amount.toInt()}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Colors.green,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -291,8 +354,20 @@ class _SubscriptionManagementScreenState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: AppTheme.fontSizeLabel,
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: AppTheme.fontSizeLabel,
+            ),
+          ),
         ],
       ),
     );
@@ -479,8 +554,8 @@ class _SubscriptionManagementScreenState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeBody,
                         color: AppTheme.offBlack,
                       ),
                     ),
@@ -490,7 +565,7 @@ class _SubscriptionManagementScreenState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                       ),
                     ),
@@ -512,7 +587,7 @@ class _SubscriptionManagementScreenState
                 'Berakhir: ${_formatDate(sub.endDate)} '
                 '(${sub.remainingDays} hari lagi)',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppTheme.fontSizeCaption,
                   color: AppTheme.slateGray,
                 ),
               ),

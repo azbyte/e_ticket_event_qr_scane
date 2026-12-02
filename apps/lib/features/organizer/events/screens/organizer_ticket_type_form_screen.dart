@@ -141,7 +141,8 @@ class _OrganizerTicketTypeFormScreenState
       description: _description.text.trim().isEmpty
           ? null
           : _description.text.trim(),
-      price: OrganizerEventValidators.parseTicketPriceInput(_price.text).price ??
+      price:
+          OrganizerEventValidators.parseTicketPriceInput(_price.text).price ??
           0,
       quota: int.tryParse(_quota.text.trim()) ?? 0,
       maxPerOrder: _maxPerOrder.text.trim().isEmpty
@@ -237,7 +238,8 @@ class _OrganizerTicketTypeFormScreenState
           children: <Widget>[
             if (initial != null)
               OrganizerInfoBanner(
-                message: 'Terjual ${initial.sold} • Tertahan ${initial.held} • '
+                message:
+                    'Terjual ${initial.sold} • Tertahan ${initial.held} • '
                     'Sisa ${initial.remainingQuota}. Kuota baru tidak boleh '
                     'kurang dari ${initial.reservedCount}.',
                 color: AppTheme.primaryColor,
@@ -270,25 +272,27 @@ class _OrganizerTicketTypeFormScreenState
             TextFormField(
               controller: _description,
               maxLines: 2,
-              decoration:
-                  const InputDecoration(labelText: 'Deskripsi (opsional)'),
+              decoration: const InputDecoration(
+                labelText: 'Deskripsi (opsional)',
+              ),
             ),
             const SizedBox(height: 16),
             TextFormField(
               key: const Key('ticket-price-field'),
               controller: _price,
               readOnly: _isEditing,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 labelText: 'Harga (Rp)',
                 helperText: _isEditing
                     ? 'Harga kategori tiket dikunci setelah dibuat.'
                     : _hasFreeExisting
-                        ? 'Event gratis: wajib bernilai 0.'
-                        : _hasPaidExisting
-                            ? 'Event berbayar: wajib > 0, angka tanpa titik/koma.'
-                            : 'Isi 0 untuk tiket gratis, atau angka tanpa titik/koma (contoh: 50000).',
+                    ? 'Event gratis: wajib bernilai 0.'
+                    : _hasPaidExisting
+                    ? 'Event berbayar: wajib > 0, angka tanpa titik/koma.'
+                    : 'Isi 0 untuk tiket gratis, atau angka tanpa titik/koma (contoh: 50000).',
                 suffixIcon: _isEditing
                     ? const Icon(Icons.lock_outline, size: 18)
                     : null,
@@ -317,8 +321,9 @@ class _OrganizerTicketTypeFormScreenState
               decoration: InputDecoration(
                 labelText: 'Batas pembelian per order (opsional)',
                 helperText: 'Kosongkan untuk mengikuti batas platform.',
-                errorText: _fieldErrors[
-                    OrganizerEventValidators.fieldTicketMaxPerOrder],
+                errorText:
+                    _fieldErrors[OrganizerEventValidators
+                        .fieldTicketMaxPerOrder],
               ),
             ),
             const SizedBox(height: 8),
@@ -342,7 +347,7 @@ class _OrganizerTicketTypeFormScreenState
                   _fieldErrors[OrganizerEventValidators.fieldTicketPeriod]!,
                   style: const TextStyle(
                     color: AppTheme.errorColor,
-                    fontSize: 12,
+                    fontSize: AppTheme.fontSizeCaption,
                   ),
                 ),
               ),
@@ -369,12 +374,12 @@ class _OrganizerTicketTypeFormScreenState
                     )
                   : Text(_isEditing ? 'Simpan perubahan' : 'Tambah kategori'),
             ),
-
           ],
         ),
       ),
     );
   }
+
   /// Pintasan ke pengaturan desain & orientasi tiket untuk kategori ini.
   ///
   /// Orientasi harus dipilih sebelum mengunggah desain karena template PDF/PNG
@@ -399,7 +404,10 @@ class _OrganizerTicketTypeFormScreenState
               child: Text(
                 'Desain dan orientasi tiket dapat diatur setelah kategori '
                 'tersimpan, melalui menu "Atur desain tiket".',
-                style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.black54,
+                ),
               ),
             ),
           ],
@@ -419,13 +427,19 @@ class _OrganizerTicketTypeFormScreenState
         children: <Widget>[
           const Text(
             'Desain & orientasi tiket',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 2),
           const Text(
             'Pilih orientasi landscape/portrait, unduh template, lalu unggah '
             'desain khusus kategori ini.',
-            style: TextStyle(fontSize: 11.5, color: Colors.black54),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: Colors.black54,
+            ),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -464,28 +478,27 @@ class _PeriodTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                '$label: ${value == null ? 'belum diatur' : core.DateUtils.formatDateTime(value)}',
-                style: const TextStyle(fontSize: 13),
-              ),
-            ),
-            IconButton(
-              tooltip: label,
-              onPressed: onPick,
-              icon: const Icon(Icons.event_outlined, size: 20),
-            ),
-            if (value != null)
-              IconButton(
-                tooltip: 'Kosongkan',
-                onPressed: onClear,
-                icon: const Icon(Icons.close, size: 18),
-              ),
-          ],
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            '$label: ${value == null ? 'belum diatur' : core.DateUtils.formatDateTime(value)}',
+            style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
+          ),
         ),
-      );
+        IconButton(
+          tooltip: label,
+          onPressed: onPick,
+          icon: const Icon(Icons.event_outlined, size: 20),
+        ),
+        if (value != null)
+          IconButton(
+            tooltip: 'Kosongkan',
+            onPressed: onClear,
+            icon: const Icon(Icons.close, size: 18),
+          ),
+      ],
+    ),
+  );
 }
-

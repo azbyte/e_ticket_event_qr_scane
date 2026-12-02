@@ -185,8 +185,8 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                  fontSize: AppTheme.fontSizeSectionHeading,
+                  fontWeight: FontWeight.w600,
                   color: success ? Colors.black87 : Colors.red.shade800,
                 ),
               ),
@@ -195,7 +195,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 description,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppTheme.fontSizeBody,
                   height: 1.45,
                   color: Colors.grey.shade700,
                 ),
@@ -255,7 +255,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
           child: Text(
             widget.emailDelivery.message,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.4,
               color: emailDelivered
                   ? Colors.green.shade800
@@ -288,7 +288,10 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 ? 'Mengembalikan Anda ke halaman pendaftaran dalam '
                       '$_secondsLeft detik...'
                 : 'Mengembalikan Anda ke halaman pendaftaran...',
-            style: const TextStyle(fontSize: 12.5, height: 1.4),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              height: 1.4,
+            ),
           ),
         ),
       ],
@@ -356,7 +359,10 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
               label: const Text(
                 'Kembali ke Halaman Pendaftaran',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeButton,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -425,7 +431,10 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
         flex: 2,
         child: Text(
           label,
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+          style: TextStyle(
+            color: Colors.grey.shade600,
+            fontSize: AppTheme.fontSizeLabel,
+          ),
         ),
       ),
       const SizedBox(width: 12),
@@ -435,8 +444,8 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
           value,
           textAlign: TextAlign.right,
           style: TextStyle(
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            fontSize: 14,
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+            fontSize: AppTheme.fontSizeBody,
             color: textColor ?? Colors.black87,
           ),
         ),
