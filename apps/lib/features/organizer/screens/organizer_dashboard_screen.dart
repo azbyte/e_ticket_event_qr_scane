@@ -1,4 +1,4 @@
-﻿/// Dashboard Organizer Owner (PRD section 7.4 A, FR-66).
+/// Dashboard Organizer Owner (PRD section 7.4 A, FR-66).
 ///
 /// Halaman utama Organizer: sapaan singkat, peringatan moderasi/revisi, dan
 /// daftar event milik Organizer beserta aksinya. Data dimuat dari repository
@@ -8,6 +8,8 @@
 /// ada pada pengelolaan event. Tim & Staf, Paket, serta Bantuan dibuka dari
 /// halaman yang paling relevan (detail event dan Profil).
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -52,6 +54,9 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
   OrganizerDashboardMetrics? _metrics;
   bool _isLoading = true;
   String? _error;
+  Future<void>? _metricsLoad;
+  Timer? _metricsLoadTimeout;
+  int _metricsLoadGeneration = 0;
 
   /// Kata kunci pencarian nama event (kosong = tampilkan event terbaru).
   final TextEditingController _searchController = TextEditingController();
@@ -97,11 +102,34 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
 
   @override
   void dispose() {
+    _metricsLoadTimeout?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadMetrics() async {
+  Future<void> _loadMetrics() {
+    final activeLoad = _metricsLoad;
+    if (activeLoad != null) return activeLoad;
+    final generation = ++_metricsLoadGeneration;
+    _metricsLoadTimeout = Timer(
+      Duration(seconds: AppConfig.receiveTimeoutSeconds),
+      () {
+        if (!mounted || generation != _metricsLoadGeneration) return;
+        _metricsLoadGeneration += 1;
+        _metricsLoad = null;
+        _metricsLoadTimeout = null;
+        setState(() {
+          _error = 'Pemuatan dashboard melewati batas waktu. Periksa koneksi lalu coba lagi.';
+          _isLoading = false;
+        });
+      },
+    );
+    final load = _performMetricsLoad(generation);
+    _metricsLoad = load;
+    return load;
+  }
+
+  Future<void> _performMetricsLoad(int generation) async {
     setState(() {
       _isLoading = true;
       _error = null;
@@ -112,13 +140,18 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
           ? OrganizerEventFixtures.demoOwnerId
           : (auth.user?.id ?? '');
       final metrics = await _shellService.getDashboardMetrics(userId);
-      if (!mounted) return;
+      if (!mounted || generation != _metricsLoadGeneration) return;
       setState(() => _metrics = metrics);
     } on Exception catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _metricsLoadGeneration) return;
       setState(() => _error = error.toString());
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (generation == _metricsLoadGeneration) {
+        _metricsLoadTimeout?.cancel();
+        _metricsLoadTimeout = null;
+        _metricsLoad = null;
+        if (mounted) setState(() => _isLoading = false);
+      }
     }
   }
 
