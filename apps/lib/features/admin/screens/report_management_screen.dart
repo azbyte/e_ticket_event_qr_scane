@@ -129,23 +129,15 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusOpen,
-                              child: Text('Status: Terbuka'),
+                              child: Text('Status: Menunggu'),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusInProgress,
-                              child: Text('Status: Diproses'),
-                            ),
-                            DropdownMenuItem(
-                              value: AppConstants.reportStatusWaitingForUser,
-                              child: Text('Status: Menunggu pengguna'),
+                              child: Text('Status: Sedang Ditinjau'),
                             ),
                             DropdownMenuItem(
                               value: AppConstants.reportStatusResolved,
                               child: Text('Status: Selesai'),
-                            ),
-                            DropdownMenuItem(
-                              value: AppConstants.reportStatusClosed,
-                              child: Text('Status: Ditutup'),
                             ),
                           ],
                           onChanged: (val) {
@@ -239,17 +231,30 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                         onRetry: _loadData,
                       )
                     : reports.isEmpty
-                    ? const AdminEmptyView(
-                        icon: Icons.inbox_outlined,
-                        title: 'Tidak ada laporan kendala',
-                        message: 'Belum ada laporan yang cocok dengan filter saat ini.',
+                    ? RefreshIndicator(
+                        onRefresh: () async => _loadData(),
+                        child: ListView(
+                          children: const <Widget>[
+                            SizedBox(height: 80),
+                            AdminEmptyView(
+                              icon: Icons.inbox_outlined,
+                              title: 'Tidak ada laporan kendala',
+                              message:
+                                  'Belum ada laporan yang cocok dengan filter saat ini.',
+                            ),
+                          ],
+                        ),
                       )
-                    : ListView.separated(
-                        padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
-                        itemCount: reports.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) =>
-                            _buildReportCard(reports[index]),
+                    : RefreshIndicator(
+                        onRefresh: () async => _loadData(),
+                        child: ListView.separated(
+                          padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
+                          itemCount: reports.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) =>
+                              _buildReportCard(reports[index]),
+                        ),
                       ),
               ),
             ],
@@ -341,7 +346,8 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                 child: Text(
                   'Dibuat: ${item.createdAt.day}/${item.createdAt.month} '
                   '${item.createdAt.hour.toString().padLeft(2, '0')}:'
-                  '${item.createdAt.minute.toString().padLeft(2, '0')}',
+                  '${item.createdAt.minute.toString().padLeft(2, '0')} • '
+                  '${item.replies.length} balasan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
@@ -387,29 +393,18 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
   }
 
   Widget _buildStatusBadge(String status) {
-    final String label;
+    final meta = ReportStatusMeta.of(status);
     final AdminTone tone;
-    switch (status) {
-      case AppConstants.reportStatusOpen:
-        label = 'Terbuka';
-        tone = AdminTone.danger;
+    switch (meta.code) {
       case AppConstants.reportStatusInProgress:
-        label = 'Diproses';
         tone = AdminTone.warning;
-      case AppConstants.reportStatusWaitingForUser:
-        label = 'Menunggu pengguna';
-        tone = AdminTone.brand;
       case AppConstants.reportStatusResolved:
-        label = 'Selesai';
         tone = AdminTone.success;
-      case AppConstants.reportStatusClosed:
-        label = 'Ditutup';
-        tone = AdminTone.neutral;
+      case AppConstants.reportStatusOpen:
       default:
-        label = status;
-        tone = AdminTone.neutral;
+        tone = AdminTone.brand;
     }
-    return AdminStatusChip(label: label, tone: tone);
+    return AdminStatusChip(label: meta.label, tone: tone);
   }
 }
 
@@ -441,8 +436,8 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    _currentStatus = widget.report.status;
-    _currentPriority = widget.report.priority;
+    _currentStatus = ReportStatusMeta.normalizeCode(widget.report.status);
+    _currentPriority = widget.report.priority.trim().toLowerCase();
   }
 
   @override
@@ -454,13 +449,31 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
   }
 
   Future<void> _updateStatus(String newStatus) async {
+    final previous = _currentStatus;
     setState(() => _currentStatus = newStatus);
-    await widget.provider.updateStatus(
+    final ok = await widget.provider.updateStatus(
       reportId: widget.report.id,
       status: newStatus,
+      note: ReportStatusMeta.of(newStatus).description,
       handledBy: 'Admin Platform',
     );
-    widget.onChanged();
+    if (!mounted) return;
+    if (ok) {
+      widget.onChanged();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Status diubah menjadi ${ReportStatusMeta.of(newStatus).label}.'),
+        ),
+      );
+    } else {
+      setState(() => _currentStatus = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengubah status: ${widget.provider.error ?? "Terjadi kesalahan"}'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+    }
   }
 
   Future<void> _updatePriority(String newPriority) async {
@@ -476,15 +489,28 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
   Future<void> _sendReply() async {
     final text = _replyController.text.trim();
     if (text.isEmpty) return;
-    _replyController.clear();
-    await widget.provider.addReply(
+    final ok = await widget.provider.addReply(
       reportId: widget.report.id,
       message: text,
       senderName: 'Admin Platform',
       senderRole: 'Admin Platform',
     );
-    widget.onChanged();
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (ok) {
+      _replyController.clear();
+      widget.onChanged();
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Balasan/komentar berhasil dikirim ke Organizer.')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengirim balasan: ${widget.provider.error ?? "Terjadi kesalahan"}'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+    }
   }
 
   Future<void> _sendInternalNote() async {
@@ -569,110 +595,109 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                     horizontal: 16,
                     vertical: 8,
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _currentStatus,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Status',
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _currentStatus,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Status Laporan',
+                                isDense: true,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                border: OutlineInputBorder(),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: AppConstants.reportStatusOpen,
+                                  child: Text(
+                                    'Menunggu',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: AppConstants.reportStatusInProgress,
+                                  child: Text(
+                                    'Sedang Ditinjau',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: AppConstants.reportStatusResolved,
+                                  child: Text(
+                                    'Selesai',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                              onChanged: (val) {
+                                if (val != null) _updateStatus(val);
+                              },
                             ),
-                            border: OutlineInputBorder(),
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: AppConstants.reportStatusOpen,
-                              child: Text(
-                                'Terbuka',
-                                overflow: TextOverflow.ellipsis,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _currentPriority,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Prioritas',
+                                isDense: true,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                border: OutlineInputBorder(),
                               ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'urgent',
+                                  child: Text(
+                                    'Mendesak',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'high',
+                                  child: Text(
+                                    'Tinggi',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'medium',
+                                  child: Text(
+                                    'Sedang',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'low',
+                                  child: Text(
+                                    'Rendah',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                              onChanged: (val) {
+                                if (val != null) _updatePriority(val);
+                              },
                             ),
-                            DropdownMenuItem(
-                              value: AppConstants.reportStatusInProgress,
-                              child: Text(
-                                'Diproses',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: AppConstants.reportStatusWaitingForUser,
-                              child: Text(
-                                'Menunggu pengguna',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: AppConstants.reportStatusResolved,
-                              child: Text(
-                                'Selesai',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: AppConstants.reportStatusClosed,
-                              child: Text(
-                                'Ditutup',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) _updateStatus(val);
-                          },
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _currentPriority,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Prioritas',
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            border: OutlineInputBorder(),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'urgent',
-                              child: Text(
-                                'Mendesak',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: 'high',
-                              child: Text(
-                                'Tinggi',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: 'medium',
-                              child: Text(
-                                'Sedang',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: 'low',
-                              child: Text(
-                                'Rendah',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) _updatePriority(val);
-                          },
+                      const SizedBox(height: 6),
+                      Text(
+                        ReportStatusMeta.of(_currentStatus).description,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.grey.shade700,
                         ),
                       ),
                     ],
