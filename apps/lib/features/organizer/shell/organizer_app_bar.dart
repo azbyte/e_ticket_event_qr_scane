@@ -56,14 +56,14 @@ class OrganizerAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: brandHeader
           ? const BrandWordmark(
               key: Key('organizer-brand-wordmark'),
-              fontSize: 22,
+              fontSize: AppTheme.fontSizePageTitle,
             )
           : Text(
               title,
               style: const TextStyle(
                 color: AppTheme.offBlack,
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                fontSize: AppTheme.fontSizePageTitle,
               ),
             ),
       // Tanpa `flexibleSpace` bergradasi: seluruh warna/ornamen latar berasal

@@ -11,77 +11,95 @@ import '../navigation/app_page_transitions.dart';
 class AppTheme {
   AppTheme._();
 
+  static const double fontSizeMicro = 10;
+  static const double fontSizeCaption = 12;
+  static const double fontSizeLabel = 13;
+  static const double fontSizeBody = 14;
+  static const double fontSizeButton = 14;
+  static const double fontSizeBodyLarge = 16;
+  static const double fontSizeCardHeading = 18;
+  static const double fontSizeSectionHeading = 20;
+  static const double fontSizePageTitle = 22;
+  static const double fontSizeMetric = 24;
+  static const double fontSizeDisplayMedium = 28;
+  static const double fontSizeDisplayLarge = 32;
+
   // Central typography scale.
   // Existing layouts keep their dimensions; these styles only normalize text
   // hierarchy across Admin, Organizer, Staff, and public screens.
   static const TextTheme textTheme = TextTheme(
     displayLarge: TextStyle(
-      fontSize: 32,
+      fontSize: fontSizeDisplayLarge,
+      fontWeight: FontWeight.w700,
+      height: 1.15,
+    ),
+    displayMedium: TextStyle(
+      fontSize: fontSizeDisplayMedium,
       fontWeight: FontWeight.w700,
       height: 1.2,
     ),
-    displayMedium: TextStyle(
-      fontSize: 28,
+    displaySmall: TextStyle(
+      fontSize: fontSizeMetric,
       fontWeight: FontWeight.w700,
       height: 1.25,
     ),
     headlineLarge: TextStyle(
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
+      fontSize: fontSizePageTitle,
+      fontWeight: FontWeight.w600,
       height: 1.25,
     ),
     headlineMedium: TextStyle(
-      fontSize: 24,
-      fontWeight: FontWeight.w700,
+      fontSize: fontSizeSectionHeading,
+      fontWeight: FontWeight.w600,
       height: 1.3,
     ),
     headlineSmall: TextStyle(
-      fontSize: 22,
+      fontSize: fontSizeCardHeading,
       fontWeight: FontWeight.w600,
-      height: 1.35,
+      height: 1.3,
     ),
     titleLarge: TextStyle(
-      fontSize: 22,
+      fontSize: fontSizeCardHeading,
       fontWeight: FontWeight.w600,
-      height: 1.35,
+      height: 1.3,
     ),
     titleMedium: TextStyle(
-      fontSize: 18,
+      fontSize: fontSizeBodyLarge,
       fontWeight: FontWeight.w600,
       height: 1.35,
     ),
     titleSmall: TextStyle(
-      fontSize: 17,
+      fontSize: fontSizeBody,
       fontWeight: FontWeight.w600,
       height: 1.35,
     ),
     bodyLarge: TextStyle(
-      fontSize: 16,
+      fontSize: fontSizeBodyLarge,
       fontWeight: FontWeight.w400,
-      height: 1.45,
+      height: 1.5,
     ),
     bodyMedium: TextStyle(
-      fontSize: 14,
+      fontSize: fontSizeBody,
       fontWeight: FontWeight.w400,
-      height: 1.45,
+      height: 1.5,
     ),
     bodySmall: TextStyle(
-      fontSize: 13,
+      fontSize: fontSizeLabel,
       fontWeight: FontWeight.w400,
       height: 1.45,
     ),
     labelLarge: TextStyle(
-      fontSize: 14,
+      fontSize: fontSizeBody,
       fontWeight: FontWeight.w600,
       height: 1.35,
     ),
     labelMedium: TextStyle(
-      fontSize: 14,
+      fontSize: fontSizeLabel,
       fontWeight: FontWeight.w500,
       height: 1.35,
     ),
     labelSmall: TextStyle(
-      fontSize: 12,
+      fontSize: fontSizeCaption,
       fontWeight: FontWeight.w400,
       height: 1.45,
     ),
@@ -188,6 +206,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: surfaceColor,
+      fontFamily: 'Roboto',
       textTheme: textTheme,
       // Animasi perpindahan halaman yang konsisten untuk seluruh aplikasi.
       // MaterialPageRoute di semua layar otomatis memakai transisi ini tanpa
@@ -213,9 +232,9 @@ class AppTheme {
         iconTheme: IconThemeData(color: offBlack),
         titleTextStyle: TextStyle(
           color: offBlack,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          height: 1.35,
+          fontSize: fontSizePageTitle,
+          fontWeight: FontWeight.w600,
+          height: 1.25,
         ),
         shape: Border(bottom: BorderSide(color: subtleGray, width: 1)),
       ),
@@ -242,7 +261,7 @@ class AppTheme {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(
-            fontSize: 14,
+            fontSize: fontSizeButton,
             fontWeight: FontWeight.w600,
             height: 1.35,
           ),
@@ -258,7 +277,7 @@ class AppTheme {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(
-            fontSize: 14,
+            fontSize: fontSizeButton,
             fontWeight: FontWeight.w600,
             height: 1.35,
           ),
@@ -274,7 +293,7 @@ class AppTheme {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(
-            fontSize: 14,
+            fontSize: fontSizeButton,
             fontWeight: FontWeight.w600,
             height: 1.35,
           ),
@@ -284,7 +303,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: primaryColor,
           textStyle: const TextStyle(
-            fontSize: 14,
+            fontSize: fontSizeButton,
             fontWeight: FontWeight.w600,
             height: 1.35,
           ),
@@ -310,14 +329,14 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
               color: pureWhite,
-              fontSize: 13,
+              fontSize: fontSizeLabel,
               fontWeight: FontWeight.w600,
               height: 1.35,
             );
           }
           return const TextStyle(
             color: ashGray,
-            fontSize: 13,
+            fontSize: fontSizeLabel,
             fontWeight: FontWeight.w500,
             height: 1.35,
           );
@@ -328,25 +347,25 @@ class AppTheme {
         fillColor: pureWhite,
         labelStyle: const TextStyle(
           color: slateGray,
-          fontSize: 14,
+          fontSize: fontSizeLabel,
           fontWeight: FontWeight.w500,
           height: 1.35,
         ),
         hintStyle: const TextStyle(
           color: ashGray,
-          fontSize: 14,
+          fontSize: fontSizeBody,
           fontWeight: FontWeight.w400,
           height: 1.35,
         ),
         helperStyle: const TextStyle(
           color: slateGray,
-          fontSize: 12,
+          fontSize: fontSizeCaption,
           fontWeight: FontWeight.w400,
           height: 1.45,
         ),
         errorStyle: const TextStyle(
           color: errorColor,
-          fontSize: 12,
+          fontSize: fontSizeCaption,
           fontWeight: FontWeight.w400,
           height: 1.45,
         ),
@@ -383,13 +402,13 @@ class AppTheme {
         side: const BorderSide(color: subtleGray),
         labelStyle: const TextStyle(
           color: offBlack,
-          fontSize: 12,
+          fontSize: fontSizeCaption,
           fontWeight: FontWeight.w600,
           height: 1.35,
         ),
         secondaryLabelStyle: const TextStyle(
           color: primaryColor,
-          fontSize: 12,
+          fontSize: fontSizeCaption,
           fontWeight: FontWeight.w600,
           height: 1.35,
         ),
@@ -401,12 +420,12 @@ class AppTheme {
         indicatorColor: primaryColor,
         dividerColor: subtleGray,
         labelStyle: TextStyle(
-          fontSize: 14,
+          fontSize: fontSizeBody,
           fontWeight: FontWeight.w600,
           height: 1.35,
         ),
         unselectedLabelStyle: TextStyle(
-          fontSize: 14,
+          fontSize: fontSizeBody,
           fontWeight: FontWeight.w500,
           height: 1.35,
         ),
@@ -416,6 +435,16 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 24,
         shadowColor: offBlack.withValues(alpha: 0.45),
+        titleTextStyle: const TextStyle(
+          fontSize: fontSizeCardHeading,
+          fontWeight: FontWeight.w600,
+          height: 1.3,
+        ),
+        contentTextStyle: const TextStyle(
+          fontSize: fontSizeBody,
+          fontWeight: FontWeight.w400,
+          height: 1.5,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: offBlack.withValues(alpha: 0.14), width: 1.2),
@@ -441,6 +470,11 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 14,
         shadowColor: offBlack.withValues(alpha: 0.35),
+        textStyle: const TextStyle(
+          fontSize: fontSizeBody,
+          fontWeight: FontWeight.w400,
+          height: 1.35,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: offBlack.withValues(alpha: 0.12), width: 1),
@@ -472,7 +506,7 @@ class AppTheme {
         backgroundColor: warmLightGray,
         contentTextStyle: const TextStyle(
           color: offBlack,
-          fontSize: 14,
+          fontSize: fontSizeBody,
           fontWeight: FontWeight.w400,
           height: 1.45,
         ),

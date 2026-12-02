@@ -57,34 +57,35 @@ class OrganizerStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Icon(icon, size: 20, color: color),
+        const SizedBox(height: 10),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Icon(icon, size: 20, color: color),
-            const SizedBox(height: 10),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-          ],
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: Colors.black54,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 /// Grid statistik responsif: 2 kolom pada layar sempit, 4 kolom pada layar lebar.
@@ -95,21 +96,19 @@ class OrganizerStatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 720 ? 4 : 2;
-          const spacing = 12.0;
-          final width =
-              (constraints.maxWidth - spacing * (columns - 1)) / columns;
-          return Wrap(
-            spacing: spacing,
-            runSpacing: spacing,
-            children: <Widget>[
-              for (final tile in tiles)
-                SizedBox(width: width, child: tile),
-            ],
-          );
-        },
+    builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 720 ? 4 : 2;
+      const spacing = 12.0;
+      final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      return Wrap(
+        spacing: spacing,
+        runSpacing: spacing,
+        children: <Widget>[
+          for (final tile in tiles) SizedBox(width: width, child: tile),
+        ],
       );
+    },
+  );
 }
 
 /// Grafik batang aktivitas penjualan dan check-in harian (7 hari terakhir).
@@ -133,8 +132,18 @@ class OrganizerMiniBarChart extends StatefulWidget {
 
 class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
   static const List<String> _shortMonths = <String>[
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agt',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
   ];
 
   int? _selectedIndex;
@@ -165,7 +174,10 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
         ),
         child: Text(
           widget.emptyMessage,
-          style: const TextStyle(fontSize: 12, color: AppTheme.slateGray),
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: AppTheme.slateGray,
+          ),
         ),
       );
     }
@@ -180,7 +192,9 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
       if (point.checkIns > maxValue) maxValue = point.checkIns;
     }
 
-    final selectedPoint = _selectedIndex != null ? series[_selectedIndex!] : null;
+    final selectedPoint = _selectedIndex != null
+        ? series[_selectedIndex!]
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,7 +210,8 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
             ),
             _LegendDot(
               color: AppTheme.successColor,
-              label: 'Check-in (${OrganizerFormatters.thousands(totalCheckIns)})',
+              label:
+                  'Check-in (${OrganizerFormatters.thousands(totalCheckIns)})',
             ),
           ],
         ),
@@ -241,17 +256,18 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
           child: Text(
             selectedPoint != null
                 ? '${core.DateUtils.formatDate(selectedPoint.date)}: '
-                    '${selectedPoint.tickets} terjual · '
-                    '${selectedPoint.checkIns} check-in'
+                      '${selectedPoint.tickets} terjual · '
+                      '${selectedPoint.checkIns} check-in'
                 : totalTickets == 0 && totalCheckIns == 0
-                    ? 'Belum ada transaksi pada periode ini. Ketuk batang untuk detail.'
-                    : 'Ketuk salah satu hari untuk melihat rincian penjualan & check-in.',
+                ? 'Belum ada transaksi pada periode ini. Ketuk batang untuk detail.'
+                : 'Ketuk salah satu hari untuk melihat rincian penjualan & check-in.',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11.5,
-              fontWeight:
-                  selectedPoint != null ? FontWeight.w600 : FontWeight.w400,
+              fontSize: AppTheme.fontSizeCaption,
+              fontWeight: selectedPoint != null
+                  ? FontWeight.w600
+                  : FontWeight.w400,
               color: selectedPoint != null
                   ? AppTheme.offBlack
                   : AppTheme.slateGray,
@@ -271,27 +287,27 @@ class _LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.offBlack,
-            ),
-          ),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      Container(
+        width: 9,
+        height: 9,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+      const SizedBox(width: 5),
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
+          color: AppTheme.offBlack,
+        ),
+      ),
+    ],
+  );
 }
 
 class _ChartDayColumn extends StatelessWidget {
@@ -323,7 +339,8 @@ class _ChartDayColumn extends StatelessWidget {
         : (point.checkIns / maxValue).clamp(0.04, 1.0);
 
     return Tooltip(
-      message: '$fullDateLabel\nTerjual: ${point.tickets} • Check-in: ${point.checkIns}',
+      message:
+          '$fullDateLabel\nTerjual: ${point.tickets} • Check-in: ${point.checkIns}',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
@@ -342,8 +359,8 @@ class _ChartDayColumn extends StatelessWidget {
                 '${point.tickets}',
                 maxLines: 1,
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: AppTheme.fontSizeMicro,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: point.tickets > 0
                       ? AppTheme.offBlack
                       : AppTheme.slateGray,
@@ -409,8 +426,8 @@ class _ChartDayColumn extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                  fontSize: AppTheme.fontSizeMicro,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   color: selected ? barColor : AppTheme.slateGray,
                 ),
               ),
@@ -421,4 +438,3 @@ class _ChartDayColumn extends StatelessWidget {
     );
   }
 }
-

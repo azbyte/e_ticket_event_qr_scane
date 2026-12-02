@@ -1,4 +1,4 @@
-﻿/// Halaman penerimaan undangan panitia (`/invite/:token`) â€” D2-2.
+/// Halaman penerimaan undangan panitia (`/invite/:token`) â€” D2-2.
 ///
 /// Alur: pratinjau undangan (`GET /api/invitations/:token`) â†’ tombol terima
 /// (`POST /api/invitations/:token/accept`) â†’ arahkan ke workspace staf event.
@@ -73,8 +73,9 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
     try {
       final result = await _service.accept(widget.token);
       if (!mounted) return;
-      final invitation =
-          result['invitation'] is Map ? result['invitation'] as Map : const {};
+      final invitation = result['invitation'] is Map
+          ? result['invitation'] as Map
+          : const {};
       final eventId = (_preview?.eventId ?? '').isNotEmpty
           ? _preview!.eventId
           : (invitation['event_id'] ?? '').toString();
@@ -131,7 +132,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
         Text(
           _error!,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, height: 1.5),
+          style: const TextStyle(fontSize: AppTheme.fontSizeBody, height: 1.5),
         ),
         const SizedBox(height: 20),
         FilledButton.icon(
@@ -158,13 +159,19 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
         const Text(
           'Undangan Panitia Event',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeSectionHeading,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 6),
         Text(
           preview.eventTitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeBodyLarge,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 20),
         Container(
@@ -200,7 +207,10 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
               preview.isExpired
                   ? 'Undangan ini sudah kedaluwarsa. Minta penyelenggara mengirim ulang.'
                   : 'Undangan ini tidak lagi aktif (status: ${preview.status}).',
-              style: TextStyle(fontSize: 12, color: Colors.orange.shade900),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.orange.shade900,
+              ),
             ),
           ),
         if (_acceptError != null) ...[
@@ -213,7 +223,10 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
             ),
             child: Text(
               _acceptError!,
-              style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.red.shade900,
+              ),
             ),
           ),
         ],
@@ -232,7 +245,9 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          onPressed: _isAccepting ? null : () => Navigator.of(context).maybePop(),
+          onPressed: _isAccepting
+              ? null
+              : () => Navigator.of(context).maybePop(),
           child: const Text('Kembali'),
         ),
       ],
@@ -271,13 +286,19 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.black54,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

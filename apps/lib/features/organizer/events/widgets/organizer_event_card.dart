@@ -83,8 +83,8 @@ class OrganizerEventCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
+                            fontSize: AppTheme.fontSizeCardHeading,
+                            fontWeight: FontWeight.w600,
                             height: 1.25,
                           ),
                         ),
@@ -105,7 +105,7 @@ class OrganizerEventCard extends StatelessWidget {
                         child: Text(
                           core.DateUtils.formatDateTime(event.startDateTime),
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
                         ),
@@ -127,7 +127,7 @@ class OrganizerEventCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
                         ),
@@ -152,7 +152,8 @@ class OrganizerEventCard extends StatelessWidget {
                     ],
                   ),
                   if (event.reviewNote != null &&
-                      (event.isRevisionRequested || event.isRejected)) ...<Widget>[
+                      (event.isRevisionRequested ||
+                          event.isRejected)) ...<Widget>[
                     const SizedBox(height: 10),
                     Container(
                       width: double.infinity,
@@ -163,7 +164,10 @@ class OrganizerEventCard extends StatelessWidget {
                       ),
                       child: Text(
                         'Catatan moderator: ${event.reviewNote}',
-                        style: const TextStyle(fontSize: 12, height: 1.35),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          height: 1.35,
+                        ),
                       ),
                     ),
                   ],
@@ -178,7 +182,7 @@ class OrganizerEventCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppTheme.fontSizeCaption,
                             color: event.isPublishedLike
                                 ? Colors.green.shade700
                                 : AppTheme.slateGray,
@@ -190,8 +194,8 @@ class OrganizerEventCard extends StatelessWidget {
                       const Text(
                         'Kelola Event',
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeLabel,
+                          fontWeight: FontWeight.w600,
                           color: AppTheme.primaryColor,
                         ),
                       ),
@@ -303,21 +307,24 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(8),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.04),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(icon, size: 13, color: Colors.black54),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: Colors.black54,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 13, color: Colors.black54),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11.5, color: Colors.black54),
-            ),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }

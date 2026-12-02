@@ -175,7 +175,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
             children: [
               Text(
                 'Ekspor $lineCount peserta acara "$_targetEventTitle" berhasil diambil dari server.',
-                style: const TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: AppTheme.fontSizeBody),
               ),
               const SizedBox(height: 10),
               Container(
@@ -190,7 +190,10 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                   previewLines.isNotEmpty
                       ? '$previewLines\n...'
                       : 'File CSV kosong.',
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: AppTheme.fontSizeMicro,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -203,7 +206,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                 child: const Text(
                   'Kepatuhan PRD: Formula injection dicegah di server; data sensitif dilindungi.',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSizeCaption,
                     fontStyle: FontStyle.italic,
                     color: Color(0xFF7A7A7A),
                   ),
@@ -396,11 +399,14 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
               children: [
                 const Text(
                   'Peserta & Operasional Acara',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCardHeading,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 Text(
                   _targetEventTitle,
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: AppTheme.fontSizeCaption),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -458,7 +464,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                       child: Text(
                         'Simulasi Peran: ${_currentContext.userName}',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontSizeCaption,
                           fontWeight: FontWeight.w600,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -741,8 +747,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                       child: Text(
                                         item.name,
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: AppTheme.fontSizeBody,
                                         ),
                                       ),
                                     ),
@@ -761,8 +767,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                         child: Text(
                                           'DIBANTU',
                                           style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
+                                            fontSize: AppTheme.fontSizeMicro,
+                                            fontWeight: FontWeight.w600,
                                             color: Colors.amber.shade900,
                                           ),
                                         ),
@@ -776,7 +782,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                     Text(
                                       '${item.ticketType} • ${item.ticketCode}',
                                       style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTheme.fontSizeCaption,
                                         fontWeight: FontWeight.w600,
                                         color: Colors.black87,
                                       ),
@@ -785,7 +791,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                     Text(
                                       '${item.maskedEmail} • ${item.maskedPhone}',
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppTheme.fontSizeCaption,
                                         color: Colors.grey.shade600,
                                       ),
                                     ),
@@ -802,7 +808,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                           Text(
                                             'Menunggu Sinkronisasi Offline',
                                             style: TextStyle(
-                                              fontSize: 10,
+                                              fontSize: AppTheme.fontSizeMicro,
                                               fontWeight: FontWeight.w600,
                                               color: Colors.orange.shade800,
                                             ),
@@ -821,8 +827,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                       label: Text(
                                         isChecked ? 'Hadir' : 'Belum Hadir',
                                         style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
+                                          fontSize: AppTheme.fontSizeMicro,
+                                          fontWeight: FontWeight.w600,
                                           color: isChecked
                                               ? Colors.green.shade800
                                               : Colors.grey.shade800,
@@ -890,13 +896,19 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
         Text(
           value,
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+            fontSize: AppTheme.fontSizeCardHeading,
+            fontWeight: FontWeight.w700,
             color: color,
           ),
         ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: Colors.grey,
+          ),
+        ),
       ],
     );
   }

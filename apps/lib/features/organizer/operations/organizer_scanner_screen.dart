@@ -203,7 +203,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                           child: Text(
                             'Lokasi Scan: ${widget.eventName}\nOperator: ${widget.contextScope.userName} (${widget.contextScope.role.toUpperCase()})',
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontSizeCaption,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -256,7 +256,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                               'Arahkan QR Code Tiket ke Kotak',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSizeCaption,
                               ),
                             ),
                           ),
@@ -318,7 +318,10 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                   // Quick test presets
                   const Text(
                     'Simulasi Pengujian Cepat (FR-50–59):',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: AppTheme.fontSizeLabel,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -328,7 +331,9 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                       return ActionChip(
                         label: Text(
                           '${p['label']} (${p['code']})',
-                          style: const TextStyle(fontSize: 11),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                          ),
                         ),
                         onPressed: () => _handleScan(p['code']!),
                       );
@@ -364,7 +369,10 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
             const SizedBox(height: 16),
             const Text(
               'Akses Ditolak',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCardHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -450,15 +458,17 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                             ? 'PEMBAYARAN DIPERLUKAN'
                             : 'CHECK-IN DITOLAK',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: iconColor,
-                          fontSize: 15,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         result['message'] as String? ?? '',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                        ),
                       ),
                     ],
                   ),
@@ -472,13 +482,16 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                 children: [
                   const Text(
                     'Peserta:',
-                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: AppTheme.fontSizeCaption,
+                    ),
                   ),
                   Text(
                     attendeeName,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      fontSize: AppTheme.fontSizeLabel,
                     ),
                   ),
                 ],
@@ -490,13 +503,16 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                   children: [
                     const Text(
                       'Kategori:',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: AppTheme.fontSizeCaption,
+                      ),
                     ),
                     Text(
                       ticketType,
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeLabel,
                       ),
                     ),
                   ],
@@ -509,13 +525,16 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                   children: [
                     const Text(
                       'Kode Tiket:',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: AppTheme.fontSizeCaption,
+                      ),
                     ),
                     Text(
                       ticketCode,
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeLabel,
                       ),
                     ),
                   ],
@@ -558,8 +577,8 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                       Text(
                         'Riwayat Check-in (${checkIns.length} Peserta)',
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       IconButton(
@@ -597,18 +616,20 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                             title: Text(
                               'Tiket: $ticketCode',
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             subtitle: Text(
                               'Petugas: $staff • $checkedAt',
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeCaption,
+                              ),
                             ),
                             trailing: const Chip(
                               label: Text(
                                 'Tersinkron',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: AppTheme.fontSizeMicro,
                                   color: Colors.green,
                                 ),
                               ),

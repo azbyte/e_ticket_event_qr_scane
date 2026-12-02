@@ -70,7 +70,11 @@ class _TicketListScreenState extends State<TicketListScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          color: fg,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -109,7 +113,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
             child: Text(
               delivery.message,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontSizeLabel,
                 height: 1.4,
                 color: accent.shade800,
               ),
@@ -184,8 +188,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
                     const Text(
                       'Belum Ada Tiket',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -194,7 +198,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.grey.shade600,
-                        fontSize: 13,
+                        fontSize: AppTheme.fontSizeLabel,
                         height: 1.4,
                       ),
                     ),
@@ -275,8 +279,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                       Text(
                                         ticket.token,
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: AppTheme.fontSizeLabel,
                                           fontFamily: 'monospace',
                                           letterSpacing: 0.8,
                                         ),
@@ -291,15 +295,15 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 ticket.displayEventTitle,
                                 key: Key('ticket-list-event-${ticket.id}'),
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTheme.fontSizeBodyLarge,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Kategori: ${ticket.displayTicketType}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontSizeCaption,
                                   color: Colors.grey.shade700,
                                 ),
                               ),
@@ -308,14 +312,14 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 'Peserta: ${ticket.attendeeName}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                                  fontSize: AppTheme.fontSizeLabel,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 'ID Pesanan: ${ticket.orderId}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontSizeCaption,
                                   color: Colors.grey.shade600,
                                 ),
                               ),
@@ -324,7 +328,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 Text(
                                   'Diterbitkan: ${app_date.DateUtils.formatDateTime(ticket.issuedAt)}',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTheme.fontSizeCaption,
                                     color: Colors.grey.shade600,
                                   ),
                                 ),
@@ -339,7 +343,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                         ? 'Tunjukkan saat check-in'
                                         : 'Telah digunakan',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppTheme.fontSizeCaption,
                                       color: ticket.isValid
                                           ? Colors.green.shade700
                                           : Colors.grey,
@@ -352,8 +356,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                       Text(
                                         'Tampilkan QR',
                                         style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
+                                          fontSize: AppTheme.fontSizeLabel,
+                                          fontWeight: FontWeight.w600,
                                           color: AppTheme.primaryColor,
                                         ),
                                       ),

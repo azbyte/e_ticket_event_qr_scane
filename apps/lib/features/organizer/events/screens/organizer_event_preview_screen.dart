@@ -33,7 +33,8 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           const OrganizerInfoBanner(
-            message: 'Pratinjau lokal dari fixture. Halaman ini belum tayang di '
+            message:
+                'Pratinjau lokal dari fixture. Halaman ini belum tayang di '
                 'server dan tombol registrasi tidak memproses apa pun.',
             color: AppTheme.warningColor,
             icon: Icons.remove_red_eye_outlined,
@@ -43,15 +44,16 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             event.title,
-            style: Theme.of(context)
-                .textTheme
-                .headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
             event.organizerName ?? 'Penyelenggara',
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              color: Colors.black54,
+            ),
           ),
           const SizedBox(height: 16),
           _buildRow(
@@ -70,7 +72,7 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
           const SizedBox(height: 16),
           const Text(
             'Deskripsi',
-            style: TextStyle(fontWeight: FontWeight.w700),
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(event.description ?? '-'),
@@ -85,19 +87,22 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
               ),
               child: Text(
                 event.publicInfo!,
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
               ),
             ),
           const SizedBox(height: 20),
           const Text(
             'Kategori tiket',
-            style: TextStyle(fontWeight: FontWeight.w700),
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           if (ticketTypes.isEmpty)
             const Text(
               'Belum ada kategori tiket yang ditampilkan.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.black54,
+              ),
             )
           else
             for (final type in ticketTypes) _buildTicketRow(type),
@@ -106,7 +111,6 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
             onPressed: null,
             child: Text('Registrasi (tidak tersedia di pratinjau)'),
           ),
-
         ],
       ),
     );
@@ -141,7 +145,10 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: Colors.white),
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -151,52 +158,57 @@ class OrganizerEventPreviewScreen extends StatelessWidget {
   }
 
   Widget _buildRow(IconData icon, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Icon(icon, size: 18, color: Colors.black45),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(value, style: const TextStyle(fontSize: 13.5)),
-            ),
-          ],
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Icon(icon, size: 18, color: Colors.black45),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontSize: AppTheme.fontSizeBody),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _buildTicketRow(TicketTypeModel type) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-        ),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    type.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  Text(
-                    type.isActive
-                        ? 'Sisa kuota ${type.remainingQuota}'
-                        : 'Sedang tidak dijual',
-                    style:
-                        const TextStyle(fontSize: 11.5, color: Colors.black54),
-                  ),
-                ],
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+    ),
+    child: Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                type.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-            ),
-            Text(
-              OrganizerFormatters.rupiah(type.price),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ],
+              Text(
+                type.isActive
+                    ? 'Sisa kuota ${type.remainingQuota}'
+                    : 'Sedang tidak dijual',
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.black54,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
+        Text(
+          OrganizerFormatters.rupiah(type.price),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ],
+    ),
+  );
 }

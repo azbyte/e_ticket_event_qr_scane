@@ -191,13 +191,13 @@ class AdminShell extends StatelessWidget {
               if (states.contains(WidgetState.selected)) {
                 return const TextStyle(
                   color: AppTheme.pureWhite,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTheme.fontSizeLabel,
+                  fontWeight: FontWeight.w600,
                 );
               }
               return const TextStyle(
                 color: AppTheme.ashGray,
-                fontSize: 13,
+                fontSize: AppTheme.fontSizeLabel,
                 fontWeight: FontWeight.w500,
               );
             }),
@@ -253,7 +253,7 @@ class AdminShell extends StatelessWidget {
                       child: Text(
                         'Portal Admin',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppTheme.offBlack,
                         ),
                       ),
@@ -295,7 +295,7 @@ class AdminShell extends StatelessWidget {
       title: Text(
         destination.label,
         style: TextStyle(
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           color: isSelected ? AppTheme.primaryColor : AppTheme.offBlack,
         ),
       ),

@@ -167,7 +167,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
                       title: Text(
                         displayName,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppTheme.offBlack,
                         ),
                       ),

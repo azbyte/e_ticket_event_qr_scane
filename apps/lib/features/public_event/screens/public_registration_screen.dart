@@ -295,7 +295,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeCardHeading,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -329,7 +332,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
             const SizedBox(height: 6),
             Text(
               'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.grey.shade600,
+              ),
             ),
             const SizedBox(height: 12),
             if (data.ticketTypes.isEmpty)
@@ -352,7 +358,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
             const SizedBox(height: 6),
             Text(
               'Tidak perlu akun. E-ticket dikirim ke email yang diisi.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.grey.shade600,
+              ),
             ),
             const SizedBox(height: 14),
             ...event.resolvedAttendeeFields.map(_buildField),
@@ -410,8 +419,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                             !hasSelection
                                 ? 'Rp 0'
                                 : serviceFee > 0
-                                    ? OrganizerFormatters.rupiah(serviceFee)
-                                    : 'Gratis',
+                                ? OrganizerFormatters.rupiah(serviceFee)
+                                : 'Gratis',
                             key: const Key('public-registration-service-fee'),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
@@ -423,7 +432,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           const Expanded(
                             child: Text(
                               'Total pembayaran',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -431,7 +440,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                             hasSelection ? _priceLabel(grandTotal) : 'Rp 0',
                             key: const Key('public-registration-grand-total'),
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: AppTheme.primaryColor,
                             ),
                           ),
@@ -442,10 +451,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                         !hasSelection
                             ? 'Pilih kategori tiket untuk melihat biaya admin 10% dan total.'
                             : ticketPrice > 0
-                                ? 'Termasuk biaya admin 10% (${OrganizerFormatters.rupiah(serviceFee)}) untuk Virtual Account.'
-                                : 'Tiket gratis tidak dikenakan biaya admin.',
+                            ? 'Termasuk biaya admin 10% (${OrganizerFormatters.rupiah(serviceFee)}) untuk Virtual Account.'
+                            : 'Tiket gratis tidak dikenakan biaya admin.',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppTheme.fontSizeCaption,
                           color: Colors.grey.shade600,
                         ),
                       ),
@@ -476,8 +485,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           : 'Lanjut ke Konfirmasi Data',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeButton,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -508,18 +517,24 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
               Text(
                 event.title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBodyLarge,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 core.DateUtils.formatDateTime(event.startDateTime),
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.grey.shade700,
+                ),
               ),
               Text(
                 event.location ?? event.onlineUrl ?? 'Online',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.grey.shade700,
+                ),
               ),
             ],
           ),
@@ -530,7 +545,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
 
   Widget _sectionTitle(String text) => Text(
     text,
-    style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+    style: const TextStyle(
+      fontSize: AppTheme.fontSizeBodyLarge,
+      fontWeight: FontWeight.w600,
+    ),
   );
 
   Widget _ticketOption(TicketTypeModel type, DateTime now) {
@@ -570,8 +588,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                     Text(
                       type.name,
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeBodyLarge,
                         color: available ? Colors.black87 : Colors.grey,
                       ),
                     ),
@@ -581,7 +599,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           ? 'Sisa kuota: ${type.remainingQuota}'
                           : 'Tidak tersedia',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: available ? Colors.grey.shade600 : Colors.red,
                       ),
                     ),
@@ -591,7 +609,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
               Text(
                 _priceLabel(type.price),
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: available ? AppTheme.primaryColor : Colors.grey,
                 ),
               ),

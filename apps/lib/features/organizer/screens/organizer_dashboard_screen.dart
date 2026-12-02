@@ -440,8 +440,8 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppTheme.pureWhite,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: AppTheme.fontSizePageTitle,
+                                  fontWeight: FontWeight.w600,
                                   height: 1.15,
                                   letterSpacing: -0.3,
                                 ),
@@ -456,7 +456,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                                   color: AppTheme.pureWhite.withValues(
                                     alpha: 0.94,
                                   ),
-                                  fontSize: 14.5,
+                                  fontSize: AppTheme.fontSizeBody,
                                   height: 1.3,
                                 ),
                               ),
@@ -500,7 +500,10 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12.5, height: 1.35),
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
+                height: 1.35,
+              ),
             ),
           ),
         ],
@@ -519,12 +522,18 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
       controller: _searchController,
       onChanged: _onSearchChanged,
       textInputAction: TextInputAction.search,
-      style: const TextStyle(fontSize: 14, color: AppTheme.offBlack),
+      style: const TextStyle(
+        fontSize: AppTheme.fontSizeBody,
+        color: AppTheme.offBlack,
+      ),
       decoration: InputDecoration(
         hintText: 'Cari nama event',
         isDense: true,
         prefixIcon: const Icon(Icons.search, size: 20),
-        prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 40,
+          minHeight: 40,
+        ),
         suffixIcon: _isSearching
             ? IconButton(
                 key: const Key('dashboard-event-search-clear'),
@@ -538,7 +547,10 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                 ),
               )
             : null,
-        suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 36,
+          minHeight: 36,
+        ),
       ),
     );
   }
@@ -577,7 +589,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
             'Event tidak ditemukan',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: AppTheme.offBlack,
             ),
           ),
@@ -611,8 +623,8 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        fontSize: AppTheme.fontSizeCardHeading,
         letterSpacing: -0.3,
         // Tinggi baris dirapatkan agar jarak visual ke banner dan kartu tetap
         // konsisten (kotak teks tidak menyisakan ruang kosong berlebih).
@@ -665,7 +677,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
             'Belum ada event',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 6),
@@ -910,7 +922,7 @@ class _EventInfoLine extends StatelessWidget {
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: AppTheme.fontSizeLabel,
               color: AppTheme.slateGray,
               height: 1.3,
             ),
@@ -943,7 +955,7 @@ class _EventMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.2,
               color: AppTheme.offBlack,
               fontWeight: FontWeight.w500,
@@ -1003,8 +1015,8 @@ class _ManageEventButton extends StatelessWidget {
                   Text(
                     'Kelola',
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontSize: AppTheme.fontSizeLabel,
+                      fontWeight: FontWeight.w600,
                       color: AppTheme.primaryColor,
                     ),
                   ),
@@ -1093,8 +1105,8 @@ class _CreateEventFabState extends State<_CreateEventFab> {
                         'Tambah Acara',
                         style: TextStyle(
                           color: AppTheme.pureWhite,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: AppTheme.fontSizeButton,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 0.1,
                         ),
                       ),
@@ -1145,8 +1157,8 @@ class _InlineCreateEventButton extends StatelessWidget {
                   'Tambah Acara',
                   style: TextStyle(
                     color: AppTheme.pureWhite,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontSize: AppTheme.fontSizeButton,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

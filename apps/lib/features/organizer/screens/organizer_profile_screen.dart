@@ -79,7 +79,7 @@ class OrganizerProfileScreen extends StatelessWidget {
                         child: Text(
                           initial,
                           style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppTheme.pureWhite,
                           ),
                         ),
@@ -92,7 +92,7 @@ class OrganizerProfileScreen extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
                         color: AppTheme.offBlack,
                       ),
@@ -104,7 +104,7 @@ class OrganizerProfileScreen extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTheme.fontSizeLabel,
                         color: AppTheme.slateGray,
                       ),
                     ),
@@ -215,8 +215,8 @@ class OrganizerProfileScreen extends StatelessWidget {
     return Text(
       title,
       style: theme.textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 15.5,
+        fontWeight: FontWeight.w600,
+        fontSize: AppTheme.fontSizeBodyLarge,
         letterSpacing: -0.2,
         color: AppTheme.offBlack,
       ),
@@ -233,8 +233,8 @@ class OrganizerProfileScreen extends StatelessWidget {
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
           color: AppTheme.primaryColor,
         ),
       ),

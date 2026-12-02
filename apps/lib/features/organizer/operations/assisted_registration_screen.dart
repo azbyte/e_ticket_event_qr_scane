@@ -185,7 +185,10 @@ class _AssistedRegistrationScreenState
             const SizedBox(height: 16),
             const Text(
               'Akses Tidak Diberikan',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCardHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -233,7 +236,7 @@ class _AssistedRegistrationScreenState
                     child: Text(
                       'Pendaftar: ${widget.contextScope.userName} (${widget.contextScope.role.toUpperCase()})\nEvent: ${widget.eventName}',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontSizeCaption,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -246,7 +249,10 @@ class _AssistedRegistrationScreenState
             // Orderer Info
             const Text(
               'Informasi Pemesan / Kontak Utama',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: AppTheme.fontSizeBodyLarge,
+              ),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -292,7 +298,10 @@ class _AssistedRegistrationScreenState
             // Ticket Category Selection
             const Text(
               'Kategori Tiket',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: AppTheme.fontSizeBodyLarge,
+              ),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
@@ -326,8 +335,8 @@ class _AssistedRegistrationScreenState
                 Text(
                   'Data Peserta ($count Orang)',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeBodyLarge,
                   ),
                 ),
                 TextButton.icon(
@@ -354,7 +363,7 @@ class _AssistedRegistrationScreenState
                         children: [
                           Text(
                             'Peserta #${index + 1}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           if (count > 1)
                             IconButton(
@@ -433,15 +442,15 @@ class _AssistedRegistrationScreenState
                       const Text(
                         'Total Tagihan',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                         ),
                       ),
                       Text(
                         _formatCurrency(grandTotal),
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                           color: AppTheme.primaryColor,
                         ),
                       ),
@@ -462,7 +471,7 @@ class _AssistedRegistrationScreenState
                     ? const CircularProgressIndicator(color: Colors.white)
                     : const Text(
                         'Buat Pesanan & Terbitkan Virtual Account',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
               ),
             ),
@@ -482,7 +491,10 @@ class _AssistedRegistrationScreenState
           const SizedBox(height: 16),
           const Text(
             'Registrasi Dibantu Berhasil Dibuat!',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeSectionHeading,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -508,7 +520,7 @@ class _AssistedRegistrationScreenState
                   children: [
                     Text(
                       result.vaBank ?? 'BCA Virtual Account',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -522,8 +534,8 @@ class _AssistedRegistrationScreenState
                       child: const Text(
                         'MENUNGGU PEMBAYARAN',
                         style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeMicro,
+                          fontWeight: FontWeight.w600,
                           color: Colors.orange,
                         ),
                       ),
@@ -533,13 +545,16 @@ class _AssistedRegistrationScreenState
                 const SizedBox(height: 12),
                 const Text(
                   'Nomor Virtual Account:',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: Colors.grey,
+                  ),
                 ),
                 Text(
                   result.vaNumber ?? '880012345678',
                   style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizePageTitle,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 2,
                   ),
                 ),
@@ -551,8 +566,8 @@ class _AssistedRegistrationScreenState
                     Text(
                       _formatCurrency(result.totalAmount ?? 0),
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        fontSize: AppTheme.fontSizeBodyLarge,
                       ),
                     ),
                   ],
@@ -560,7 +575,10 @@ class _AssistedRegistrationScreenState
                 const SizedBox(height: 6),
                 Text(
                   'Batas waktu pembayaran: 24 Jam (s/d ${result.vaExpiry?.hour}:${result.vaExpiry?.minute.toString().padLeft(2, '0')} WIB)',
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  style: const TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: Colors.grey,
+                  ),
                 ),
               ],
             ),
@@ -572,7 +590,7 @@ class _AssistedRegistrationScreenState
             'Catatan: Sesuai aturan PRD (FR-30–35), status pembayaran tetap "pending" sampai peserta menyelesaikan transaksi melalui simulasi atau konfirmasi resmi.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               color: Colors.grey,
               fontStyle: FontStyle.italic,
             ),

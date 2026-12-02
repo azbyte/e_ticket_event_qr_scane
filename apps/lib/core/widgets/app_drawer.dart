@@ -19,9 +19,7 @@ class AppDrawer extends StatelessWidget {
 
   void _navigateTo(BuildContext context, Widget screen) {
     Navigator.of(context).pop(); // close drawer
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
@@ -45,20 +43,27 @@ class AppDrawer extends StatelessWidget {
                 CircleAvatar(
                   radius: 22,
                   backgroundColor: AppTheme.primaryColor,
-                  child: Icon(Icons.qr_code_scanner, color: Colors.white, size: 24),
+                  child: Icon(
+                    Icons.qr_code_scanner,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 SizedBox(height: 10),
                 Text(
                   'E-Ticket QR Scanner',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizeCardHeading,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   'Platform Manajemen & Tiket Acara',
-                  style: TextStyle(color: AppTheme.ashGray, fontSize: 12.5),
+                  style: TextStyle(
+                    color: AppTheme.ashGray,
+                    fontSize: AppTheme.fontSizeLabel,
+                  ),
                 ),
               ],
             ),
@@ -67,7 +72,10 @@ class AppDrawer extends StatelessWidget {
           // PESERTA SECTION
           _buildSectionHeader('PESERTA / ATTENDEE'),
           ListTile(
-            leading: const Icon(Icons.home_outlined, color: AppTheme.primaryColor),
+            leading: const Icon(
+              Icons.home_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Beranda'),
             onTap: () {
               Navigator.of(context).pop();
@@ -77,22 +85,34 @@ class AppDrawer extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.event_outlined, color: AppTheme.primaryColor),
+            leading: const Icon(
+              Icons.event_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Jelajahi Event'),
             onTap: () => _navigateTo(context, const EventListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.confirmation_number_outlined, color: AppTheme.primaryColor),
+            leading: const Icon(
+              Icons.confirmation_number_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Tiket Saya'),
             onTap: () => _navigateTo(context, const TicketListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.receipt_long_outlined, color: AppTheme.primaryColor),
+            leading: const Icon(
+              Icons.receipt_long_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Riwayat Pesanan'),
             onTap: () => _navigateTo(context, const OrderListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.help_outline, color: AppTheme.primaryColor),
+            leading: const Icon(
+              Icons.help_outline,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Lapor Kendala'),
             onTap: () => _navigateTo(context, const ReportFormScreen()),
           ),
@@ -102,7 +122,10 @@ class AppDrawer extends StatelessWidget {
           // PENYELENGGARA SECTION
           _buildSectionHeader('PENYELENGGARA / ORGANIZER'),
           ListTile(
-            leading: const Icon(Icons.business_center_outlined, color: AppTheme.primaryColor),
+            leading: const Icon(
+              Icons.business_center_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Portal Penyelenggara'),
             subtitle: const Text('Dashboard, Event, Peserta & Staf'),
             onTap: () => _navigateTo(context, const OrganizerTabController()),
@@ -113,7 +136,10 @@ class AppDrawer extends StatelessWidget {
           // STAF CHECK-IN SECTION
           _buildSectionHeader('STAF EVENT / CHECK-IN'),
           ListTile(
-            leading: const Icon(Icons.qr_code_scanner, color: AppTheme.successColor),
+            leading: const Icon(
+              Icons.qr_code_scanner,
+              color: AppTheme.successColor,
+            ),
             title: const Text('Portal Staf & Scanner'),
             subtitle: const Text('Scan QR & Riwayat Check-In'),
             onTap: () => _navigateTo(context, const StaffDashboardScreen()),
@@ -124,7 +150,10 @@ class AppDrawer extends StatelessWidget {
           // ADMIN SECTION
           _buildSectionHeader('ADMINISTRATOR PLATFORM'),
           ListTile(
-            leading: const Icon(Icons.admin_panel_settings_outlined, color: AppTheme.secondaryColor),
+            leading: const Icon(
+              Icons.admin_panel_settings_outlined,
+              color: AppTheme.secondaryColor,
+            ),
             title: const Text('Portal Admin'),
             subtitle: const Text('Moderasi Event & Laporan Kendala'),
             onTap: () => _navigateTo(context, const AdminTabController()),
@@ -135,7 +164,10 @@ class AppDrawer extends StatelessWidget {
           // AKUN & NOTIFIKASI
           _buildSectionHeader('AKUN & NOTIFIKASI'),
           ListTile(
-            leading: const Icon(Icons.notifications_outlined, color: AppTheme.slateGray),
+            leading: const Icon(
+              Icons.notifications_outlined,
+              color: AppTheme.slateGray,
+            ),
             title: const Text('Notifikasi'),
             onTap: () => _navigateTo(context, const NotificationListScreen()),
           ),
@@ -145,7 +177,10 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const LoginScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.person_add_outlined, color: AppTheme.slateGray),
+            leading: const Icon(
+              Icons.person_add_outlined,
+              color: AppTheme.slateGray,
+            ),
             title: const Text('Daftar Akun Baru'),
             onTap: () => _navigateTo(context, const RegisterScreen()),
           ),
@@ -161,8 +196,8 @@ class AppDrawer extends StatelessWidget {
       child: Text(
         title,
         style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w500,
           color: Colors.grey,
           letterSpacing: 0.8,
         ),
@@ -170,4 +205,3 @@ class AppDrawer extends StatelessWidget {
     );
   }
 }
-

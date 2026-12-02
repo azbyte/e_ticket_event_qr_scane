@@ -1,4 +1,4 @@
-﻿/// Platform transaction and revenue monitoring screen (PRD Section 6.7, FR-89 s.d. FR-93).
+/// Platform transaction and revenue monitoring screen (PRD Section 6.7, FR-89 s.d. FR-93).
 library;
 
 import 'package:flutter/material.dart';
@@ -15,7 +15,8 @@ class TransactionRevenueScreen extends StatefulWidget {
   const TransactionRevenueScreen({super.key});
 
   @override
-  State<TransactionRevenueScreen> createState() => _TransactionRevenueScreenState();
+  State<TransactionRevenueScreen> createState() =>
+      _TransactionRevenueScreenState();
 }
 
 class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
@@ -48,7 +49,9 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
   Future<void> _loadAllData() async {
     setState(() => _isLoading = true);
     try {
-      final summary = await _revenueService.getRevenueSummary(period: _selectedPeriod);
+      final summary = await _revenueService.getRevenueSummary(
+        period: _selectedPeriod,
+      );
       final tickets = await _revenueService.getTicketTransactions(
         searchQuery: _searchCtrl.text.trim(),
       );
@@ -73,7 +76,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
     return 'Rp ${val.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}';
   }
 
-  String _formatDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year} ${dt.hour}:${dt.minute.toString().padLeft(2, '0')}';
+  String _formatDate(DateTime dt) =>
+      '${dt.day}/${dt.month}/${dt.year} ${dt.hour}:${dt.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +106,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 tabs: const <Widget>[
-                  Tab(
-                    icon: Icon(Icons.analytics_outlined),
-                    text: 'Pendapatan',
-                  ),
+                  Tab(icon: Icon(Icons.analytics_outlined), text: 'Pendapatan'),
                   Tab(
                     icon: Icon(Icons.confirmation_number_outlined),
                     text: 'Transaksi Tiket',
@@ -166,8 +167,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontSize: AppTheme.fontSizeLabel,
+                      fontWeight: FontWeight.w500,
                       color: AppTheme.offBlack,
                     ),
                   ),
@@ -225,8 +226,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                         'Total Pendapatan Bersih Platform',
                         style: TextStyle(
                           color: AppTheme.pureWhite,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontSize: AppTheme.fontSizeLabel,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -244,7 +245,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                         'Komisi + Paket',
                         style: TextStyle(
                           color: AppTheme.pureWhite,
-                          fontSize: 11,
+                          fontSize: AppTheme.fontSizeCaption,
                         ),
                       ),
                     ),
@@ -257,8 +258,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppTheme.pureWhite,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
+                    fontSize: AppTheme.fontSizeDisplayMedium,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -268,7 +269,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   'dan ${s.totalPackageInvoices} faktur langganan organizer.',
                   style: TextStyle(
                     color: AppTheme.pureWhite.withValues(alpha: 0.9),
-                    fontSize: 12,
+                    fontSize: AppTheme.fontSizeCaption,
                     height: 1.35,
                   ),
                 ),
@@ -334,8 +335,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                       const Text(
                         'Total Penjualan Kotor Tiket (Gross Sales)',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontSize: AppTheme.fontSizeCaption,
+                          fontWeight: FontWeight.w500,
                           color: AppTheme.offBlack,
                         ),
                       ),
@@ -345,8 +346,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                          fontSize: AppTheme.fontSizeSectionHeading,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,
                           color: AppTheme.offBlack,
                         ),
@@ -356,7 +357,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                         'Hak bersih Organizer setelah dikurangi komisi platform. '
                         'Gross sales BUKAN pendapatan platform.',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppTheme.fontSizeCaption,
                           height: 1.35,
                           color: AppTheme.slateGray,
                         ),
@@ -402,7 +403,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               height: 1.3,
               color: AppTheme.slateGray,
               fontWeight: FontWeight.w600,
@@ -414,8 +415,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontSize: AppTheme.fontSizeCardHeading,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
               color: color,
             ),
@@ -425,7 +426,10 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
             subtitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.ashGray,
+            ),
           ),
         ],
       ),
@@ -478,8 +482,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    fontSize: AppTheme.fontSizeBody,
                     color: AppTheme.offBlack,
                   ),
                 ),
@@ -496,7 +500,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
             style: const TextStyle(
               color: AppTheme.primaryColor,
               fontWeight: FontWeight.w600,
-              fontSize: 13,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.3,
             ),
           ),
@@ -506,7 +510,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppTheme.slateGray,
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               height: 1.3,
             ),
           ),
@@ -519,14 +523,17 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   children: <Widget>[
                     const Text(
                       'Gross Penjualan',
-                      style: TextStyle(fontSize: 11, color: AppTheme.ashGray),
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
+                        color: AppTheme.ashGray,
+                      ),
                     ),
                     Text(
                       _formatRp(t.grossAmount),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppTheme.offBlack,
                       ),
                     ),
@@ -543,7 +550,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                       ),
                     ),
@@ -552,7 +559,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppTheme.primaryColor,
                       ),
                     ),
@@ -565,14 +572,17 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   children: <Widget>[
                     const Text(
                       'Bersih Organizer',
-                      style: TextStyle(fontSize: 11, color: AppTheme.ashGray),
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
+                        color: AppTheme.ashGray,
+                      ),
                     ),
                     Text(
                       _formatRp(t.netOrganizerAmount),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppTheme.offBlack,
                       ),
                     ),
@@ -584,13 +594,15 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
           const SizedBox(height: 8),
           Text(
             '${t.paymentMethod} • ${_formatDate(t.createdAt)}',
-            style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.ashGray,
+            ),
           ),
         ],
       ),
     );
   }
-
 
   // TAB 3: PACKAGE SUBSCRIPTION TRANSACTIONS (FR-89, FR-93)
   Widget _buildPackageTransactionsTab(double gutter) {
@@ -641,8 +653,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBody,
                           color: AppTheme.offBlack,
                         ),
                       ),
@@ -651,8 +663,8 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                     Text(
                       _formatRp(p.amount),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeBody,
                         color: AppTheme.primaryColor,
                       ),
                     ),
@@ -664,7 +676,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: AppTheme.slateGray,
                   ),
                 ),
@@ -674,7 +686,7 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTheme.fontSizeCaption,
                     height: 1.3,
                     color: AppTheme.slateGray,
                   ),
@@ -704,5 +716,3 @@ class _TransactionRevenueScreenState extends State<TransactionRevenueScreen>
     return AdminStatusChip(label: status, tone: tone, dense: true);
   }
 }
-
-

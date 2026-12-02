@@ -152,7 +152,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
         // menempel pada keyboard.
         scrollPadding: const EdgeInsets.symmetric(vertical: 28),
         style: const TextStyle(
-          fontSize: 14.5,
+          fontSize: AppTheme.fontSizeBody,
           fontWeight: FontWeight.w500,
           color: AppTheme.offBlack,
         ),
@@ -162,12 +162,12 @@ class _AuthTextFieldState extends State<AuthTextField> {
           helperMaxLines: 2,
           errorMaxLines: 2,
           helperStyle: const TextStyle(
-            fontSize: 12,
+            fontSize: AppTheme.fontSizeCaption,
             height: 1.3,
             color: AppTheme.slateGray,
           ),
           errorStyle: const TextStyle(
-            fontSize: 12,
+            fontSize: AppTheme.fontSizeCaption,
             height: 1.3,
             color: AppTheme.errorColor,
           ),
@@ -284,8 +284,8 @@ class _AuthPrimaryButtonState extends State<AuthPrimaryButton> {
               padding: EdgeInsets.zero,
               shape: RoundedRectangleBorder(borderRadius: radius),
               textStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontSize: AppTheme.fontSizeButton,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 0.2,
               ),
             ),
@@ -364,7 +364,7 @@ class AuthErrorBanner extends StatelessWidget {
                           text,
                           style: const TextStyle(
                             color: AppTheme.errorColor,
-                            fontSize: 13,
+                            fontSize: AppTheme.fontSizeLabel,
                             height: 1.35,
                           ),
                         ),
@@ -415,8 +415,8 @@ class AuthInfoNote extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontSize: AppTheme.fontSizeLabel,
+                    fontWeight: FontWeight.w600,
                     color: AppTheme.offBlack,
                   ),
                 ),
@@ -424,7 +424,7 @@ class AuthInfoNote extends StatelessWidget {
                 Text(
                   message,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppTheme.fontSizeLabel,
                     height: 1.45,
                     color: AppTheme.offBlack,
                   ),
@@ -455,7 +455,10 @@ class AuthDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             label,
-            style: const TextStyle(fontSize: 12.5, color: AppTheme.slateGray),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              color: AppTheme.slateGray,
+            ),
           ),
         ),
         const Expanded(
@@ -512,7 +515,7 @@ class AuthGoogleButton extends StatelessWidget {
                       Text(
                         'Google',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTheme.fontSizeButton,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.offBlack,
                         ),
@@ -646,7 +649,10 @@ class AuthFooterLink extends StatelessWidget {
       children: <Widget>[
         Text(
           question,
-          style: const TextStyle(color: AppTheme.slateGray, fontSize: 13.5),
+          style: const TextStyle(
+            color: AppTheme.slateGray,
+            fontSize: AppTheme.fontSizeBody,
+          ),
         ),
         TextButton(
           onPressed: onPressed,
@@ -656,8 +662,8 @@ class AuthFooterLink extends StatelessWidget {
             minimumSize: const Size(0, 40),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             textStyle: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
+              fontSize: AppTheme.fontSizeBody,
+              fontWeight: FontWeight.w600,
             ),
           ),
           child: Text(action),

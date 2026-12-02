@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../providers/check_in_provider.dart';
 import '../../../services/check_in/check_in_service.dart';
+import '../../../core/theme/app_theme.dart';
 
 class CheckInHistoryScreen extends StatefulWidget {
   const CheckInHistoryScreen({
@@ -54,9 +55,7 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
         }).toList();
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Riwayat Check-in'),
-          ),
+          appBar: AppBar(title: const Text('Riwayat Check-in')),
           body: Column(
             children: [
               // Search Input Bar
@@ -77,7 +76,9 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
                             },
                           )
                         : null,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     isDense: true,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -91,79 +92,93 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
                 child: _provider.isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _provider.error != null
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.error_outline, size: 56, color: Colors.redAccent),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'Gagal memuat riwayat: ${_provider.error}',
-                                    textAlign: TextAlign.center,
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                size: 56,
+                                color: Colors.redAccent,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Gagal memuat riwayat: ${_provider.error}',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              FilledButton.icon(
+                                onPressed: _loadHistory,
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Coba Lagi'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : list.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.history_toggle_off,
+                              size: 64,
+                              color: Colors.grey.shade400,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text('Belum ada log check-in.'),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16.0),
+                        itemCount: list.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final item = list[index];
+                          final timeStr =
+                              '${item.checkedInAt.hour.toString().padLeft(2, '0')}:${item.checkedInAt.minute.toString().padLeft(2, '0')}:${item.checkedInAt.second.toString().padLeft(2, '0')}';
+
+                          return Card(
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.green.shade50,
+                                child: Icon(
+                                  Icons.done_all,
+                                  color: Colors.green.shade700,
+                                ),
+                              ),
+                              title: Text(
+                                'Tiket ID: ${item.ticketId}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Oleh: ${item.staffName} • $timeStr WIB',
+                              ),
+                              trailing: Chip(
+                                label: const Text(
+                                  'Tersinkron',
+                                  style: TextStyle(
+                                    fontSize: AppTheme.fontSizeCaption,
+                                    color: Colors.green,
                                   ),
-                                  const SizedBox(height: 16),
-                                  FilledButton.icon(
-                                    onPressed: _loadHistory,
-                                    icon: const Icon(Icons.refresh),
-                                    label: const Text('Coba Lagi'),
-                                  ),
-                                ],
+                                ),
+                                backgroundColor: Colors.green.shade50,
+                                padding: EdgeInsets.zero,
                               ),
                             ),
-                          )
-                        : list.isEmpty
-                            ? Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.history_toggle_off, size: 64, color: Colors.grey.shade400),
-                                    const SizedBox(height: 12),
-                                    const Text('Belum ada log check-in.'),
-                                  ],
-                                ),
-                              )
-                            : ListView.separated(
-                                padding: const EdgeInsets.all(16.0),
-                                itemCount: list.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                                itemBuilder: (context, index) {
-                                  final item = list[index];
-                                  final timeStr =
-                                      '${item.checkedInAt.hour.toString().padLeft(2, '0')}:${item.checkedInAt.minute.toString().padLeft(2, '0')}:${item.checkedInAt.second.toString().padLeft(2, '0')}';
-
-                                  return Card(
-                                    elevation: 1,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    child: ListTile(
-                                      leading: CircleAvatar(
-                                        backgroundColor: Colors.green.shade50,
-                                        child: Icon(
-                                          Icons.done_all,
-                                          color: Colors.green.shade700,
-                                        ),
-                                      ),
-                                      title: Text(
-                                        'Tiket ID: ${item.ticketId}',
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
-                                      ),
-                                      subtitle: Text('Oleh: ${item.staffName} • $timeStr WIB'),
-                                      trailing: Chip(
-                                        label: const Text(
-                                          'Tersinkron',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.green,
-                                          ),
-                                        ),
-                                        backgroundColor: Colors.green.shade50,
-                                        padding: EdgeInsets.zero,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),

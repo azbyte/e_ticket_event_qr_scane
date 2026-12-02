@@ -172,7 +172,6 @@ class OrganizerShell extends StatelessWidget {
     );
   }
 
-
   /// Latar bottom navigation (identitas gelap aplikasi).
   static const Color _navBackground = Color(0xFF1D1C1C);
 
@@ -214,13 +213,13 @@ class OrganizerShell extends StatelessWidget {
               if (states.contains(WidgetState.selected)) {
                 return const TextStyle(
                   color: Color(0xFFFFFFFF),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTheme.fontSizeLabel,
+                  fontWeight: FontWeight.w600,
                 );
               }
               return const TextStyle(
                 color: Color(0xFFA8A8A8),
-                fontSize: 13,
+                fontSize: AppTheme.fontSizeLabel,
                 fontWeight: FontWeight.w500,
               );
             }),
@@ -277,7 +276,7 @@ class OrganizerShell extends StatelessWidget {
                       child: Text(
                         'Portal Penyelenggara',
                         style: Theme.of(context).textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -316,7 +315,7 @@ class OrganizerShell extends StatelessWidget {
       title: Text(
         destination.label,
         style: TextStyle(
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           color: isSelected ? colorScheme.primary : Colors.black87,
         ),
       ),

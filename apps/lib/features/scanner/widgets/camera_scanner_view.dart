@@ -8,6 +8,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 class CameraScannerView extends StatefulWidget {
   const CameraScannerView({
     super.key,
@@ -95,26 +97,41 @@ class _CameraScannerViewState extends State<CameraScannerView> {
                     border: Border.all(color: Colors.white30, width: 2),
                   ),
                 ),
-                _corner(Alignment.topLeft, const Border(
-                  top: BorderSide(color: Colors.greenAccent, width: 4),
-                  left: BorderSide(color: Colors.greenAccent, width: 4),
-                )),
-                _corner(Alignment.topRight, const Border(
-                  top: BorderSide(color: Colors.greenAccent, width: 4),
-                  right: BorderSide(color: Colors.greenAccent, width: 4),
-                )),
-                _corner(Alignment.bottomLeft, const Border(
-                  bottom: BorderSide(color: Colors.greenAccent, width: 4),
-                  left: BorderSide(color: Colors.greenAccent, width: 4),
-                )),
-                _corner(Alignment.bottomRight, const Border(
-                  bottom: BorderSide(color: Colors.greenAccent, width: 4),
-                  right: BorderSide(color: Colors.greenAccent, width: 4),
-                )),
+                _corner(
+                  Alignment.topLeft,
+                  const Border(
+                    top: BorderSide(color: Colors.greenAccent, width: 4),
+                    left: BorderSide(color: Colors.greenAccent, width: 4),
+                  ),
+                ),
+                _corner(
+                  Alignment.topRight,
+                  const Border(
+                    top: BorderSide(color: Colors.greenAccent, width: 4),
+                    right: BorderSide(color: Colors.greenAccent, width: 4),
+                  ),
+                ),
+                _corner(
+                  Alignment.bottomLeft,
+                  const Border(
+                    bottom: BorderSide(color: Colors.greenAccent, width: 4),
+                    left: BorderSide(color: Colors.greenAccent, width: 4),
+                  ),
+                ),
+                _corner(
+                  Alignment.bottomRight,
+                  const Border(
+                    bottom: BorderSide(color: Colors.greenAccent, width: 4),
+                    right: BorderSide(color: Colors.greenAccent, width: 4),
+                  ),
+                ),
                 const Center(
                   child: Text(
                     'Arahkan QR ke dalam kotak',
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: AppTheme.fontSizeCaption,
+                    ),
                   ),
                 ),
               ],

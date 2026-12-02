@@ -1,4 +1,4 @@
-﻿/// Administrative audit log viewer screen (PRD Section 6.11, FR-104, FR-105, FR-106).
+/// Administrative audit log viewer screen (PRD Section 6.11, FR-104, FR-105, FR-106).
 library;
 
 import 'package:flutter/material.dart';
@@ -159,8 +159,8 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                           log.entityType,
                           style: const TextStyle(
                             color: AppTheme.slateGray,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontSize: AppTheme.fontSizeCaption,
+                            fontWeight: FontWeight.w500,
                             letterSpacing: 0.3,
                           ),
                         ),
@@ -173,7 +173,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
-                        fontSize: 13,
+                        fontSize: AppTheme.fontSizeLabel,
                         height: 1.35,
                         color: AppTheme.offBlack,
                       ),
@@ -184,7 +184,10 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               const SizedBox(width: 8),
               Text(
                 _formatDate(log.timestamp),
-                style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.ashGray,
+                ),
               ),
             ],
           ),
@@ -213,7 +216,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                     child: Text(
                       'Alasan: ${log.reason}',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppTheme.fontSizeCaption,
                         height: 1.35,
                         color: AppTheme.warningColor,
                       ),
@@ -233,7 +236,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppTheme.slateGray,
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSizeCaption,
                   ),
                 ),
               ),
@@ -245,7 +248,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                 style: const TextStyle(
                   color: AppTheme.ashGray,
                   fontFamily: 'monospace',
-                  fontSize: 11,
+                  fontSize: AppTheme.fontSizeCaption,
                 ),
               ),
             ],
@@ -312,5 +315,3 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     return AdminStatusChip(label: action, tone: tone, dense: true);
   }
 }
-
-

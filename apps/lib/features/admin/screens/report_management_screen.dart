@@ -239,8 +239,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                             AdminEmptyView(
                               icon: Icons.inbox_outlined,
                               title: 'Tidak ada laporan kendala',
-                              message:
-                                  'Belum ada laporan yang cocok dengan filter saat ini.',
+                              message: 'Belum ada laporan yang cocok dengan filter saat ini.',
                             ),
                           ],
                         ),
@@ -284,8 +283,8 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                     Text(
                       item.ticketNumber,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                        fontSize: AppTheme.fontSizeBody,
                         color: AppTheme.offBlack,
                       ),
                     ),
@@ -305,7 +304,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: 13.5,
+                fontSize: AppTheme.fontSizeBody,
                 height: 1.3,
                 color: AppTheme.offBlack,
               ),
@@ -316,7 +315,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.4,
               color: AppTheme.slateGray,
             ),
@@ -332,7 +331,7 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: AppTheme.slateGray,
                   ),
                 ),
@@ -350,7 +349,10 @@ class _ReportManagementScreenState extends State<ReportManagementScreen> {
                   '${item.replies.length} balasan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: AppTheme.ashGray),
+                  style: const TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.ashGray,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -462,14 +464,18 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
       widget.onChanged();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Status diubah menjadi ${ReportStatusMeta.of(newStatus).label}.'),
+          content: Text(
+            'Status diubah menjadi ${ReportStatusMeta.of(newStatus).label}.',
+          ),
         ),
       );
     } else {
       setState(() => _currentStatus = previous);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal mengubah status: ${widget.provider.error ?? "Terjadi kesalahan"}'),
+          content: Text(
+            'Gagal mengubah status: ${widget.provider.error ?? "Terjadi kesalahan"}',
+          ),
           backgroundColor: AppTheme.errorColor,
         ),
       );
@@ -501,12 +507,16 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
       widget.onChanged();
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Balasan/komentar berhasil dikirim ke Organizer.')),
+        const SnackBar(
+          content: Text('Balasan/komentar berhasil dikirim ke Organizer.'),
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal mengirim balasan: ${widget.provider.error ?? "Terjadi kesalahan"}'),
+          content: Text(
+            'Gagal mengirim balasan: ${widget.provider.error ?? "Terjadi kesalahan"}',
+          ),
           backgroundColor: AppTheme.errorColor,
         ),
       );
@@ -566,14 +576,14 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                             Text(
                               currentReport.ticketNumber,
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                fontSize: AppTheme.fontSizeBodyLarge,
                               ),
                             ),
                             Text(
                               'Token Status: ${currentReport.statusToken ?? "-"}',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSizeCaption,
                                 color: Colors.grey.shade600,
                               ),
                             ),
@@ -696,7 +706,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                       Text(
                         ReportStatusMeta.of(_currentStatus).description,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppTheme.fontSizeCaption,
                           color: Colors.grey.shade700,
                         ),
                       ),
@@ -759,17 +769,23 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
               Text(
                 'Masalah: ${report.subject.isNotEmpty ? report.subject : report.category}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeLabel,
                 ),
               ),
               const SizedBox(height: 4),
-              Text(report.description, style: const TextStyle(fontSize: 12)),
+              Text(
+                report.description,
+                style: const TextStyle(fontSize: AppTheme.fontSizeCaption),
+              ),
               const SizedBox(height: 6),
               Text(
                 'Oleh: ${report.contactEmail ?? "Tamu"} • Referensi: '
                 '${report.orderReference.isNotEmpty ? report.orderReference : "-"}',
-                style: TextStyle(fontSize: 11, color: Colors.blue.shade800),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: Colors.blue.shade800,
+                ),
               ),
             ],
           ),
@@ -808,8 +824,8 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                             Text(
                               '${rep.senderName} (${rep.senderRole})',
                               style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                                fontSize: AppTheme.fontSizeCaption,
+                                fontWeight: FontWeight.w600,
                                 color: isAdmin
                                     ? const Color(0xFFC94426)
                                     : const Color(0xFF181818),
@@ -818,7 +834,9 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                             const SizedBox(height: 4),
                             Text(
                               rep.message,
-                              style: const TextStyle(fontSize: 13),
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeLabel,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Align(
@@ -826,7 +844,7 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                               child: Text(
                                 '${rep.createdAt.hour.toString().padLeft(2, '0')}:${rep.createdAt.minute.toString().padLeft(2, '0')}',
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: AppTheme.fontSizeMicro,
                                   color: Colors.grey,
                                 ),
                               ),
@@ -882,7 +900,10 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
               Expanded(
                 child: Text(
                   'Catatan internal ini STRICTLY PRIVAT untuk admin dan tidak dapat diakses oleh pelapor/penyelenggara (FR-101).',
-                  style: TextStyle(fontSize: 11, color: Colors.black87),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: Colors.black87,
+                  ),
                 ),
               ),
             ],
@@ -915,14 +936,14 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                                 Text(
                                   note.authorName,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: AppTheme.fontSizeCaption,
                                   ),
                                 ),
                                 Text(
                                   '${note.createdAt.day}/${note.createdAt.month} ${note.createdAt.hour.toString().padLeft(2, '0')}:${note.createdAt.minute.toString().padLeft(2, '0')}',
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: AppTheme.fontSizeMicro,
                                     color: Colors.grey,
                                   ),
                                 ),
@@ -931,7 +952,9 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                             const SizedBox(height: 6),
                             Text(
                               note.note,
-                              style: const TextStyle(fontSize: 13),
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeLabel,
+                              ),
                             ),
                           ],
                         ),
@@ -994,22 +1017,25 @@ class _ReportDetailSheetState extends State<_ReportDetailSheet>
                   Text(
                     act.action,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      fontSize: AppTheme.fontSizeLabel,
                     ),
                   ),
                   if (act.note != null && act.note!.isNotEmpty)
                     Text(
                       act.note!,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: Colors.grey.shade700,
                       ),
                     ),
                   const SizedBox(height: 4),
                   Text(
                     '${act.staffName ?? "Sistem"} • ${act.createdAt.day}/${act.createdAt.month} ${act.createdAt.hour.toString().padLeft(2, '0')}:${act.createdAt.minute.toString().padLeft(2, '0')}',
-                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                    style: const TextStyle(
+                      fontSize: AppTheme.fontSizeMicro,
+                      color: Colors.grey,
+                    ),
                   ),
                 ],
               ),

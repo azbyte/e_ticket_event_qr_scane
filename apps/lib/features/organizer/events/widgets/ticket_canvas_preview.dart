@@ -88,12 +88,8 @@ class TicketCanvasPreview extends StatelessWidget {
                     )
                   : null,
               onPanUpdate: interactive
-                  ? (details) => _handlePanUpdate(
-                      this,
-                      details.delta,
-                      resolved,
-                      scale,
-                    )
+                  ? (details) =>
+                        _handlePanUpdate(this, details.delta, resolved, scale)
                   : null,
               child: Stack(
                 fit: StackFit.expand,
@@ -131,7 +127,6 @@ class TicketCanvasPreview extends StatelessWidget {
                       ),
                     ),
                 ],
-
               ),
             ),
           );
@@ -217,7 +212,10 @@ class CanvasWarning extends StatelessWidget {
     ),
     child: Text(
       message,
-      style: const TextStyle(color: Colors.white, fontSize: 11),
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: AppTheme.fontSizeCaption,
+      ),
     ),
   );
 }
@@ -428,7 +426,6 @@ class TicketBackgroundPainter extends CustomPainter {
       oldDelegate.layout != layout || oldDelegate.canvas != canvas;
 }
 
-
 /// Overlay teks, QR Code, dan bounding box elemen.
 ///
 /// Teks digambar dengan Times New Roman pada ukuran pt hasil `resolve()`
@@ -481,7 +478,7 @@ class TicketOverlayPainter extends CustomPainter {
           style: TextStyle(
             fontFamily: TicketLayoutModel.fontFamily,
             fontSize: box.fontSize,
-            fontWeight: box.bold ? FontWeight.bold : FontWeight.normal,
+            fontWeight: box.bold ? FontWeight.w700 : FontWeight.normal,
             color: TicketPalette.text,
             height: TicketLayoutLimits.lineHeight,
           ),
@@ -511,8 +508,27 @@ class TicketOverlayPainter extends CustomPainter {
     final module = inner.width / 21;
     final dark = Paint()..color = const Color(0xFF111111);
     const pattern = <int>[
-      0x1F, 0x11, 0x15, 0x11, 0x1F, 0x00, 0x0A, 0x1F, 0x04, 0x15, 0x1B, 0x11,
-      0x0E, 0x11, 0x1F, 0x04, 0x1F, 0x11, 0x15, 0x11, 0x1F,
+      0x1F,
+      0x11,
+      0x15,
+      0x11,
+      0x1F,
+      0x00,
+      0x0A,
+      0x1F,
+      0x04,
+      0x15,
+      0x1B,
+      0x11,
+      0x0E,
+      0x11,
+      0x1F,
+      0x04,
+      0x1F,
+      0x11,
+      0x15,
+      0x11,
+      0x1F,
     ];
     for (var row = 0; row < 21; row += 1) {
       for (var col = 0; col < 21; col += 1) {
@@ -578,4 +594,3 @@ class TicketOverlayPainter extends CustomPainter {
       oldDelegate.conflictKeys != conflictKeys ||
       oldDelegate.canvas != canvas;
 }
-

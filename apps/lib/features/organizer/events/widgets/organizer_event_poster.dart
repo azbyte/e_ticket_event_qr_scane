@@ -75,7 +75,7 @@ class OrganizerEventPoster extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 12,
+                  fontSize: AppTheme.fontSizeCaption,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -101,8 +101,8 @@ class OrganizerEventPoster extends StatelessWidget {
               OrganizerEventFormat.label(eventType).toUpperCase(),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+                fontSize: AppTheme.fontSizeCaption,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 0.2,
               ),
             ),
@@ -225,8 +225,8 @@ class OrganizerEventPoster extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                         height: 1.15,
                         letterSpacing: -0.2,
                         shadows: <Shadow>[

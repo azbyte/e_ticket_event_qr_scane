@@ -320,14 +320,14 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               children: [
                 Text(
                   'Akun ${account.email} (${account.role.toUpperCase()}) akan dinonaktifkan dari sistem platform.',
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
                 ),
                 const SizedBox(height: 12),
                 const Text(
                   'Sesuai ketentuan PRD FR-88, penangguhan akun WAJIB mencatat alasan pada AuditLog:',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizeCaption,
+                    fontWeight: FontWeight.w600,
                     color: Colors.red,
                   ),
                 ),
@@ -456,7 +456,10 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                   ),
                   child: Text(
                     'Alasan penangguhan sebelumnya: "${account.suspensionReason}"',
-                    style: TextStyle(fontSize: 11, color: Colors.red.shade900),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: Colors.red.shade900,
+                    ),
                   ),
                 ),
               ],
@@ -679,8 +682,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                fontSize: AppTheme.fontSizeBody,
                                 color: AppTheme.offBlack,
                               ),
                             ),
@@ -693,7 +696,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: AppTheme.fontSizeCaption,
                             color: AppTheme.slateGray,
                           ),
                         ),
@@ -736,7 +739,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                   child: Text(
                     'Alasan Penangguhan: ${item.suspensionReason}',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppTheme.fontSizeCaption,
                       height: 1.35,
                       color: AppTheme.errorColor,
                     ),
@@ -756,7 +759,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.ashGray,
                       ),
                     ),
@@ -766,7 +769,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                     const Text(
                       'Akun Anda Saat Ini',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                         fontStyle: FontStyle.italic,
                       ),
@@ -841,7 +844,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontSizeCaption,
               height: 1.3,
               color: AppTheme.slateGray,
             ),

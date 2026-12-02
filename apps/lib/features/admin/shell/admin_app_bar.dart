@@ -45,9 +45,8 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    toolbarHeight + (bottom?.preferredSize.height ?? 0),
-  );
+  Size get preferredSize =>
+      Size.fromHeight(toolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +67,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
               offset: Offset(0, titleOffset),
               child: const BrandWordmark(
                 key: Key('admin-brand-wordmark'),
-                fontSize: 22,
+                fontSize: AppTheme.fontSizePageTitle,
               ),
             )
           : title == null
@@ -81,8 +80,8 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppTheme.offBlack,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizePageTitle,
                   letterSpacing: -0.6,
                   height: 1.1,
                 ),

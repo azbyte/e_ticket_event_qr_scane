@@ -46,11 +46,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         title: const Text(
           'E-Ticket Event',
-          style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.offBlack),
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppTheme.offBlack,
+          ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: AppTheme.offBlack),
+            icon: const Icon(
+              Icons.notifications_outlined,
+              color: AppTheme.offBlack,
+            ),
             tooltip: 'Notifikasi',
             onPressed: () {
               Navigator.of(context).push(
@@ -88,7 +94,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: AppTheme.secondaryColor,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.45)),
+                  border: Border.all(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.45),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,14 +105,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Selamat Datang!',
                       style: TextStyle(
                         color: AppTheme.pureWhite,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeMetric,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
                       'Platform pengelolaan tiket acara dan pemindaian QR Code cerdas. Temukan event favorit Anda atau kelola acara dengan mudah.',
-                      style: TextStyle(color: AppTheme.ashGray, fontSize: 14, height: 1.4),
+                      style: TextStyle(
+                        color: AppTheme.ashGray,
+                        fontSize: AppTheme.fontSizeBody,
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
@@ -129,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: const Icon(Icons.search),
                       label: const Text(
                         'Jelajahi Semua Event',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -140,18 +152,15 @@ class _HomeScreenState extends State<HomeScreen> {
               // 2. ROLE PORTALS (4 ROLES ACCESS)
               // -------------------------------------------------------------
               const Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       'Pilih Mode Pengguna',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                         color: AppTheme.offBlack,
                       ),
                     ),
@@ -159,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       '4 Peran',
                       style: TextStyle(
                         color: AppTheme.slateGray,
-                        fontSize: 13,
+                        fontSize: AppTheme.fontSizeLabel,
                       ),
                     ),
                   ],
@@ -252,8 +261,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     const Text(
                       'Event Pilihan',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     TextButton(
@@ -357,8 +366,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBodyLarge,
                   color: AppTheme.offBlack,
                 ),
                 maxLines: 1,
@@ -367,7 +376,10 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(color: AppTheme.slateGray, fontSize: 11),
+                style: const TextStyle(
+                  color: AppTheme.slateGray,
+                  fontSize: AppTheme.fontSizeCaption,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

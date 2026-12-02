@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../services/organizer_membership/staff_invitation_service.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../../../core/theme/app_theme.dart';
 
 /// Menampilkan dialog penambahan staf.
 ///
@@ -120,7 +121,10 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
                 'Masukkan nama staf untuk event "${widget.eventTitle}". '
                 'Sistem membuat kode akses unik yang dapat Anda bagikan; staf '
                 'tidak perlu memiliki akun.',
-                style: const TextStyle(fontSize: 12.5, height: 1.4),
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeLabel,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -162,7 +166,10 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
                   ),
                   child: Text(
                     _submitError!,
-                    style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: Colors.red.shade900,
+                    ),
                   ),
                 ),
               ],

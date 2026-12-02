@@ -31,7 +31,9 @@ class OrganizerNotificationBell extends StatefulWidget {
   @visibleForTesting
   static String badgeLabel(int unreadCount) {
     if (unreadCount <= 0) return '';
-    return unreadCount > compactThreshold ? '$compactThreshold+' : '$unreadCount';
+    return unreadCount > compactThreshold
+        ? '$compactThreshold+'
+        : '$unreadCount';
   }
 
   @override
@@ -68,7 +70,8 @@ class _OrganizerNotificationBellState extends State<OrganizerNotificationBell> {
   @override
   Widget build(BuildContext context) {
     // `watch` membuat badge ikut berubah setiap state notifikasi diperbarui.
-    final unreadCount = context.watch<NotificationProvider?>()?.unreadCount ?? 0;
+    final unreadCount =
+        context.watch<NotificationProvider?>()?.unreadCount ?? 0;
     final label = OrganizerNotificationBell.badgeLabel(unreadCount);
 
     return SizedBox(
@@ -110,9 +113,7 @@ class _OrganizerNotificationBellState extends State<OrganizerNotificationBell> {
               // menggantung di tepi kotak area sentuh.
               top: 4,
               right: 4,
-              child: IgnorePointer(
-                child: _UnreadBadge(label: label),
-              ),
+              child: IgnorePointer(child: _UnreadBadge(label: label)),
             ),
         ],
       ),
@@ -147,9 +148,9 @@ class _UnreadBadge extends StatelessWidget {
         textAlign: TextAlign.center,
         style: const TextStyle(
           color: AppTheme.pureWhite,
-          fontSize: 10,
+          fontSize: AppTheme.fontSizeMicro,
           height: 1.1,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

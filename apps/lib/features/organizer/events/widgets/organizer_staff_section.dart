@@ -264,7 +264,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                   child: Text(
                     'Staf Panitia',
                     style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 if (_staff.isNotEmpty)
@@ -280,8 +280,8 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                     child: Text(
                       '${_staff.length} staf',
                       style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontSize: AppTheme.fontSizeCaption,
+                        fontWeight: FontWeight.w600,
                         color: AppTheme.primaryColor,
                       ),
                     ),
@@ -291,7 +291,10 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             const SizedBox(height: 4),
             const Text(
               'Kelola staf pemindai tiket tanpa akun.',
-              style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
             _buildAccessLink(),
             const SizedBox(height: 12),
@@ -347,8 +350,8 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                 child: Text(
                   'Tautan akses staf',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: AppTheme.fontSizeCaption,
+                    fontWeight: FontWeight.w500,
                     color: AppTheme.offBlack,
                   ),
                 ),
@@ -369,14 +372,17 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             child: link == null
                 ? const Text(
                     'Tautan belum tersedia.',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                   )
                 : SelectableText(
                     link,
                     key: const Key('staff-access-link'),
                     maxLines: 1,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppTheme.fontSizeCaption,
                       color: AppTheme.slateGray,
                     ),
                   ),
@@ -386,7 +392,10 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
             padding: EdgeInsets.only(right: 8),
             child: Text(
               'Masuk memakai kode akses masing-masing staf.',
-              style: TextStyle(fontSize: 11, color: AppTheme.slateGray),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
           ),
         ],
@@ -432,7 +441,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                 child: Text(
                   'Daftar staf gagal dimuat: $_error',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: AppTheme.errorColor,
                   ),
                 ),
@@ -508,8 +517,8 @@ class _StaffRow extends StatelessWidget {
             child: Text(
               '$number',
               style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+                fontSize: AppTheme.fontSizeCaption,
+                fontWeight: FontWeight.w500,
                 color: AppTheme.slateGray,
               ),
             ),
@@ -523,8 +532,8 @@ class _StaffRow extends StatelessWidget {
                   invitation.staffName,
                   key: Key('staff-name-${invitation.id}'),
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontSize: AppTheme.fontSizeBody,
+                    fontWeight: FontWeight.w600,
                     color: inactive ? AppTheme.slateGray : AppTheme.offBlack,
                   ),
                 ),
@@ -532,7 +541,10 @@ class _StaffRow extends StatelessWidget {
                 if (code == null)
                   const Text(
                     'Kode akses tidak tersedia — buat kode baru.',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                   )
                 else
                   Row(
@@ -543,9 +555,9 @@ class _StaffRow extends StatelessWidget {
                           key: Key('staff-code-${invitation.id}'),
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppTheme.fontSizeBody,
                             letterSpacing: 1.6,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             fontFamily: 'monospace',
                             color: inactive
                                 ? AppTheme.slateGray
@@ -635,7 +647,7 @@ class _StaffStatusLine extends StatelessWidget {
             ? label
             : '$label · berlaku s.d. ${_formatDate(expiresAt)}',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppTheme.fontSizeCaption,
           fontWeight: FontWeight.w600,
           color: color,
         ),
