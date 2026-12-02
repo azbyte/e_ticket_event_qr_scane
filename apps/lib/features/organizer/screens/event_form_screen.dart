@@ -43,6 +43,8 @@ class EventFormScreen extends StatefulWidget {
 }
 
 class _EventFormScreenState extends State<EventFormScreen> {
+  static const double _fieldSpacing = 12;
+
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _description = TextEditingController();
@@ -52,6 +54,8 @@ class _EventFormScreenState extends State<EventFormScreen> {
   final _location = TextEditingController();
   final _onlineUrl = TextEditingController();
   final _publicInfo = TextEditingController();
+  final _startDateTimeController = TextEditingController(text: 'Belum diatur');
+  final _endDateTimeController = TextEditingController(text: 'Belum diatur');
 
   late final OrganizerEventRepository _repository;
   late final String _ownerId;
@@ -106,6 +110,8 @@ class _EventFormScreenState extends State<EventFormScreen> {
     _location.dispose();
     _onlineUrl.dispose();
     _publicInfo.dispose();
+    _startDateTimeController.dispose();
+    _endDateTimeController.dispose();
     super.dispose();
   }
 
@@ -132,6 +138,12 @@ class _EventFormScreenState extends State<EventFormScreen> {
         _publicInfo.text = event.publicInfo ?? '';
         _startDateTime = event.startDateTime;
         _endDateTime = event.endDateTime;
+        _startDateTimeController.text = core.DateUtils.formatDateTime(
+          event.startDateTime,
+        );
+        _endDateTimeController.text = core.DateUtils.formatDateTime(
+          event.endDateTime,
+        );
         _timeZone = event.timeZone ?? OrganizerTimeZones.all.first;
         _format = event.eventType;
         _category = event.category ?? OrganizerEventCategories.all.first;
@@ -354,7 +366,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
         ],
       ),
       body: OrganizerContentFrame(
-        maxWidth: 840,
+        maxWidth: ResponsiveLayout.maxContentWidth,
         child: Theme(
           data: formTheme,
           child: Form(
@@ -400,36 +412,34 @@ class _EventFormScreenState extends State<EventFormScreen> {
                         ? 'Nama event wajib diisi.'
                         : null,
                   ),
-                  InputDecorator(
-                    decoration: InputDecoration(
-                      labelText: _requiredLabel('Kategori event'),
-                      errorText:
-                          _fieldErrors[OrganizerEventValidators.fieldCategory],
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        value: _category,
-                        items: <DropdownMenuItem<String>>[
-                          for (final category in OrganizerEventCategories.all)
-                            DropdownMenuItem<String>(
-                              value: category,
-                              child: Text(category),
-                            ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _category = value ?? _category),
-                      ),
-                    ),
+                  _dropdownField(
+                    key: const Key('event-category-field'),
+                    label: _requiredLabel('Kategori event'),
+                    value: _category,
+                    errorText:
+                        _fieldErrors[OrganizerEventValidators.fieldCategory],
+                    items: <DropdownMenuItem<String>>[
+                      for (final category in OrganizerEventCategories.all)
+                        DropdownMenuItem<String>(
+                          value: category,
+                          child: Text(category),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _category = value ?? _category),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: _fieldSpacing),
                 TextFormField(
                   controller: _description,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Deskripsi'),
+                  textAlignVertical: TextAlignVertical.top,
+                  decoration: const InputDecoration(
+                    labelText: 'Deskripsi',
+                    alignLabelWithHint: true,
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: _fieldSpacing),
                 TextFormField(
                   controller: _posterUrl,
                   decoration: const InputDecoration(
@@ -438,7 +448,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                         'Gambar tidak diunduh; hanya disimpan sebagai teks.',
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: _fieldSpacing),
                 _responsivePair(
                   TextFormField(
                     key: const Key('event-organizer-field'),
@@ -477,70 +487,69 @@ class _EventFormScreenState extends State<EventFormScreen> {
                   _dateTile(
                     key: const Key('event-start-tile'),
                     label: 'Mulai',
-                    value: _startDateTime,
+                    controller: _startDateTimeController,
                     onPick: () async {
                       final picked = await _pickDateTime(_startDateTime);
                       if (picked != null) {
-                        setState(() => _startDateTime = picked);
+                        setState(() {
+                          _startDateTime = picked;
+                          _startDateTimeController.text =
+                              core.DateUtils.formatDateTime(picked);
+                        });
                       }
                     },
                   ),
                   _dateTile(
                     key: const Key('event-end-tile'),
                     label: 'Selesai',
-                    value: _endDateTime,
+                    controller: _endDateTimeController,
                     onPick: () async {
                       final picked = await _pickDateTime(_endDateTime);
-                      if (picked != null) setState(() => _endDateTime = picked);
+                      if (picked != null) {
+                        setState(() {
+                          _endDateTime = picked;
+                          _endDateTimeController.text =
+                              core.DateUtils.formatDateTime(picked);
+                        });
+                      }
                     },
                   ),
                 ),
                 if (_fieldErrors[OrganizerEventValidators.fieldEnd] != null)
                   _errorText(_fieldErrors[OrganizerEventValidators.fieldEnd]!),
-                const SizedBox(height: 8),
-                InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Zona waktu'),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
-                      value: _timeZone,
-                      items: <DropdownMenuItem<String>>[
-                        for (final zone in OrganizerTimeZones.all)
-                          DropdownMenuItem<String>(
-                            value: zone,
-                            child: Text(OrganizerTimeZones.label(zone)),
-                          ),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _timeZone = value ?? _timeZone),
-                    ),
-                  ),
+                const SizedBox(height: _fieldSpacing),
+                _dropdownField(
+                  key: const Key('event-timezone-field'),
+                  label: 'Zona waktu',
+                  value: _timeZone,
+                  items: <DropdownMenuItem<String>>[
+                    for (final zone in OrganizerTimeZones.all)
+                      DropdownMenuItem<String>(
+                        value: zone,
+                        child: Text(OrganizerTimeZones.label(zone)),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _timeZone = value ?? _timeZone),
                 ),
                 const SizedBox(height: 24),
                 _sectionTitle('C. Lokasi dan format'),
-                InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: _requiredLabel('Format event'),
-                    errorText:
-                        _fieldErrors[OrganizerEventValidators.fieldFormat],
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
-                      value: _format,
-                      items: <DropdownMenuItem<String>>[
-                        for (final format in OrganizerEventFormat.all)
-                          DropdownMenuItem<String>(
-                            value: format,
-                            child: Text(OrganizerEventFormat.label(format)),
-                          ),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _format = value ?? _format),
-                    ),
-                  ),
+                _dropdownField(
+                  key: const Key('event-format-field'),
+                  label: _requiredLabel('Format event'),
+                  value: _format,
+                  errorText: _fieldErrors[OrganizerEventValidators.fieldFormat],
+                  items: <DropdownMenuItem<String>>[
+                    for (final format in OrganizerEventFormat.all)
+                      DropdownMenuItem<String>(
+                        value: format,
+                        child: Text(OrganizerEventFormat.label(format)),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _format = value ?? _format),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: _fieldSpacing),
                 if (_format == OrganizerEventFormat.hybrid)
                   _responsivePair(_locationField(), _onlineUrlField())
                 else if (_format == OrganizerEventFormat.offline)
@@ -573,7 +582,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                       ..addAll(fields.map((field) => field.key));
                   }),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: _fieldSpacing),
                 TextFormField(
                   controller: _publicInfo,
                   maxLines: 2,
@@ -597,6 +606,24 @@ class _EventFormScreenState extends State<EventFormScreen> {
     );
   }
 
+  Widget _dropdownField({
+    required Key key,
+    required String label,
+    required String value,
+    required List<DropdownMenuItem<String>> items,
+    required ValueChanged<String?> onChanged,
+    String? errorText,
+  }) => DropdownButtonFormField<String>(
+    key: key,
+    initialValue: value,
+    isExpanded: true,
+    style: Theme.of(context).textTheme.titleMedium
+        ?.copyWith(fontWeight: FontWeight.w400),
+    decoration: InputDecoration(labelText: label, errorText: errorText),
+    items: items,
+    onChanged: onChanged,
+  );
+
   Widget _sectionTitle(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Text(
@@ -615,7 +642,11 @@ class _EventFormScreenState extends State<EventFormScreen> {
     if (ResponsiveLayout.isCompact(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[first, const SizedBox(height: 14), second],
+        children: <Widget>[
+          first,
+          const SizedBox(height: _fieldSpacing),
+          second,
+        ],
       );
     }
 
@@ -675,22 +706,18 @@ class _EventFormScreenState extends State<EventFormScreen> {
   Widget _dateTile({
     required Key key,
     required String label,
-    required DateTime? value,
+    required TextEditingController controller,
     required Future<void> Function() onPick,
-  }) => Row(
-    children: <Widget>[
-      Expanded(
-        child: Text(
-          '${_requiredLabel(label)}: ${value == null ? 'belum diatur' : core.DateUtils.formatDateTime(value)}',
-          style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
-        ),
-      ),
-      OutlinedButton(
-        key: key,
-        onPressed: onPick,
-        child: Text(value == null ? 'Pilih' : 'Ubah'),
-      ),
-    ],
+  }) => TextFormField(
+    key: key,
+    controller: controller,
+    readOnly: true,
+    showCursor: false,
+    onTap: onPick,
+    decoration: InputDecoration(
+      labelText: _requiredLabel(label),
+      suffixIcon: const Icon(Icons.calendar_month_outlined),
+    ),
   );
 
   Widget _buildActions() {

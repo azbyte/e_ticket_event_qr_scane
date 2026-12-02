@@ -33,6 +33,16 @@ Future<void> _pumpEventForm(
 MockOrganizerEventRepository _emptyRepository() =>
     MockOrganizerEventRepository(events: const [], latency: Duration.zero);
 
+Finder _inputDecoration(String label) => find.byWidgetPredicate(
+  (widget) => widget is InputDecorator && widget.decoration.labelText == label,
+);
+
+double _gapBetween(WidgetTester tester, Finder above, Finder below) {
+  final aboveRect = tester.getRect(above);
+  final belowRect = tester.getRect(below);
+  return belowRect.top - aboveRect.bottom;
+}
+
 void main() {
   testWidgets('required markers and input typography follow field roles', (
     tester,
@@ -49,8 +59,9 @@ void main() {
     expect(find.text('Kategori event *'), findsOneWidget);
     expect(find.text('Nama penyelenggara yang ditampilkan *'), findsOneWidget);
     expect(find.text('Kontak penyelenggara (email/telepon) *'), findsOneWidget);
-    expect(find.textContaining('Mulai *:'), findsOneWidget);
-    expect(find.textContaining('Selesai *:'), findsOneWidget);
+    expect(find.text('Mulai *'), findsOneWidget);
+    expect(find.text('Selesai *'), findsOneWidget);
+    expect(find.text('Belum diatur'), findsNWidgets(2));
     expect(find.text('Format event *'), findsOneWidget);
     expect(find.text('Alamat lokasi *'), findsOneWidget);
     expect(find.text('Tautan online *'), findsNothing);
@@ -67,6 +78,73 @@ void main() {
     expect(inputTheme.labelStyle?.fontWeight, FontWeight.w400);
     expect(inputTheme.contentPadding?.vertical, 32);
     expect(tester.getSize(titleField).height, greaterThanOrEqualTo(56));
+    for (final key in <Key>[
+      const Key('event-start-tile'),
+      const Key('event-end-tile'),
+    ]) {
+      final dateInput = tester.widget<TextField>(
+        find.descendant(of: find.byKey(key), matching: find.byType(TextField)),
+      );
+      expect(dateInput.readOnly, isTrue);
+      expect(dateInput.onTap, isNotNull);
+      expect(
+        tester.getSize(find.byKey(key)).height,
+        tester.getSize(titleField).height,
+      );
+    }
+    final descriptionDecorator = _inputDecoration('Deskripsi');
+    final posterDecorator = _inputDecoration('URL poster (opsional)');
+    expect(
+      tester
+          .widget<InputDecorator>(descriptionDecorator)
+          .decoration
+          .alignLabelWithHint,
+      isTrue,
+    );
+    final descriptionInput = find
+        .ancestor(of: descriptionDecorator, matching: find.byType(TextField))
+        .first;
+    final descriptionField = tester.widget<TextField>(descriptionInput);
+    expect(descriptionField.textAlignVertical, TextAlignVertical.top);
+    expect(tester.getSize(descriptionInput).height, greaterThan(56));
+    expect(
+      _gapBetween(tester, descriptionDecorator, posterDecorator),
+      closeTo(12, 0.01),
+    );
+    expect(
+      _gapBetween(
+        tester,
+        posterDecorator,
+        find.byKey(const Key('event-organizer-field')),
+      ),
+      closeTo(12, 0.01),
+    );
+    expect(
+      _gapBetween(
+        tester,
+        find.byKey(const Key('event-end-tile')),
+        find.byKey(const Key('event-timezone-field')),
+      ),
+      closeTo(12, 0.01),
+    );
+    final dropdownKeys = <Key>[
+      const Key('event-category-field'),
+      const Key('event-timezone-field'),
+      const Key('event-format-field'),
+    ];
+    for (final key in dropdownKeys) {
+      final dropdown = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: find.byKey(key),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      expect(dropdown.style?.fontWeight, FontWeight.w400);
+      expect(
+        tester.getSize(find.byKey(key)).height,
+        tester.getSize(titleField).height,
+      );
+    }
 
     await tester.tap(find.text('Offline'));
     await tester.pumpAndSettle();
@@ -95,7 +173,7 @@ void main() {
     final desktopFieldWidth = tester
         .getSize(find.byKey(const Key('event-title-field')))
         .width;
-    expect(desktopFieldWidth, greaterThan(380));
+    expect(desktopFieldWidth, inInclusiveRange(330, 370));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -121,6 +199,14 @@ void main() {
         .getSize(find.byKey(const Key('event-title-field')))
         .width;
     expect(mobileFieldWidth, greaterThan(300));
+    expect(
+      _gapBetween(
+        tester,
+        find.byKey(const Key('event-title-field')),
+        find.byKey(const Key('event-category-field')),
+      ),
+      closeTo(12, 0.01),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -146,7 +232,7 @@ void main() {
     expect(dialogInputTheme.labelStyle?.fontWeight, FontWeight.w400);
     expect(tester.getSize(questionField).height, greaterThanOrEqualTo(56));
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pilihan (dropdown)').last);
     await tester.pumpAndSettle();
@@ -211,11 +297,13 @@ void main() {
     );
 
     await _confirmDateTime(tester, const Key('event-start-tile'));
+    expect(find.text('Belum diatur'), findsOneWidget);
     await _confirmDateTime(
       tester,
       const Key('event-end-tile'),
       nextMonth: true,
     );
+    expect(find.text('Belum diatur'), findsNothing);
 
     await tester.tap(find.byKey(const Key('event-save-draft-button')));
     await tester.pumpAndSettle();
