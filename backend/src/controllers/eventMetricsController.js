@@ -120,22 +120,63 @@ const getOrganizerOverview = asyncHandler(async (req, res) => {
      WHERE e.created_by = $1 ORDER BY e.updated_at DESC`,
     [req.user.id]
   );
+  const aggregateRows = await query(
+    `WITH owned_events AS (
+       SELECT id FROM events WHERE created_by = $1
+     )
+     SELECT
+       COUNT(*)::bigint AS event_count,
+       COALESCE(SUM(tt.sold), 0)::bigint AS tickets_sold,
+       COALESCE(SUM(po.pending_orders), 0)::bigint AS pending_orders,
+       COALESCE(SUM(pt.participants), 0)::bigint AS participants,
+       COALESCE(SUM(ci.checked_in), 0)::bigint AS checked_in,
+       COALESCE(SUM(tt.gross_sales), 0)::numeric AS gross_sales
+     FROM owned_events e
+     LEFT JOIN (
+       SELECT tt.event_id,
+         SUM(tt.sold) AS sold,
+         SUM(tt.price * tt.sold) AS gross_sales
+       FROM ticket_types tt
+       JOIN owned_events oe ON oe.id = tt.event_id
+       GROUP BY tt.event_id
+     ) tt ON tt.event_id = e.id
+     LEFT JOIN (
+       SELECT eo.event_id, COUNT(*) AS pending_orders
+       FROM event_orders eo
+       JOIN owned_events oe ON oe.id = eo.event_id
+       WHERE eo.status = 'PENDING_PAYMENT'
+       GROUP BY eo.event_id
+     ) po ON po.event_id = e.id
+     LEFT JOIN (
+       SELECT t.event_id, COUNT(*) AS participants
+       FROM tickets t
+       JOIN owned_events oe ON oe.id = t.event_id
+       GROUP BY t.event_id
+     ) pt ON pt.event_id = e.id
+     LEFT JOIN (
+       SELECT ci.event_id, COUNT(*) AS checked_in
+       FROM check_ins ci
+       JOIN owned_events oe ON oe.id = ci.event_id
+       GROUP BY ci.event_id
+     ) ci ON ci.event_id = e.id`,
+    [req.user.id]
+  );
+  const totals = aggregateRows[0] || {};
   const overview = {
     draft_count: 0, pending_review_count: 0, revision_count: 0, published_count: 0,
-    tickets_sold: 0, pending_orders: 0, participants: 0, checked_in: 0, gross_sales: 0,
+    tickets_sold: Number(totals.tickets_sold) || 0,
+    pending_orders: Number(totals.pending_orders) || 0,
+    participants: Number(totals.participants) || 0,
+    checked_in: Number(totals.checked_in) || 0,
+    gross_sales: Number(totals.gross_sales) || 0,
     recent_events: [],
   };
   for (const event of rows) {
-    const summary = await buildSummary(event);
-    if (summary.status === 'draft') overview.draft_count += 1;
-    if (summary.status === 'pending_review') overview.pending_review_count += 1;
-    if (summary.status === 'revision_requested') overview.revision_count += 1;
-    if (summary.status === 'approved' || summary.status === 'published') overview.published_count += 1;
-    overview.tickets_sold += summary.tickets_sold;
-    overview.pending_orders += summary.pending_orders;
-    overview.participants += summary.participants;
-    overview.checked_in += summary.checked_in;
-    overview.gross_sales += summary.gross_sales;
+    const status = String(event.status || '').toUpperCase();
+    if (status === 'DRAFT') overview.draft_count += 1;
+    if (status === 'PENDING_REVIEW') overview.pending_review_count += 1;
+    if (status === 'REVISION_REQUESTED') overview.revision_count += 1;
+    if (status === 'APPROVED' || status === 'PUBLISHED') overview.published_count += 1;
   }
   overview.recent_events = rows.slice(0, 5).map((event) => serializeEvent({
     ...event,
