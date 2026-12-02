@@ -67,6 +67,31 @@ void main() {
     expect(inputTheme.labelStyle?.fontWeight, FontWeight.w400);
     expect(inputTheme.contentPadding?.vertical, 32);
     expect(tester.getSize(titleField).height, greaterThanOrEqualTo(56));
+    final descriptionDecorator = find.byWidgetPredicate(
+      (widget) =>
+          widget is InputDecorator &&
+          widget.decoration.labelText == 'Deskripsi',
+    );
+    expect(
+      tester
+          .widget<InputDecorator>(descriptionDecorator)
+          .decoration
+          .alignLabelWithHint,
+      isTrue,
+    );
+    final descriptionField = tester.widget<TextField>(
+      find
+          .ancestor(of: descriptionDecorator, matching: find.byType(TextField))
+          .first,
+    );
+    expect(descriptionField.textAlignVertical, TextAlignVertical.top);
+    final dropdowns = tester.widgetList<DropdownButton<String>>(
+      find.byType(DropdownButton<String>),
+    );
+    expect(dropdowns, hasLength(3));
+    for (final dropdown in dropdowns) {
+      expect(dropdown.style?.fontWeight, FontWeight.w400);
+    }
 
     await tester.tap(find.text('Offline'));
     await tester.pumpAndSettle();

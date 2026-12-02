@@ -341,6 +341,9 @@ class _EventFormScreenState extends State<EventFormScreen> {
         ),
       ),
     );
+    final dropdownTextStyle = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w400,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -409,6 +412,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         isExpanded: true,
+                        style: dropdownTextStyle,
                         value: _category,
                         items: <DropdownMenuItem<String>>[
                           for (final category in OrganizerEventCategories.all)
@@ -427,7 +431,11 @@ class _EventFormScreenState extends State<EventFormScreen> {
                 TextFormField(
                   controller: _description,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Deskripsi'),
+                  textAlignVertical: TextAlignVertical.top,
+                  decoration: const InputDecoration(
+                    labelText: 'Deskripsi',
+                    alignLabelWithHint: true,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -503,6 +511,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       isExpanded: true,
+                      style: dropdownTextStyle,
                       value: _timeZone,
                       items: <DropdownMenuItem<String>>[
                         for (final zone in OrganizerTimeZones.all)
@@ -527,6 +536,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       isExpanded: true,
+                      style: dropdownTextStyle,
                       value: _format,
                       items: <DropdownMenuItem<String>>[
                         for (final format in OrganizerEventFormat.all)
