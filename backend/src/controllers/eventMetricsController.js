@@ -53,8 +53,63 @@ const getEventSummary = asyncHandler(async (req, res) => {
 });
 
 const getEventSummaries = asyncHandler(async (req, res) => {
-  const rows = await query('SELECT id, status FROM events WHERE created_by = $1', [req.user.id]);
-  const summaries = await Promise.all(rows.map(buildSummary));
+  const rows = await query(
+    `WITH owned_events AS (
+       SELECT id, status FROM events WHERE created_by = $1
+     ),
+     ticket_type_totals AS (
+       SELECT tt.event_id,
+         SUM(tt.sold) AS tickets_sold,
+         SUM(GREATEST(0, tt.quota - tt.sold - tt.held)) AS tickets_remaining,
+         SUM(tt.price * tt.sold) AS gross_sales
+       FROM ticket_types tt
+       JOIN owned_events e ON e.id = tt.event_id
+       GROUP BY tt.event_id
+     ),
+     pending_order_totals AS (
+       SELECT eo.event_id, COUNT(*) AS pending_orders
+       FROM event_orders eo
+       JOIN owned_events e ON e.id = eo.event_id
+       WHERE eo.status = 'PENDING_PAYMENT'
+       GROUP BY eo.event_id
+     ),
+     participant_totals AS (
+       SELECT t.event_id, COUNT(*) AS participants
+       FROM tickets t
+       JOIN owned_events e ON e.id = t.event_id
+       GROUP BY t.event_id
+     ),
+     check_in_totals AS (
+       SELECT ci.event_id, COUNT(*) AS checked_in
+       FROM check_ins ci
+       JOIN owned_events e ON e.id = ci.event_id
+       GROUP BY ci.event_id
+     )
+     SELECT e.id, e.status,
+       COALESCE(tt.tickets_sold, 0) AS tickets_sold,
+       COALESCE(tt.tickets_remaining, 0) AS tickets_remaining,
+       COALESCE(tt.gross_sales, 0) AS gross_sales,
+       COALESCE(po.pending_orders, 0) AS pending_orders,
+       COALESCE(pt.participants, 0) AS participants,
+       COALESCE(ci.checked_in, 0) AS checked_in
+     FROM owned_events e
+     LEFT JOIN ticket_type_totals tt ON tt.event_id = e.id
+     LEFT JOIN pending_order_totals po ON po.event_id = e.id
+     LEFT JOIN participant_totals pt ON pt.event_id = e.id
+     LEFT JOIN check_in_totals ci ON ci.event_id = e.id`,
+    [req.user.id]
+  );
+  const summaries = rows.map((row) => serializeEventSummary(
+    row,
+    {
+      ticketsSold: Number(row.tickets_sold) || 0,
+      ticketsRemaining: Number(row.tickets_remaining) || 0,
+      grossSales: Number(row.gross_sales) || 0,
+    },
+    Number(row.pending_orders) || 0,
+    Number(row.participants) || 0,
+    Number(row.checked_in) || 0
+  ));
   res.json({ success: true, summaries });
 });
 
