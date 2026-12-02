@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/order_provider.dart';
 import '../../events/screens/event_list_screen.dart';
 import '../../payments/screens/payment_screen.dart';
@@ -89,16 +90,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
         listenable: _orderProvider,
         builder: (context, _) {
           if (_orderProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat riwayat pesanan...'),
-                ],
-              ),
-            );
+            return const _OrderListSkeleton();
           }
 
           if (_orderProvider.error != null) {
@@ -325,6 +317,28 @@ class _OrderListScreenState extends State<OrderListScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+}
+
+/// Kerangka riwayat pesanan: tiga kartu pesanan pada daftar berpading 16.
+class _OrderListSkeleton extends StatelessWidget {
+  const _OrderListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat riwayat pesanan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonOrderCard(),
+          SkeletonOrderCard(),
+          SkeletonOrderCard(),
+        ],
       ),
     );
   }

@@ -694,6 +694,102 @@ visual regression runner atau audit accessibility otomatis yang dikonfigurasi.
 - Validasi: `apps/test/core/theme/theme_mode_test.dart` (nilai palet, brightness
   tema, pembangunan ulang halaman aktif, penyimpanan preferensi).
 
+### Skeleton loading dan shimmer
+
+State loading halaman memakai kerangka konten (*skeleton*) beranimasi shimmer,
+bukan spinner berputar. Tujuannya: pengguna melihat struktur halaman yang akan
+muncul, sehingga tidak ada lompatan tata letak saat data tiba.
+
+- Sumber komponen tunggal: `apps/lib/core/widgets/skeleton/`
+  (`skeleton.dart` sebagai satu-satunya file yang perlu diimpor).
+  - `app_shimmer.dart` — `AppShimmer`, satu `AnimationController` + satu
+    `ShaderMask` untuk satu kelompok skeleton. Semua blok di dalamnya berkilau
+    seirama, sehingga biaya animasi tetap satu ticker per kelompok (bukan per
+    baris). `TickerProviderStateMixin` mematikan ticker saat subtree tidak
+    terlihat, dan animasi berhenti bila `MediaQuery.disableAnimations` atau
+    `MediaQuery.accessibleNavigation` aktif (*reduced motion*).
+  - `skeleton_box.dart` — primitif `SkeletonBox`, `SkeletonLine`,
+    `SkeletonCircle`, `SkeletonPill`, `SkeletonText`, `SkeletonCard`, dan
+    `SkeletonBlock` (pembungkus kelompok: menyalakan shimmer + menandai area
+    sebagai *live region* bagi pembaca layar), beserta token dimensi
+    `SkeletonSizes` yang mengikuti `cardTheme` aplikasi.
+  - `skeleton_composites.dart` — kerangka yang meniru komponen asli
+    (`SkeletonEventCard`, `SkeletonOrderCard`, `SkeletonTicketCard`,
+    `SkeletonNotificationTile`, `SkeletonListCard`/`SkeletonListTile`,
+    `SkeletonStatCard`/`SkeletonStatGrid`, `SkeletonChartCard`,
+    `SkeletonField`, `SkeletonInfoRow`, `SkeletonSectionHeader`).
+  - `skeleton_pages.dart` — `SkeletonListLayout` untuk daftar berpading seragam.
+- Warna memakai token palet, bukan warna baru: `AppPalette.skeletonBase`
+  (= `surfaceMuted`) dan `AppPalette.skeletonHighlight` (kilau yang dihitung dari
+  `surfaceMuted`, lebih redup pada Mode Gelap). Karena itu Light Mode dan Dark
+  Mode otomatis memakai kontras yang sesuai.
+- Pola pemakaian pada layar: skeleton hanya dirender pada cabang state
+  `isLoading` (mis. `if (provider.isLoading) return const _XxxSkeleton();`),
+  sedangkan state error/empty/success tetap memakai komponen yang sudah ada.
+  `AdminLoadingView` dan `OrganizerLoadingView` kini memakai skeleton dan tetap
+  menampilkan label "sedang dimuat" sebagai teks nyata agar terbaca pembaca
+  layar.
+- Spinner yang **sengaja dipertahankan** adalah indikator aksi singkat di dalam
+  tombol/overlay (`_isSaving`, `_isSubmitting`, `_isDownloading`,
+  `_isProcessing`, unduh CSV, banner sinkronisasi), karena bukan placeholder
+  konten halaman.
+- Validasi: `apps/test/core/widgets/skeleton_test.dart` (placeholder tampil tanpa
+  `CircularProgressIndicator`, label live region, animasi berhenti saat reduced
+  motion, token warna Light/Dark).
+
+### Skeleton halaman login (akurasi piksel)
+
+Skeleton login **bukan** tata letak skeleton tersendiri: ia adalah halaman login
+yang sama yang dirender tanpa isi visual.
+
+- `AuthShell` (`features/auth/widgets/auth_shell.dart`) punya dua konstruktor
+  yang berbagi satu pohon widget: `AuthShell(...)` untuk halaman nyata dan
+  `AuthShell.skeleton(...)` untuk state memuat. Keduanya memakai `LayoutBuilder`,
+  `AuthVisuals.layoutFor`, `_AuthHeader`, `_AuthFormArea`, dan `_AuthFormBody`
+  yang sama, sehingga tinggi header, gelombang, gutter, `bodyTopPadding`, batas
+  lebar kolom, padding scroll, dan jarak antar elemen berasal dari kode yang
+  identik. Yang berbeda hanya isi: `title`/`description`/`subtitle` menjadi
+  `Widget` sehingga state nyata mengirim `Text` dan state skeleton mengirim blok
+  placeholder (gaya tipografi dihitung sekali di `AuthShell.build` lalu dipakai
+  kedua state).
+- Placeholder (`features/auth/widgets/auth_skeleton.dart`):
+  - `AuthTextSkeleton` mengukur teks nyata dengan `TextPainter` — gayanya
+    **digabung dengan `DefaultTextStyle`** (`AuthTextMetrics.resolveStyle`)
+    persis seperti `Text` — lalu membuat satu batang per baris dengan tinggi dan
+    lebar baris hasil pengukuran. Tinggi totalnya sama dengan tinggi `Text`
+    aslinya, termasuk saat teks membungkus menjadi 2–3 baris di layar sempit.
+  - `AuthGhostBox` memakai *ghost layout*: komponen asli dirender transparan
+    untuk menentukan ukuran kotak, lalu ditimpa satu batang. Dipakai untuk
+    wordmark, tautan `Lupa Password?`, dan footer, karena ukurannya ditentukan
+    tipografi internal `TextButton` dan `Wrap` (termasuk perpindahan baris).
+  - `AuthFieldSkeleton` memakai `InputDecorator` dengan `contentPadding` 18/17,
+    radius `AuthVisuals.fieldRadius`, dan lebar border 1.4 yang sama seperti
+    `AuthTextField`. Tinggi isian asli hanya ditentukan tinggi baris teks (ikon
+    prefix tidak menambah tinggi), sehingga baris skeleton dikunci ke tinggi
+    teks tersebut.
+  - `AuthButtonSkeleton` memakai `AuthVisuals.primaryButtonHeight` (54) dan
+    radius pill; `AuthIllustrationSkeleton` memakai `metrics.illustrationSize`
+    yang sama dengan `TicketIllustration`.
+  - Batang di atas gradasi gelap header memakai `AuthSkeletonTones.onBrandBar`
+    (putih transparan) agar tetap terbaca di Mode Terang maupun Mode Gelap.
+- Dipasang sebagai `_LoadingScreen` di `app.dart` (fase pemulihan sesi). Karena
+  `LoginScreen` memakai kerangka yang sama, transisi skeleton → login tidak
+  menggeser satu komponen pun.
+- Validasi:
+  - `apps/test/features/auth/login_skeleton_geometry_test.dart` membandingkan
+    tujuh anchor (`auth-header`, `auth-form-scroll`, `auth-form-content`, kedua
+    isian, tautan, tombol) antara skeleton dan halaman login pada 320×640,
+    390×844, 768×1024, dan 1440×900 dengan toleransi 0,05 px; ditambah penjaga
+    regresi yang memastikan geometri halaman login **asli** tidak berubah dari
+    nilai terukur sebelum skeleton ditambahkan.
+  - `apps/test/features/auth/login_skeleton_screenshot_test.dart` menulis PNG
+    `login_skeleton_{light,dark}.png` dan `login_loaded_{light,dark}.png` ke
+    `apps/build/screenshots/` untuk pemeriksaan visual berdampingan.
+  - Batas validasi: tangkapan layar berasal dari widget test (font uji Flutter,
+    bukan Roboto perangkat), jadi yang terverifikasi adalah tata letak dan
+    komposisi, bukan bentuk glyph; belum ada tangkapan dari perangkat/browser
+    sungguhan.
+
 ## Batas integrasi dan keamanan
 
 Supabase, kamera scanner, payment, autentikasi provider, API end-to-end dan

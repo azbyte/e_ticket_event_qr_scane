@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/order_provider.dart';
 import '../../../providers/payment_provider.dart';
 import '../../../providers/ticket_provider.dart';
@@ -158,16 +159,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         listenable: _paymentProvider,
         builder: (context, _) {
           if (_paymentProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memproses pembayaran...'),
-                ],
-              ),
-            );
+            return const _PaymentSkeleton();
           }
 
           final payment = _paymentProvider.payment;
@@ -598,3 +590,79 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 }
+
+/// Kerangka halaman pembayaran: kartu status, kartu nomor Virtual Account,
+/// instruksi pembayaran, dan tombol aksi — mengikuti padding 20 konten asli.
+class _PaymentSkeleton extends StatelessWidget {
+  const _PaymentSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat pembayaran',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: <Widget>[
+          SkeletonCard(
+            radius: 14,
+            child: Row(
+              children: <Widget>[
+                const SkeletonCircle(diameter: 34),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const <Widget>[
+                      SkeletonLine(height: 14, widthFactor: 0.5),
+                      SizedBox(height: 8),
+                      SkeletonLine(height: 11, widthFactor: 0.8),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SkeletonCard(
+            padding: EdgeInsets.all(20),
+            radius: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(child: SkeletonLine(width: 108, height: 16)),
+                    SkeletonPill(width: 74, height: 20),
+                  ],
+                ),
+                SizedBox(height: 20),
+                SkeletonLine(width: 120, height: 11),
+                SizedBox(height: 10),
+                SkeletonBox(height: 44, width: double.infinity, radius: 10),
+                SizedBox(height: 20),
+                SkeletonLine(width: 96, height: 11),
+                SizedBox(height: 10),
+                SkeletonLine(width: 148, height: 16),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 136, height: 16),
+                SizedBox(height: 16),
+                SkeletonText(lines: 4, lastLineFactor: 0.55),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SkeletonBox(height: 48, width: double.infinity, radius: 12),
+        ],
+      ),
+    );
+  }
+}
+

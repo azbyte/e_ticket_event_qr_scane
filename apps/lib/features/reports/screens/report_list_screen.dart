@@ -11,6 +11,7 @@ import '../../../providers/report_provider.dart';
 import 'report_form_screen.dart';
 import 'report_status_screen.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class ReportListScreen extends StatefulWidget {
   const ReportListScreen({super.key, this.reportProvider});
@@ -121,7 +122,7 @@ class _ReportListScreenState extends State<ReportListScreen> {
               // Reports List
               Expanded(
                 child: _provider.isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const _ReportListSkeleton()
                     : reports.isEmpty
                     ? Center(
                         child: Column(
@@ -295,3 +296,27 @@ class _ReportListScreenState extends State<ReportListScreen> {
     );
   }
 }
+
+/// Kerangka daftar laporan kendala: kartu ringkasan tiket bantuan dengan
+/// padding 16 dan jarak 10 seperti daftar asli.
+class _ReportListSkeleton extends StatelessWidget {
+  const _ReportListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar laporan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+        ],
+      ),
+    );
+  }
+}
+

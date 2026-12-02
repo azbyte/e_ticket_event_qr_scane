@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/order_provider.dart';
 import '../../payments/screens/payment_screen.dart';
 import '../../tickets/screens/ticket_list_screen.dart';
@@ -50,16 +51,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         listenable: _orderProvider,
         builder: (context, _) {
           if (_orderProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat detail pesanan...'),
-                ],
-              ),
-            );
+            return const _OrderDetailSkeleton();
           }
 
           final order = _orderProvider.selectedOrder;
@@ -402,4 +394,105 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ],
     );
   }
+
+}
+
+/// Kerangka detail pesanan: kotak status, rincian pesanan, daftar tiket, dan
+/// ringkasan pembayaran — mengikuti `SingleChildScrollView` berpading 20 pada
+/// konten asli.
+class _OrderDetailSkeleton extends StatelessWidget {
+  const _OrderDetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat detail pesanan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: <Widget>[
+          SkeletonCard(
+            radius: 14,
+            child: Row(
+              children: <Widget>[
+                const SkeletonCircle(diameter: 30),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const <Widget>[
+                      SkeletonLine(height: 14, widthFactor: 0.45),
+                      SizedBox(height: 8),
+                      SkeletonLine(height: 11, widthFactor: 0.8),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 132, height: 16),
+                SizedBox(height: 18),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 12),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 12),
+                _SkeletonKeyValueRow(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 104, height: 16),
+                SizedBox(height: 16),
+                SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+                SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 92, height: 16),
+                SizedBox(height: 18),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 12),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 14),
+                Divider(height: 1),
+                SizedBox(height: 14),
+                _SkeletonKeyValueRow(valueWidth: 96, bold: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Baris "label — nilai" pada ringkasan pesanan.
+class _SkeletonKeyValueRow extends StatelessWidget {
+  const _SkeletonKeyValueRow({this.valueWidth = 72, this.bold = false});
+
+  final double valueWidth;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: <Widget>[
+      const SkeletonLine(width: 96, height: 11),
+      SkeletonLine(width: valueWidth, height: bold ? 16 : 11),
+    ],
+  );
 }

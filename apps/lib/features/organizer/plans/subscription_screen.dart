@@ -12,6 +12,7 @@ import '../events/widgets/organizer_feedback_view.dart';
 import '../shell/organizer_shell.dart';
 import '../../../core/navigation/app_dialogs.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key, this.initialTab = 0});
@@ -175,7 +176,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       currentRoute: AppRoutes.organizerPlans,
       title: 'Paket & Langganan',
       child: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const _SubscriptionSkeleton()
           : _loadError != null
           ? OrganizerErrorView(message: _loadError!, onRetry: _loadData)
           : Column(
@@ -476,3 +477,78 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     );
   }
 }
+
+/// Kerangka halaman paket & langganan: tab, kartu paket aktif, lalu daftar
+/// kartu perbandingan paket.
+class _SubscriptionSkeleton extends StatelessWidget {
+  const _SubscriptionSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat paket langganan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          Row(
+            children: const <Widget>[
+              Expanded(child: SkeletonLine(height: 14)),
+              SizedBox(width: 16),
+              Expanded(child: SkeletonLine(height: 14)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const SkeletonCard(
+            radius: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    SkeletonLine(width: 118, height: 16),
+                    Spacer(),
+                    SkeletonPill(width: 82, height: 22),
+                  ],
+                ),
+                SizedBox(height: 18),
+                SkeletonLine(height: 12, widthFactor: 0.72),
+                SizedBox(height: 10),
+                SkeletonLine(height: 12, widthFactor: 0.5),
+                SizedBox(height: 20),
+                SkeletonBox(height: 44, width: double.infinity, radius: 12),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 104, height: 16),
+                SizedBox(height: 16),
+                SkeletonText(lines: 4, lastLineFactor: 0.55),
+                SizedBox(height: 18),
+                SkeletonBox(height: 44, width: double.infinity, radius: 12),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 104, height: 16),
+                SizedBox(height: 16),
+                SkeletonText(lines: 3, lastLineFactor: 0.6),
+                SizedBox(height: 18),
+                SkeletonBox(height: 44, width: double.infinity, radius: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

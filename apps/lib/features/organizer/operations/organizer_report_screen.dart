@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../services/organizer_operations/organizer_operations_repository.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
 import '../../../core/navigation/app_dialogs.dart';
@@ -200,7 +201,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
     if (_isLoadingReport && _apiReport == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Laporan Event')),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const _OrganizerReportSkeleton(),
       );
     }
 
@@ -628,3 +629,29 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
     );
   }
 }
+
+/// Kerangka laporan event: kartu statistik ringkas dan kartu grafik — bentuk
+/// yang sama seperti laporan asli (statistik lalu grafik).
+class _OrganizerReportSkeleton extends StatelessWidget {
+  const _OrganizerReportSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat laporan event',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          const SkeletonStatGrid(tileCount: 4, tileHeight: 108),
+          const SizedBox(height: 16),
+          const SkeletonChartCard(chartHeight: 160),
+          const SizedBox(height: 16),
+          const SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          const SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+        ],
+      ),
+    );
+  }
+}
+

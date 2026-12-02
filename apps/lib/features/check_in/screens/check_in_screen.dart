@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../providers/check_in_provider.dart';
 import '../../../services/check_in/check_in_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({
@@ -141,7 +142,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
               // Attendee List
               Expanded(
                 child: _provider.isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const _AttendeeListSkeleton()
                     : filteredList.isEmpty
                     ? Center(
                         child: Column(
@@ -286,6 +287,31 @@ class _CheckInScreenState extends State<CheckInScreen> {
           ),
         );
       },
+    );
+  }
+
+}
+
+/// Kerangka daftar peserta check-in: kartu berisi avatar status, nama, email,
+/// dan kode tiket — padding 16 dan jarak 8 seperti daftar asli.
+class _AttendeeListSkeleton extends StatelessWidget {
+  const _AttendeeListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar peserta',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+        ],
+      ),
     );
   }
 }

@@ -19,6 +19,7 @@ import 'staff_csv_dialog.dart';
 import 'staff_invitation_csv.dart';
 import '../../../core/navigation/app_dialogs.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class TeamManagementScreen extends StatefulWidget {
   const TeamManagementScreen({
@@ -772,7 +773,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
           // Member List
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const _TeamMemberListSkeleton()
                 : _loadError != null
                 ? Center(
                     child: Padding(
@@ -1310,3 +1311,28 @@ class _InvitationValueRow extends StatelessWidget {
     ],
   );
 }
+
+/// Kerangka daftar anggota tim: baris anggota dengan avatar, nama, email, dan
+/// badge peran — bentuk yang sama seperti daftar anggota asli.
+class _TeamMemberListSkeleton extends StatelessWidget {
+  const _TeamMemberListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat anggota tim',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+        ],
+      ),
+    );
+  }
+}
+

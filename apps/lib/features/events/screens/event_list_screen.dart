@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/event_provider.dart';
 import '../../orders/screens/order_list_screen.dart';
 import '../../tickets/screens/ticket_list_screen.dart';
@@ -150,14 +151,18 @@ class _EventListScreenState extends State<EventListScreen> {
 
                 // Main Content States
                 if (_provider.isLoading)
-                  const SliverFillRemaining(
-                    child: Center(
+                  SliverToBoxAdapter(
+                    child: SkeletonBlock(
+                      label: 'Memuat daftar event',
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: 16),
-                          Text('Memuat daftar event...'),
+                        children: <Widget>[
+                          for (var index = 0; index < 3; index++)
+                            const SkeletonEventCard(
+                              margin: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                            ),
                         ],
                       ),
                     ),

@@ -16,6 +16,7 @@ import '../../../routes/app_routes.dart';
 import '../../../services/organizer_support/organizer_support_service.dart';
 import '../shell/organizer_shell.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class OrganizerSupportScreen extends StatefulWidget {
   const OrganizerSupportScreen({
@@ -440,7 +441,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
 
   Widget _buildComplaintsTab() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const _ComplaintsSkeleton();
     }
 
     if (_loadError != null) {
@@ -816,3 +817,27 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
     );
   }
 }
+
+/// Kerangka tab keluhan pada pusat bantuan: kartu keluhan dengan kode tiket,
+/// status, subjek, dan waktu.
+class _ComplaintsSkeleton extends StatelessWidget {
+  const _ComplaintsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar keluhan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+        ],
+      ),
+    );
+  }
+}
+

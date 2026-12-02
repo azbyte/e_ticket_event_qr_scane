@@ -202,6 +202,15 @@ class AppTheme {
   static Color get qrSurface => _active.qrSurface;
   static Color get qrInk => _active.qrInk;
 
+  /// Warna dasar blok skeleton loading (lihat [AppPalette.skeletonBase]).
+  static Color get skeletonBase => _active.skeletonBase;
+
+  /// Warna sapuan shimmer transparan (lihat [AppPalette.skeletonHighlight]).
+  static Color get skeletonHighlight => _active.skeletonHighlight;
+
+  /// Hasil sapuan shimmer di atas warna dasar skeleton.
+  static Color get skeletonShimmer => _active.skeletonShimmer;
+
   // Alias kompatibilitas untuk kode yang sudah ada.
   static Color get primaryColor => _active.primary;
   static Color get primaryDarkColor => _active.primaryEmphasis;

@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/staff_session_store.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../services/staff_access/staff_access_service.dart';
 import '../../scanner/screens/scanner_screen.dart';
 
@@ -99,7 +100,7 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: _ScannerSessionSkeleton());
     }
     final session = _session;
     if (session == null) return _buildDenied();
@@ -206,3 +207,43 @@ class _StaffScannerSessionScreenState extends State<StaffScannerSessionScreen> {
     ),
   );
 }
+
+/// Kerangka sesi scanner staf: area pratinjau kamera (gelap, seperti viewport
+/// pemindai asli) dan panel kontrol di bawahnya.
+class _ScannerSessionSkeleton extends StatelessWidget {
+  const _ScannerSessionSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Menyiapkan sesi scanner',
+      child: Column(
+        children: <Widget>[
+          const Expanded(
+            child: SkeletonBox(
+              width: double.infinity,
+              height: double.infinity,
+              radius: 0,
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            color: AppTheme.surface,
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 160, height: 16),
+                SizedBox(height: 12),
+                SkeletonLine(width: 108, height: 11),
+                SizedBox(height: 20),
+                SkeletonBox(height: 48, width: double.infinity, radius: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

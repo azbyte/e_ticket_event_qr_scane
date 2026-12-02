@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../providers/check_in_provider.dart';
 import '../../../services/check_in/check_in_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class CheckInHistoryScreen extends StatefulWidget {
   const CheckInHistoryScreen({
@@ -90,7 +91,7 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
               // History Log List
               Expanded(
                 child: _provider.isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const _CheckInHistorySkeleton()
                     : _provider.error != null
                     ? Center(
                         child: Padding(
@@ -184,6 +185,30 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
           ),
         );
       },
+    );
+  }
+
+}
+
+/// Kerangka riwayat check-in: kartu baris log dengan avatar petugas.
+class _CheckInHistorySkeleton extends StatelessWidget {
+  const _CheckInHistorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat riwayat check-in',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+        ],
+      ),
     );
   }
 }

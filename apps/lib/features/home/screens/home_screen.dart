@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/event_provider.dart';
 import '../../admin/tabs/admin_tab_controller.dart';
 import '../../auth/screens/login_screen.dart';
@@ -283,12 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 listenable: _eventProvider,
                 builder: (context, _) {
                   if (_eventProvider.isLoading) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(32),
-                        child: CircularProgressIndicator(),
-                      ),
-                    );
+                    return const _FeaturedEventsSkeleton();
                   }
                   final events = _eventProvider.events;
                   if (events.isEmpty) {
@@ -386,6 +382,29 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+}
+
+/// Kerangka bagian "Event Pilihan" saat daftar event sedang dimuat.
+///
+/// Menampilkan dua kerangka `EventCard` (banner 140 + isi kartu) sehingga
+/// tinggi blok hampir sama dengan dua kartu asli; konten yang muncul setelah
+/// data tersedia tidak menggeser bagian di bawahnya secara mendadak.
+class _FeaturedEventsSkeleton extends StatelessWidget {
+  const _FeaturedEventsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat event pilihan',
+      child: Column(
+        children: <Widget>[
+          for (var index = 0; index < 2; index++)
+            const SkeletonEventCard(),
+        ],
       ),
     );
   }

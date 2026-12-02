@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/event_model.dart';
 import '../../../models/event/ticket_type_model.dart';
 import '../../../routes/app_routes.dart';
@@ -183,16 +184,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
   Widget _buildBody() {
     switch (_status) {
       case _PublicEventStatus.loading:
-        return const Center(
-          key: Key('public-event-loading'),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Memuat informasi event...'),
-            ],
-          ),
+        return _PublicEventSkeleton(
+          key: const Key('public-event-loading'),
         );
       case _PublicEventStatus.unavailable:
         return _buildMessageState(
@@ -1169,3 +1162,88 @@ class _OrganizerContact {
     );
   }
 }
+
+/// Kerangka halaman event publik.
+///
+/// Meniru susunan konten asli: banner rasio 16:10 (ponsel) atau 16:9 (layar
+/// lebar), judul, kartu fakta, kartu deskripsi, dan daftar tipe tiket. Padding
+/// memakai [ResponsiveLayout.pagePadding] yang sama sehingga tepi halaman tidak
+/// bergeser saat konten asli muncul.
+class _PublicEventSkeleton extends StatelessWidget {
+  const _PublicEventSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = ResponsiveLayout.isCompact(context);
+    return SkeletonBlock(
+      label: 'Memuat informasi event',
+      child: ResponsivePage(
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: ResponsiveLayout.pagePadding(context, bottom: 28),
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: AspectRatio(
+                aspectRatio: compact ? 16 / 10 : 16 / 9,
+                child: const SkeletonBox(
+                  width: double.infinity,
+                  height: double.infinity,
+                  radius: 0,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const SkeletonLine(height: 24, widthFactor: 0.86),
+            const SizedBox(height: 10),
+            const SkeletonLine(height: 24, widthFactor: 0.5),
+            const SizedBox(height: 18),
+            const _PublicEventFactsSkeleton(),
+            const SizedBox(height: 16),
+            const SkeletonCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SkeletonLine(width: 128, height: 16),
+                  SizedBox(height: 14),
+                  SkeletonText(lines: 3, lastLineFactor: 0.5),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            const SkeletonListCard(
+              margin: EdgeInsets.only(bottom: 10),
+              showAvatar: false,
+            ),
+            const SkeletonListCard(
+              margin: EdgeInsets.only(bottom: 10),
+              showAvatar: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kerangka kartu fakta event (tanggal, lokasi, tipe pelaksanaan).
+class _PublicEventFactsSkeleton extends StatelessWidget {
+  const _PublicEventFactsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SkeletonLine(width: 112, height: 14),
+        SizedBox(height: 16),
+        SkeletonInfoRow(textWidth: 150),
+        SizedBox(height: 12),
+        SkeletonInfoRow(textWidth: 128),
+        SizedBox(height: 12),
+        SkeletonInfoRow(textWidth: 96),
+      ],
+    ),
+  );
+}
+

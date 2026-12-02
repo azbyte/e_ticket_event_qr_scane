@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
 import '../../../models/ticket/ticket_model.dart';
 import '../../../providers/ticket_provider.dart';
@@ -164,16 +165,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         listenable: _ticketProvider,
         builder: (context, _) {
           if (_ticketProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat e-ticket...'),
-                ],
-              ),
-            );
+            return const _TicketDetailSkeleton();
           }
 
           final ticket = widget.ticket ?? _ticketProvider.selectedTicket;
@@ -697,3 +689,63 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     );
   }
 }
+
+/// Kerangka detail e-ticket: blok kode QR (persegi, seperti QR asli), judul
+/// event, rincian tiket, dan baris aksi. Kode QR memakai placeholder persegi
+/// karena area QR asli memang berbentuk persegi putih.
+class _TicketDetailSkeleton extends StatelessWidget {
+  const _TicketDetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat e-ticket',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: <Widget>[
+          SkeletonCard(
+            radius: 16,
+            child: Column(
+              children: <Widget>[
+                const SkeletonLine(width: 160, height: 16),
+                const SizedBox(height: 8),
+                const SkeletonLine(width: 108, height: 11),
+                const SizedBox(height: 20),
+                Center(
+                  child: SkeletonBox(
+                    width: 200,
+                    height: 200,
+                    radius: 12,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const SkeletonLine(width: 132, height: 11),
+                const SizedBox(height: 10),
+                const SkeletonLine(width: 180, height: 14),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 104, height: 16),
+                SizedBox(height: 18),
+                SkeletonInfoRow(textWidth: 140),
+                SizedBox(height: 12),
+                SkeletonInfoRow(textWidth: 112),
+                SizedBox(height: 12),
+                SkeletonInfoRow(textWidth: 128),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SkeletonBox(height: 48, width: double.infinity, radius: 12),
+        ],
+      ),
+    );
+  }
+}
+

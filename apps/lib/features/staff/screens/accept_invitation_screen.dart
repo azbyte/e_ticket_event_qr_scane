@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_membership/invitation_service.dart';
 
@@ -113,7 +114,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const _InvitationPreviewSkeleton()
                 : _error != null
                 ? _buildError()
                 : _buildPreview(_preview!),
@@ -306,3 +307,39 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
     );
   }
 }
+
+/// Kerangka pratinjau undangan staf: kartu dengan header event, daftar
+/// rincian peran/tugas, dan tombol terima undangan.
+class _InvitationPreviewSkeleton extends StatelessWidget {
+  const _InvitationPreviewSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat undangan',
+      child: const SkeletonCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SkeletonLine(height: 16, widthFactor: 0.62),
+            SizedBox(height: 10),
+            SkeletonLine(height: 12, widthFactor: 0.4),
+            SizedBox(height: 20),
+            Divider(height: 1),
+            SizedBox(height: 20),
+            SkeletonInfoRow(textWidth: 152),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 124),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 100),
+            SizedBox(height: 20),
+            SkeletonText(lines: 3, lastLineFactor: 0.5),
+            SizedBox(height: 24),
+            SkeletonBox(height: 48, width: double.infinity, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

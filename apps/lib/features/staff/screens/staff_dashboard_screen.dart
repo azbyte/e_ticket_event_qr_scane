@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../core/widgets/theme_mode_toggle.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/check_in_provider.dart';
@@ -135,7 +136,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const _StaffDashboardSkeleton()
           : RefreshIndicator(
               onRefresh: _loadStaffAssignments,
               child: ListView(
@@ -338,6 +339,32 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Kerangka dashboard staf: kartu identitas staf, lalu daftar kartu penugasan
+/// event — padding 16 dan jarak 12 seperti daftar asli.
+class _StaffDashboardSkeleton extends StatelessWidget {
+  const _StaffDashboardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat penugasan staf',
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(
+            margin: EdgeInsets.only(bottom: 16),
+            showTrailing: false,
+          ),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+        ],
+      ),
     );
   }
 }
