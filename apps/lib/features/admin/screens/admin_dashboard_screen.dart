@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/admin/admin_transaction_revenue_model.dart';
@@ -225,6 +226,19 @@ class PlatformRevenueSummary {
   }
 }
 
+String adminOverviewErrorMessage(Object error) {
+  if (error is NetworkException) {
+    return 'Backend belum dapat dijangkau. Pastikan server berjalan, '
+        'koneksi tersedia, lalu muat ulang.';
+  }
+  if (error is AuthException) {
+    return 'Sesi Admin tidak berlaku atau tidak memiliki akses. Masuk ulang, '
+        'lalu muat ulang.';
+  }
+  return 'Ringkasan dari database belum dapat dimuat karena respons server '
+      'mengalami kendala.';
+}
+
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({
     super.key,
@@ -317,7 +331,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     };
   }
 
-  Future<void> _loadOverviewFromApi() async {
+  Future<void> _loadOverviewFromApi({int attempt = 1}) async {
     final period = _selectedPeriod;
     try {
       // Hitungan operasional & keuangan platform berasal dari agregasi
@@ -358,9 +372,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       });
     } catch (error) {
       if (!mounted || period != _selectedPeriod) return;
+      if (attempt < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 750));
+        if (!mounted || period != _selectedPeriod) return;
+        await _loadOverviewFromApi(attempt: attempt + 1);
+        return;
+      }
       setState(() {
         _summaryLoading = false;
-        _summaryError = 'Gagal memuat ringkasan dari database.';
+        _summaryError = adminOverviewErrorMessage(error);
       });
     }
   }

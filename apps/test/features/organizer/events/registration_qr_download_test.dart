@@ -168,6 +168,10 @@ void main() {
         );
 
         // Tap gambar QR langsung juga mengunduh
+        await tester.ensureVisible(
+          find.byKey(const Key('registration-qr-download-tap')),
+        );
+        await _settle(tester);
         await tester.tap(find.byKey(const Key('registration-qr-download-tap')));
         await _settle(tester);
         expect(downloads.length, 2);
