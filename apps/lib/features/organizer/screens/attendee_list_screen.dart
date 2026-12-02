@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/event_model.dart';
 import '../../../services/organizer_operations/organizer_operations_repository.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
@@ -432,7 +433,6 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
           ),
           body: Column(
             children: [
-              if (_isLoading) const LinearProgressIndicator(),
               if (_errorMessage != null)
                 MaterialBanner(
                   content: Text('Gagal memuat peserta: $_errorMessage'),
@@ -687,7 +687,9 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
 
                 // Attendees List
                 Expanded(
-                  child: filteredAttendees.isEmpty
+                  child: _isLoading
+                      ? const _AttendeeSkeletonList()
+                      : filteredAttendees.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -913,3 +915,28 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
     );
   }
 }
+
+/// Kerangka daftar peserta Organizer: kartu `ListTile` dengan avatar, nama,
+/// email, dan status check-in — padding 16 dan jarak 8 seperti daftar asli.
+class _AttendeeSkeletonList extends StatelessWidget {
+  const _AttendeeSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar peserta',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+        ],
+      ),
+    );
+  }
+}
+

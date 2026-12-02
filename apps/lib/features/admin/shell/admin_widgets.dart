@@ -13,6 +13,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import 'admin_surface.dart';
 
 /// Permukaan kartu standar halaman Admin (putih, radius 16, shadow lembut).
@@ -218,15 +219,6 @@ class AdminStatTile extends StatelessWidget {
                   ),
                   child: Icon(icon, size: 18, color: accent),
                 ),
-                if (isLoading)
-                  const Align(
-                    alignment: Alignment.centerRight,
-                    child: SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -240,19 +232,27 @@ class AdminStatTile extends StatelessWidget {
                 child: SizedBox(
                   width: _iconSize + _tilePadding * 2,
                   child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          color: AppTheme.offBlack,
-                        ),
-                      ),
-                    ),
+                    // Saat data statistik masih dimuat, angka diganti blok
+                    // skeleton berkilau dengan tinggi yang sama seperti nilai
+                    // asli (`titleLarge`), bukan spinner kecil di sudut kartu.
+                    child: isLoading
+                        ? const AppShimmer(
+                            child: SkeletonLine(width: 44, height: 22),
+                          )
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              value,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
+                                    color: AppTheme.offBlack,
+                                  ),
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -541,28 +541,41 @@ class AdminDropdownField<T> extends StatelessWidget {
 }
 
 /// State memuat data.
+///
+/// Menampilkan label "sedang dimuat" yang ringkas di atas kerangka daftar
+/// (skeleton + shimmer) yang menyerupai baris data Admin — bukan spinner
+/// berputar. [message] tetap berupa teks nyata agar terbaca pembaca layar.
 class AdminLoadingView extends StatelessWidget {
   const AdminLoadingView({super.key, this.message = 'Memuat data...'});
 
   final String message;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const CircularProgressIndicator(),
-        const SizedBox(height: 14),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: AppTheme.fontSizeLabel,
-            color: AppTheme.slateGray,
-          ),
+  Widget build(BuildContext context) => ListView(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(16),
+    children: <Widget>[
+      Text(
+        message,
+        style: TextStyle(
+          fontSize: AppTheme.fontSizeLabel,
+          color: AppTheme.slateGray,
         ),
-      ],
-    ),
+      ),
+      const SizedBox(height: 14),
+      const SkeletonBlock(
+        announce: false,
+        child: Column(
+          children: <Widget>[
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+          ],
+        ),
+      ),
+    ],
   );
 }
 

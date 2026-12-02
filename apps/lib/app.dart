@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'features/auth/widgets/auth_skeleton.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/admin/tabs/admin_tab_controller.dart';
 import 'features/events/screens/event_list_screen.dart';
@@ -136,10 +137,21 @@ Widget _homeForRole(String role) => role == 'admin'
     ? const EventListScreen()
     : const LoginScreen();
 
+/// Layar tunggu saat sesi pengguna sedang dipulihkan.
+///
+/// Memakai **kerangka halaman login** (`LoginSkeleton`), bukan spinner dan
+/// bukan tata letak tersendiri: begitu sesi selesai dipulihkan, pengguna yang
+/// belum masuk langsung melihat `LoginScreen` pada posisi, ukuran, dan
+/// komposisi yang persis sama — tanpa pergeseran tata letak. Kesamaan geometri
+/// kedua state diuji di
+/// `test/features/auth/login_skeleton_geometry_test.dart`.
+///
+/// Catatan: bila sesi ternyata valid, layar ini singkat diikuti dashboard
+/// (sama seperti layar tunggu sebelumnya). Fase ini hanya berlangsung selama
+/// pembacaan sesi lokal.
 class _LoadingScreen extends StatelessWidget {
   const _LoadingScreen();
 
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => const LoginSkeleton();
 }

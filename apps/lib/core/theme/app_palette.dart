@@ -143,6 +143,36 @@ class AppPalette {
 
   bool get isDark => brightness == Brightness.dark;
 
+  // ---------------------------------------------------------------------
+  // Token skeleton loading
+  //
+  // Dihitung dari token netral yang sudah ada (bukan warna baru) sehingga
+  // Light Mode dan Dark Mode otomatis memakai kontras yang sesuai tanpa
+  // menambah nilai warna identitas. [skeletonBase] sama dengan
+  // [surfaceMuted] — permukaan redup yang memang dipakai untuk placeholder —
+  // sedangkan [skeletonHighlight] adalah kilau shimmer yang hanya sedikit
+  // lebih terang agar animasi terasa halus, bukan menyala.
+  // ---------------------------------------------------------------------
+
+  /// Warna dasar blok skeleton (placeholder konten yang sedang dimuat).
+  Color get skeletonBase => surfaceMuted;
+
+  /// Warna kilau shimmer yang disapukan di atas [skeletonBase].
+  ///
+  /// Sengaja **transparan** (bukan warna solid) karena `ShaderMask` memakainya
+  /// dengan `BlendMode.srcATop`: area di luar pita tetap memakai warna aslinya,
+  /// sehingga permukaan kartu/border tidak ikut berubah menjadi abu-abu.
+  /// Mode Terang memakai putih transparan tinggi sehingga kilau hanya
+  /// mengangkat satu tingkat dari abu-abu muda dan praktis tak terlihat di atas
+  /// kartu putih; Mode Gelap memakai putih transparan rendah agar tidak
+  /// menyilaukan di kanvas gelap.
+  Color get skeletonHighlight =>
+      isDark ? const Color(0x1FFFFFFF) : const Color(0xB3FFFFFF);
+
+  /// Warna hasil sapuan shimmer di atas [skeletonBase] (untuk pengujian/preview).
+  Color get skeletonShimmer =>
+      Color.alphaBlend(skeletonHighlight, skeletonBase);
+
   /// Skema Light Mode — nilai identik dengan tampilan aplikasi sebelum tema
   /// ganda ditambahkan, sehingga Light Mode tidak berubah.
   static const AppPalette light = AppPalette(

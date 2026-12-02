@@ -8,6 +8,7 @@ import '../../../core/navigation/app_dialogs.dart';
 import '../../../core/network/api_client.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class OrganizerOrderModel {
   final String id;
@@ -316,7 +317,7 @@ class _OrganizerOrderListScreenState extends State<OrganizerOrderListScreen> {
           const Divider(height: 1),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const _OrganizerOrderListSkeleton()
                 : _errorMessage != null
                 ? Center(
                     child: Column(
@@ -367,3 +368,27 @@ class _OrganizerOrderListScreenState extends State<OrganizerOrderListScreen> {
     );
   }
 }
+
+/// Kerangka daftar pesanan Organizer: kartu ringkasan pesanan dengan kode,
+/// status, nama pembeli, dan total — padding 16 dan jarak 10.
+class _OrganizerOrderListSkeleton extends StatelessWidget {
+  const _OrganizerOrderListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat pesanan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+        ],
+      ),
+    );
+  }
+}
+

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/payment/email_delivery_model.dart';
 import '../../../providers/ticket_provider.dart';
 import '../../events/screens/event_list_screen.dart';
@@ -132,16 +133,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
         listenable: _ticketProvider,
         builder: (context, _) {
           if (_ticketProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat e-ticket...'),
-                ],
-              ),
-            );
+            return const _TicketListSkeleton();
           }
 
           if (_ticketProvider.error != null) {
@@ -382,6 +374,29 @@ class _TicketListScreenState extends State<TicketListScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+}
+
+/// Kerangka daftar e-ticket: tiga kartu tiket dengan padding 16 dan jarak 14 —
+/// sama seperti `ListView.separated` pada daftar asli.
+class _TicketListSkeleton extends StatelessWidget {
+  const _TicketListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat e-ticket',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonTicketCard(),
+          SkeletonTicketCard(),
+          SkeletonTicketCard(),
+        ],
       ),
     );
   }

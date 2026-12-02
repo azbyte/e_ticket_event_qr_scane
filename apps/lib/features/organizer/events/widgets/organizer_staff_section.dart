@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../services/organizer_membership/staff_invitation_service.dart';
 import '../../membership/add_staff_dialog.dart';
 import '../../membership/staff_csv_dialog.dart';
@@ -411,7 +412,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
     if (_isLoading) {
       return const <Widget>[
         SizedBox(height: 14),
-        LinearProgressIndicator(minHeight: 2),
+        _StaffListSkeleton(),
       ];
     }
     if (_error != null) {
@@ -674,3 +675,30 @@ class _StaffStatusLine extends StatelessWidget {
     return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 }
+
+/// Kerangka daftar staf di dalam bagian staf pada detail event.
+///
+/// Dua baris (avatar + nama + peran) dengan tinggi yang sama seperti baris staf
+/// asli, sehingga bagian tidak melompat saat data staf muncul.
+class _StaffListSkeleton extends StatelessWidget {
+  const _StaffListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar staf',
+      child: const Column(
+        children: <Widget>[
+          SkeletonListTile(
+            padding: EdgeInsets.symmetric(vertical: 10),
+          ),
+          SizedBox(height: 6),
+          SkeletonListTile(
+            padding: EdgeInsets.symmetric(vertical: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

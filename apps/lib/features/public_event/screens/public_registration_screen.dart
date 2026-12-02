@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/attendee_field_definition.dart';
 import '../../../models/event/event_model.dart';
 import '../../../models/event/ticket_type_model.dart';
@@ -246,16 +247,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
   Widget _buildBody() {
     switch (_status) {
       case _RegistrationStatus.loading:
-        return const Center(
+        return const _PublicRegistrationSkeleton(
           key: Key('public-registration-loading'),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Memuat formulir pendaftaran...'),
-            ],
-          ),
         );
       case _RegistrationStatus.unavailable:
         return _buildMessageState(
@@ -686,3 +679,61 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
     );
   }
 }
+
+/// Kerangka formulir pendaftaran publik.
+///
+/// Menampilkan ringkasan event, pilihan tipe tiket, dan isian peserta dalam
+/// bentuk blok — bukan spinner — sehingga formulir asli mengisi ruang yang
+/// sudah disediakan tanpa lompatan tata letak.
+class _PublicRegistrationSkeleton extends StatelessWidget {
+  const _PublicRegistrationSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat formulir pendaftaran',
+      child: ResponsivePage(
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: ResponsiveLayout.pagePadding(context, bottom: 28),
+          children: <Widget>[
+            const SkeletonLine(height: 22, widthFactor: 0.7),
+            const SizedBox(height: 10),
+            const SkeletonLine(height: 14, widthFactor: 0.45),
+            const SizedBox(height: 22),
+            const SkeletonCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SkeletonLine(width: 120, height: 14),
+                  SizedBox(height: 16),
+                  SkeletonField(labelWidth: 84),
+                  SizedBox(height: 16),
+                  SkeletonField(labelWidth: 72),
+                  SizedBox(height: 16),
+                  SkeletonField(labelWidth: 96),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const SkeletonCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SkeletonLine(width: 104, height: 14),
+                  SizedBox(height: 16),
+                  SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+                  SizedBox(height: 8),
+                  SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            const SkeletonBox(height: 48, width: double.infinity, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

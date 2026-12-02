@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/staff_access/staff_access_service.dart';
 
@@ -169,10 +170,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
 
   Widget _buildBody() {
     if (_loadingPreview) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const _StaffAccessSkeleton();
     }
     if (_previewError != null) {
       return _DeniedCard(
@@ -489,3 +487,51 @@ class _DeniedCard extends StatelessWidget {
     ),
   );
 }
+
+/// Kerangka pratinjau akses staf: kartu ringkasan undangan dengan avatar,
+/// nama event, peran, dan tombol masuk.
+class _StaffAccessSkeleton extends StatelessWidget {
+  const _StaffAccessSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat pratinjau akses staf',
+      child: const SkeletonCard(
+        margin: EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                SkeletonCircle(diameter: 44),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      SkeletonLine(height: 15, widthFactor: 0.65),
+                      SizedBox(height: 8),
+                      SkeletonLine(height: 11, widthFactor: 0.42),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 20),
+            Divider(height: 1),
+            SizedBox(height: 20),
+            SkeletonInfoRow(textWidth: 148),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 120),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 96),
+            SizedBox(height: 24),
+            SkeletonBox(height: 48, width: double.infinity, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

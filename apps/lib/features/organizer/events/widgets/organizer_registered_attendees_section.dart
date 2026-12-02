@@ -17,6 +17,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/csv_download.dart';
 import '../../../../core/utils/date_utils.dart' as core;
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../models/event/attendee_field_definition.dart';
 import '../../../../services/organizer_operations/event_registration_service.dart';
 
@@ -254,11 +255,12 @@ class _OrganizerRegisteredAttendeesSectionState
           ),
         ),
         if (_isLoading)
-          const SizedBox(
-            key: Key('event-registered-attendees-loading'),
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
+          const AppShimmer(
+            child: SkeletonPill(
+              key: Key('event-registered-attendees-loading'),
+              width: 64,
+              height: 18,
+            ),
           )
         else if (total > 0)
           Container(
@@ -328,6 +330,28 @@ class _OrganizerRegisteredAttendeesSectionState
   }
 
   List<Widget> _buildContent() {
+    // Pemuatan awal: tampilkan kerangka baris peserta, bukan area kosong.
+    if (_isLoading && _page == null) {
+      return <Widget>[
+        const SizedBox(height: 14),
+        const SkeletonBlock(
+          announce: false,
+          child: Column(
+            children: <Widget>[
+              SkeletonListCard(
+                margin: EdgeInsets.only(bottom: 8),
+                showTrailing: false,
+              ),
+              SkeletonListCard(
+                margin: EdgeInsets.only(bottom: 8),
+                showTrailing: false,
+              ),
+              SkeletonListCard(margin: EdgeInsets.zero, showTrailing: false),
+            ],
+          ),
+        ),
+      ];
+    }
     if (_page == null) {
       return _error == null
           ? const <Widget>[]

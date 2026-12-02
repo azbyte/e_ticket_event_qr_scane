@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../providers/notification_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class NotificationListScreen extends StatefulWidget {
   const NotificationListScreen({super.key, this.notificationProvider});
@@ -94,7 +95,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
           body: RefreshIndicator(
             onRefresh: () => _provider.loadNotifications(force: true),
             child: _provider.isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const _NotificationListSkeleton()
                 : notifications.isEmpty
                 ? Center(
                     child: Column(
@@ -212,6 +213,30 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
           ),
         );
       },
+    );
+  }
+
+}
+
+/// Kerangka daftar notifikasi: empat kartu dengan avatar ikon, judul, pesan,
+/// dan waktu — padding 16 dan jarak 10 sama seperti daftar asli.
+class _NotificationListSkeleton extends StatelessWidget {
+  const _NotificationListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat notifikasi',
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonNotificationTile(),
+          SkeletonNotificationTile(),
+          SkeletonNotificationTile(),
+          SkeletonNotificationTile(),
+        ],
+      ),
     );
   }
 }

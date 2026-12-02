@@ -7,7 +7,14 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 
+/// State memuat data Organizer.
+///
+/// Menampilkan label "sedang dimuat" yang ringkas di atas kerangka daftar
+/// berkilau (skeleton + shimmer) — bukan spinner berputar. Bentuk kartu
+/// mengikuti daftar event/peserta asli sehingga tinggi area tidak berubah saat
+/// data muncul. Label tetap berupa teks nyata agar terbaca pembaca layar.
 class OrganizerLoadingView extends StatelessWidget {
   const OrganizerLoadingView({
     super.key,
@@ -17,15 +24,31 @@ class OrganizerLoadingView extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const CircularProgressIndicator(),
-        const SizedBox(height: 16),
-        Text(message, style: TextStyle(color: AppTheme.slateGray)),
-      ],
-    ),
+  Widget build(BuildContext context) => ListView(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(16),
+    children: <Widget>[
+      Text(
+        message,
+        style: TextStyle(
+          fontSize: AppTheme.fontSizeLabel,
+          color: AppTheme.slateGray,
+        ),
+      ),
+      const SizedBox(height: 14),
+      const SkeletonBlock(
+        announce: false,
+        child: Column(
+          children: <Widget>[
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+            SkeletonListCard(margin: EdgeInsets.only(bottom: 12)),
+          ],
+        ),
+      ),
+    ],
   );
 }
 

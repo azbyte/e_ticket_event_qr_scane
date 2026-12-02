@@ -22,6 +22,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../models/event/ticket_design_model.dart';
 import '../../../../models/event/ticket_type_model.dart';
 import '../../../../services/organizer_events/ticket_design_service.dart';
@@ -334,10 +335,7 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const _TicketDesignPanelSkeleton();
     }
     if (_loadError != null) {
       return Card(
@@ -1219,3 +1217,47 @@ class _FontSizeFieldState extends State<_FontSizeField> {
     );
   }
 }
+
+/// Kerangka panel desain tiket: pratinjau kanvas tiket (rasio 16:9, seperti
+/// pratinjau asli) lalu beberapa kontrol warna/teks di bawahnya.
+class _TicketDesignPanelSkeleton extends StatelessWidget {
+  const _TicketDesignPanelSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat desain tiket',
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          ClipRRect(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: SkeletonBox(
+                width: double.infinity,
+                height: double.infinity,
+                radius: 0,
+              ),
+            ),
+          ),
+          SizedBox(height: 20),
+          SkeletonField(labelWidth: 88),
+          SizedBox(height: 16),
+          SkeletonField(labelWidth: 104),
+          SizedBox(height: 16),
+          Row(
+            children: <Widget>[
+              SkeletonCircle(diameter: 32),
+              SizedBox(width: 10),
+              SkeletonCircle(diameter: 32),
+              SizedBox(width: 10),
+              SkeletonCircle(diameter: 32),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+

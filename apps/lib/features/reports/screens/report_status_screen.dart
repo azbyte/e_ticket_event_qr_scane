@@ -10,6 +10,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../models/report/support_report_model.dart';
 import '../../../services/report/report_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class ReportStatusScreen extends StatefulWidget {
   const ReportStatusScreen({super.key, this.ticketNumber});
@@ -114,12 +115,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
             const SizedBox(height: 24),
 
             if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: CircularProgressIndicator(),
-                ),
-              )
+              const _ReportStatusSkeleton()
             else if (_errorMessage != null)
               Card(
                 color: Colors.red.shade50,
@@ -382,3 +378,58 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
     );
   }
 }
+
+/// Kerangka hasil pelacakan status laporan: kartu progres (milestone) dan
+/// kartu rincian laporan, sesuai tinggi kartu asli agar tidak menggeser
+/// tata letak saat data laporan ditemukan.
+class _ReportStatusSkeleton extends StatelessWidget {
+  const _ReportStatusSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat status laporan',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    SkeletonLine(width: 132, height: 16),
+                    Spacer(),
+                    SkeletonPill(width: 76, height: 22),
+                  ],
+                ),
+                SizedBox(height: 20),
+                SkeletonLine(height: 11),
+                SizedBox(height: 10),
+                SkeletonLine(height: 11, widthFactor: 0.7),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 112, height: 16),
+                SizedBox(height: 18),
+                SkeletonInfoRow(textWidth: 128),
+                SizedBox(height: 12),
+                SkeletonInfoRow(textWidth: 96),
+                SizedBox(height: 12),
+                SkeletonInfoRow(textWidth: 140),
+                SizedBox(height: 18),
+                SkeletonText(lines: 3, lastLineFactor: 0.5),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

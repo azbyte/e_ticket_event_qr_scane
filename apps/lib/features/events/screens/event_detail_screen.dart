@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/ticket_type_model.dart';
 import '../../../providers/event_provider.dart';
 import '../../registration/screens/registration_screen.dart';
@@ -66,16 +67,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
         return Scaffold(
           body: loading
-              ? const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Memuat detail event...'),
-                    ],
-                  ),
-                )
+              ? const _EventDetailSkeleton()
               : error != null || event == null
               ? Scaffold(
                   appBar: AppBar(title: const Text('Detail Event')),
@@ -561,4 +553,98 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ),
     );
   }
+
+}
+
+/// Kerangka halaman detail event.
+///
+/// Mengikuti susunan konten asli: poster 240 dp, baris badge kategori/tipe,
+/// judul, tiga kartu informasi (waktu, lokasi, kontak), blok deskripsi, lalu
+/// daftar tipe tiket. Padding 20 dan radius 12 dipakai sama seperti konten
+/// asli agar tidak ada pergeseran tata letak saat data tiba.
+class _EventDetailSkeleton extends StatelessWidget {
+  const _EventDetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SkeletonBlock(
+        label: 'Memuat detail event',
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            const SkeletonBox(height: 240, width: double.infinity, radius: 0),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Row(
+                    children: <Widget>[
+                      SkeletonPill(width: 68, height: 20),
+                      SizedBox(width: 8),
+                      SkeletonPill(width: 86, height: 20),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const SkeletonLine(height: 22, widthFactor: 0.9),
+                  const SizedBox(height: 8),
+                  const SkeletonLine(height: 22, widthFactor: 0.55),
+                  const SizedBox(height: 18),
+                  const _SkeletonInfoTile(),
+                  const SizedBox(height: 12),
+                  const _SkeletonInfoTile(),
+                  const SizedBox(height: 12),
+                  const _SkeletonInfoTile(),
+                  const SizedBox(height: 36),
+                  const SkeletonLine(width: 168, height: 18),
+                  const SizedBox(height: 10),
+                  const SkeletonText(lines: 4, lastLineFactor: 0.45),
+                  const SizedBox(height: 36),
+                  const SkeletonLine(width: 120, height: 18),
+                  const SizedBox(height: 12),
+                  const SkeletonListCard(
+                    margin: EdgeInsets.symmetric(vertical: 4),
+                    showAvatar: false,
+                  ),
+                  const SkeletonListCard(
+                    margin: EdgeInsets.symmetric(vertical: 4),
+                    showAvatar: false,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kerangka satu kartu informasi (waktu/lokasi/kontak) pada detail event.
+class _SkeletonInfoTile extends StatelessWidget {
+  const _SkeletonInfoTile();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonCard(
+    padding: EdgeInsets.all(12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SkeletonCircle(diameter: 36),
+        SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SkeletonLine(width: 104, height: 10),
+              SizedBox(height: 8),
+              SkeletonLine(height: 12, widthFactor: 0.85),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
