@@ -44,6 +44,16 @@ class EventModerationScreen extends StatefulWidget {
   State<EventModerationScreen> createState() => _EventModerationScreenState();
 }
 
+enum _ModerationStatusFilter {
+  pendingReview('Menunggu Review'),
+  suspended('Ditangguhkan'),
+  published('Disetujui/Tayang');
+
+  const _ModerationStatusFilter(this.label);
+
+  final String label;
+}
+
 class _EventModerationScreenState extends State<EventModerationScreen> {
   late final OrganizerEventRepository _repository;
   List<EventModel> _events = const <EventModel>[];
@@ -51,7 +61,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
   String? _loadError;
   // Admin memantau status moderasi platform; publikasi tetap otomatis
   // dan tidak menunggu persetujuan manual Admin (C-02, FR-12, FR-16, FR-86).
-  String _filter = OrganizerEventStatus.pendingReview;
+  _ModerationStatusFilter _filter = _ModerationStatusFilter.pendingReview;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -417,25 +427,23 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
     );
   }
 
+  bool _matchesStatusFilter(EventModel event) => switch (_filter) {
+    _ModerationStatusFilter.pendingReview =>
+      event.status == OrganizerEventStatus.pendingReview,
+    _ModerationStatusFilter.published => OrganizerEventStatus.isPublishedLike(
+      event.status,
+    ),
+    _ModerationStatusFilter.suspended =>
+      event.status == OrganizerEventStatus.suspended,
+  };
+
   @override
   Widget build(BuildContext context) {
     final allEvents = _events;
 
     final query = _searchController.text.trim().toLowerCase();
     final events = allEvents.where((e) {
-      // Filter status
-      bool matchStatus;
-      if (_filter == 'all') {
-        matchStatus = true;
-      } else if (_filter == OrganizerEventStatus.published) {
-        matchStatus =
-            e.status == OrganizerEventStatus.published ||
-            e.status == OrganizerEventStatus.approved;
-      } else {
-        matchStatus = e.status == _filter;
-      }
-
-      if (!matchStatus) return false;
+      if (!_matchesStatusFilter(e)) return false;
 
       // Filter search
       if (query.isNotEmpty) {
@@ -475,53 +483,14 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                     ),
                     const SizedBox(height: 10),
                     // Filter Chips (FR-86, FR-12)
-                    // Filter Chips (FR-86, FR-12)
                     AdminFilterChipBar(
                       children: <Widget>[
-                        AdminFilterChip(
-                          label: 'Menunggu Review',
-                          selected:
-                              _filter == OrganizerEventStatus.pendingReview,
-                          onSelected: (_) => setState(
-                            () => _filter = OrganizerEventStatus.pendingReview,
+                        for (final option in _ModerationStatusFilter.values)
+                          AdminFilterChip(
+                            label: option.label,
+                            selected: _filter == option,
+                            onSelected: (_) => setState(() => _filter = option),
                           ),
-                        ),
-                        AdminFilterChip(
-                          label: 'Butuh Revisi',
-                          selected:
-                              _filter ==
-                              OrganizerEventStatus.revisionRequested,
-                          onSelected: (_) => setState(
-                            () => _filter =
-                                OrganizerEventStatus.revisionRequested,
-                          ),
-                        ),
-                        AdminFilterChip(
-                          label: 'Disetujui/Tayang',
-                          selected: _filter == OrganizerEventStatus.published,
-                          onSelected: (_) => setState(
-                            () => _filter = OrganizerEventStatus.published,
-                          ),
-                        ),
-                        AdminFilterChip(
-                          label: 'Ditangguhkan',
-                          selected: _filter == OrganizerEventStatus.suspended,
-                          onSelected: (_) => setState(
-                            () => _filter = OrganizerEventStatus.suspended,
-                          ),
-                        ),
-                        AdminFilterChip(
-                          label: 'Ditolak',
-                          selected: _filter == OrganizerEventStatus.rejected,
-                          onSelected: (_) => setState(
-                            () => _filter = OrganizerEventStatus.rejected,
-                          ),
-                        ),
-                        AdminFilterChip(
-                          label: 'Semua Event',
-                          selected: _filter == 'all',
-                          onSelected: (_) => setState(() => _filter = 'all'),
-                        ),
                       ],
                     ),
                   ],
