@@ -56,15 +56,15 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
   Color _getColorForType(String? type) {
     switch (type) {
       case 'event_approved':
-        return const Color(0xFF2E8B57);
+        return AppTheme.successColor;
       case 'report_update':
-        return const Color(0xFFC94426);
+        return AppTheme.primaryColor;
       case 'check_in_sync':
-        return const Color(0xFF2E8B57);
+        return AppTheme.successColor;
       case 'staff_invite':
-        return const Color(0xFFA8351C);
+        return AppTheme.primaryDarkColor;
       default:
-        return const Color(0xFF1E1E1E);
+        return AppTheme.brandInk;
     }
   }
 
@@ -103,7 +103,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
                         Icon(
                           Icons.notifications_off_outlined,
                           size: 64,
-                          color: Colors.grey.shade400,
+                          color: AppTheme.textMuted,
                         ),
                         const SizedBox(height: 12),
                         const Text('Belum ada pemberitahuan baru.'),
@@ -125,14 +125,14 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
                       return Card(
                         elevation: 0,
                         color: isRead
-                            ? const Color(0xFFF6F6F6)
-                            : const Color(0xFFFFFFFF),
+                            ? AppTheme.surfaceColor
+                            : AppTheme.pureWhite,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
                             color: isRead
-                                ? const Color(0xFFE2E2E2)
-                                : const Color(0xFFC94426)
+                                ? AppTheme.subtleGray
+                                : AppTheme.primaryColor
                                       .withValues(alpha: 0.4),
                           ),
                         ),
@@ -182,8 +182,8 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
                                             Container(
                                               width: 8,
                                               height: 8,
-                                              decoration: const BoxDecoration(
-                                                color: Color(0xFFC94426),
+                                              decoration: BoxDecoration(
+                                                color: AppTheme.primaryColor,
                                                 shape: BoxShape.circle,
                                               ),
                                             ),
@@ -195,8 +195,8 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
                                         style: TextStyle(
                                           fontSize: AppTheme.fontSizeLabel,
                                           color: isRead
-                                              ? Colors.grey.shade700
-                                              : Colors.black87,
+                                              ? AppTheme.neutralStrong
+                                              : AppTheme.offBlack,
                                         ),
                                       ),
                                     ],

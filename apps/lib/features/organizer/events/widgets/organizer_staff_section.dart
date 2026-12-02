@@ -279,7 +279,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                     ),
                     child: Text(
                       '${_staff.length} staf',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.primaryColor,
@@ -289,7 +289,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Kelola staf pemindai tiket tanpa akun.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
@@ -344,9 +344,9 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.link, size: 16, color: AppTheme.primaryColor),
+              Icon(Icons.link, size: 16, color: AppTheme.primaryColor),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Tautan akses staf',
                   style: TextStyle(
@@ -370,7 +370,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: link == null
-                ? const Text(
+                ? Text(
                     'Tautan belum tersedia.',
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
@@ -381,14 +381,14 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                     link,
                     key: const Key('staff-access-link'),
                     maxLines: 1,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
                       color: AppTheme.slateGray,
                     ),
                   ),
           ),
           const SizedBox(height: 4),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(right: 8),
             child: Text(
               'Masuk memakai kode akses masing-masing staf.',
@@ -431,7 +431,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.error_outline,
                 size: 16,
                 color: AppTheme.errorColor,
@@ -440,7 +440,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
               Expanded(
                 child: Text(
                   'Daftar staf gagal dimuat: $_error',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
                     color: AppTheme.errorColor,
                   ),
@@ -516,7 +516,7 @@ class _StaffRow extends StatelessWidget {
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.slateGray,
@@ -539,7 +539,7 @@ class _StaffRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 if (code == null)
-                  const Text(
+                  Text(
                     'Kode akses tidak tersedia — buat kode baru.',
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
@@ -603,7 +603,7 @@ class _StaffRow extends StatelessWidget {
               PopupMenuItem<String>(
                 value: 'revoke',
                 enabled: !invitation.isRevoked,
-                child: const Text(
+                child: Text(
                   'Cabut akses',
                   style: TextStyle(color: AppTheme.errorColor),
                 ),

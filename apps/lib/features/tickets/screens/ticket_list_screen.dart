@@ -182,7 +182,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                     Icon(
                       Icons.confirmation_number_outlined,
                       size: 76,
-                      color: Colors.grey.shade400,
+                      color: AppTheme.textMuted,
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -197,7 +197,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                       'Setelah Anda mendaftar atau menyelesaikan pembayaran event, tiket elektronik Anda akan otomatis muncul di sini.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: AppTheme.slateGray,
                         fontSize: AppTheme.fontSizeLabel,
                         height: 1.4,
                       ),
@@ -257,7 +257,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                           width: double.infinity,
                           color: ticket.isValid
                               ? AppTheme.primaryColor
-                              : Colors.grey,
+                              : AppTheme.surfaceMuted,
                         ),
                         Padding(
                           padding: const EdgeInsets.all(16),
@@ -270,7 +270,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.qr_code_2,
                                         color: AppTheme.primaryColor,
                                         size: 20,
@@ -304,7 +304,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 'Kategori: ${ticket.displayTicketType}',
                                 style: TextStyle(
                                   fontSize: AppTheme.fontSizeCaption,
-                                  color: Colors.grey.shade700,
+                                  color: AppTheme.neutralStrong,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -320,7 +320,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 'ID Pesanan: ${ticket.orderId}',
                                 style: TextStyle(
                                   fontSize: AppTheme.fontSizeCaption,
-                                  color: Colors.grey.shade600,
+                                  color: AppTheme.slateGray,
                                 ),
                               ),
                               if (ticket.issuedAt != null) ...[
@@ -329,7 +329,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                   'Diterbitkan: ${app_date.DateUtils.formatDateTime(ticket.issuedAt)}',
                                   style: TextStyle(
                                     fontSize: AppTheme.fontSizeCaption,
-                                    color: Colors.grey.shade600,
+                                    color: AppTheme.slateGray,
                                   ),
                                 ),
                               ],
@@ -346,7 +346,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                       fontSize: AppTheme.fontSizeCaption,
                                       color: ticket.isValid
                                           ? Colors.green.shade700
-                                          : Colors.grey,
+                                          : AppTheme.neutral,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -362,7 +362,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      const Icon(
+                                      Icon(
                                         Icons.chevron_right,
                                         size: 18,
                                         color: AppTheme.primaryColor,

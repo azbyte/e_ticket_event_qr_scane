@@ -151,7 +151,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
         // Memberi ruang ekstra saat keyboard terbuka agar field aktif tidak
         // menempel pada keyboard.
         scrollPadding: const EdgeInsets.symmetric(vertical: 28),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: AppTheme.fontSizeBody,
           fontWeight: FontWeight.w500,
           color: AppTheme.offBlack,
@@ -161,12 +161,12 @@ class _AuthTextFieldState extends State<AuthTextField> {
           helperText: widget.helperText,
           helperMaxLines: 2,
           errorMaxLines: 2,
-          helperStyle: const TextStyle(
+          helperStyle: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             height: 1.3,
             color: AppTheme.slateGray,
           ),
-          errorStyle: const TextStyle(
+          errorStyle: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             height: 1.3,
             color: AppTheme.errorColor,
@@ -276,8 +276,8 @@ class _AuthPrimaryButtonState extends State<AuthPrimaryButton> {
             style: FilledButton.styleFrom(
               backgroundColor: Colors.transparent,
               disabledBackgroundColor: Colors.transparent,
-              foregroundColor: AppTheme.pureWhite,
-              disabledForegroundColor: AppTheme.pureWhite,
+              foregroundColor: AppTheme.onBrand,
+              disabledForegroundColor: AppTheme.onBrand,
               surfaceTintColor: Colors.transparent,
               shadowColor: Colors.transparent,
               elevation: 0,
@@ -291,12 +291,12 @@ class _AuthPrimaryButtonState extends State<AuthPrimaryButton> {
             ),
             onPressed: enabled ? widget.onPressed : null,
             child: widget.isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppTheme.pureWhite,
+                      color: AppTheme.onBrand,
                     ),
                   )
                 : Row(
@@ -353,7 +353,7 @@ class AuthErrorBanner extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.error_outline,
                         size: 18,
                         color: AppTheme.errorColor,
@@ -362,7 +362,7 @@ class AuthErrorBanner extends StatelessWidget {
                       Expanded(
                         child: Text(
                           text,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppTheme.errorColor,
                             fontSize: AppTheme.fontSizeLabel,
                             height: 1.35,
@@ -414,7 +414,7 @@ class AuthInfoNote extends StatelessWidget {
               children: <Widget>[
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeLabel,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.offBlack,
@@ -423,7 +423,7 @@ class AuthInfoNote extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   message,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeLabel,
                     height: 1.45,
                     color: AppTheme.offBlack,
@@ -448,20 +448,20 @@ class AuthDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        const Expanded(
+        Expanded(
           child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               color: AppTheme.slateGray,
             ),
           ),
         ),
-        const Expanded(
+        Expanded(
           child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
         ),
       ],
@@ -507,7 +507,7 @@ class AuthGoogleButton extends StatelessWidget {
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Row(
+                : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       _GoogleMark(size: 20),
@@ -649,7 +649,7 @@ class AuthFooterLink extends StatelessWidget {
       children: <Widget>[
         Text(
           question,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppTheme.slateGray,
             fontSize: AppTheme.fontSizeBody,
           ),

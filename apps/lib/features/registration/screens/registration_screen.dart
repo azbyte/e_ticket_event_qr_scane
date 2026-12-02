@@ -375,7 +375,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.event,
                       color: AppTheme.primaryColor,
                       size: 36,
@@ -397,7 +397,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             event.location ?? (event.onlineUrl ?? 'Online'),
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeCaption,
-                              color: Colors.grey.shade700,
+                              color: AppTheme.neutralStrong,
                             ),
                           ),
                         ],
@@ -421,7 +421,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.slateGray,
                 ),
               ),
               const SizedBox(height: 12),
@@ -430,12 +430,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: AppTheme.neutralSoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Belum ada kategori tiket yang dapat dipesan.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: AppTheme.neutral),
                   ),
                 )
               else
@@ -453,13 +453,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: available
-                              ? Colors.white
-                              : Colors.grey.shade100,
+                              ? AppTheme.pureWhite
+                              : AppTheme.neutralSoft,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: selected
                                 ? AppTheme.primaryColor
-                                : Colors.grey.shade300,
+                                : AppTheme.warmLightGray,
                             width: selected ? 1.6 : 1,
                           ),
                         ),
@@ -471,7 +471,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                   : Icons.radio_button_unchecked,
                               color: available
                                   ? AppTheme.primaryColor
-                                  : Colors.grey.shade400,
+                                  : AppTheme.textMuted,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -484,8 +484,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                       fontWeight: FontWeight.w600,
                                       fontSize: AppTheme.fontSizeBodyLarge,
                                       color: available
-                                          ? Colors.black87
-                                          : Colors.grey,
+                                          ? AppTheme.offBlack
+                                          : AppTheme.neutral,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -496,7 +496,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                     style: TextStyle(
                                       fontSize: AppTheme.fontSizeCaption,
                                       color: available
-                                          ? Colors.grey.shade600
+                                          ? AppTheme.slateGray
                                           : Colors.red,
                                     ),
                                   ),
@@ -509,7 +509,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: available
                                     ? AppTheme.primaryColor
-                                    : Colors.grey,
+                                    : AppTheme.neutral,
                               ),
                             ),
                           ],
@@ -534,7 +534,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 'Isi data setiap peserta. E-ticket akan dikirim ke alamat email masing-masing.',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.slateGray,
                 ),
               ),
               const SizedBox(height: 14),
@@ -561,9 +561,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
+                      color: AppTheme.neutralSoft,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: AppTheme.warmLightGray),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -581,7 +581,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           children: [
                             Text(
                               'Jumlah Tiket (${hasSelection ? 1 : 0} tiket)',
-                              style: TextStyle(color: Colors.grey.shade700),
+                              style: TextStyle(color: AppTheme.neutralStrong),
                             ),
                             Text(
                               hasSelection
@@ -596,7 +596,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           children: [
                             Text(
                               'Biaya Admin (10%)',
-                              style: TextStyle(color: Colors.grey.shade700),
+                              style: TextStyle(color: AppTheme.neutralStrong),
                             ),
                             Text(
                               !hasSelection
@@ -619,7 +619,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               hasSelection
                                   ? _formatCurrency(grandTotal)
                                   : 'Rp 0',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.primaryColor,
                               ),
@@ -635,7 +635,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               : 'Tiket gratis tidak dikenakan biaya admin.',
                           style: TextStyle(
                             fontSize: AppTheme.fontSizeCaption,
-                            color: Colors.grey.shade600,
+                            color: AppTheme.slateGray,
                           ),
                         ),
                       ],

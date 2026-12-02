@@ -386,7 +386,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                               'draft.',
                   ),
                 if (_existing != null) const SizedBox(height: 16),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 8),
                   child: Text(
                     '* Wajib diisi',
@@ -560,12 +560,12 @@ class _EventFormScreenState extends State<EventFormScreen> {
                   _responsivePair(_locationField(), _onlineUrlField()),
                 const SizedBox(height: 24),
                 _sectionTitle('D. Kategori tiket'),
-                const Text(
+                Text(
                   'Kategori tiket dikelola pada detail event setelah draft tersimpan '
                   'agar aturan kuota dan riwayat transaksi dapat dijaga.',
                   style: TextStyle(
                     fontSize: AppTheme.fontSizeLabel,
-                    color: Colors.black54,
+                    color: AppTheme.slateGray,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -696,7 +696,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       message,
-      style: const TextStyle(
+      style: TextStyle(
         color: AppTheme.errorColor,
         fontSize: AppTheme.fontSizeCaption,
       ),

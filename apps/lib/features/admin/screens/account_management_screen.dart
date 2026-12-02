@@ -681,7 +681,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                               item.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: AppTheme.fontSizeBody,
                                 color: AppTheme.offBlack,
@@ -695,7 +695,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                           item.email,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeCaption,
                             color: AppTheme.slateGray,
                           ),
@@ -738,7 +738,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                   ),
                   child: Text(
                     'Alasan Penangguhan: ${item.suspensionReason}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
                       height: 1.35,
                       color: AppTheme.errorColor,
@@ -758,7 +758,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                       '${item.joinedAt.month}/${item.joinedAt.year}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.ashGray,
                       ),
@@ -766,7 +766,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                   ),
                   const SizedBox(width: 8),
                   if (isSelf)
-                    const Text(
+                    Text(
                       'Akun Anda Saat Ini',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
@@ -788,7 +788,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.errorColor,
-                        side: const BorderSide(color: AppTheme.errorColor),
+                        side: BorderSide(color: AppTheme.errorColor),
                         visualDensity: VisualDensity.compact,
                       ),
                       onPressed: () => _showSuspendDialog(item),
@@ -843,7 +843,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
             text,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               height: 1.3,
               color: AppTheme.slateGray,

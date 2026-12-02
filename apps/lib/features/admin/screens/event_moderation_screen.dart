@@ -358,7 +358,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                 'Penyelenggara: ${event.organizerName ?? event.organizerId}',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeLabel,
-                  color: Colors.grey.shade700,
+                  color: AppTheme.neutralStrong,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -366,7 +366,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                 'Kontak: ${event.contactInfo ?? "-"}',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.slateGray,
                 ),
               ),
               const Divider(height: 24),
@@ -394,8 +394,8 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'URL Publik: ${event.publicUrl}',
-                  style: const TextStyle(
-                    color: Color(0xFFC94426),
+                  style: TextStyle(
+                    color: AppTheme.primaryColor,
                     fontSize: AppTheme.fontSizeCaption,
                   ),
                 ),
@@ -565,7 +565,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                   item.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: AppTheme.fontSizeBodyLarge,
                     height: 1.3,
@@ -583,7 +583,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
             'Kategori: ${item.category ?? "Umum"} • Format: '
             '${item.eventType.toUpperCase()} • Penyelenggara: '
             '${item.organizerName ?? item.organizerId}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               height: 1.35,
               color: AppTheme.slateGray,
@@ -594,7 +594,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
             item.description ?? 'Tidak ada deskripsi acara.',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeLabel,
               height: 1.4,
               color: AppTheme.offBlack,
@@ -604,7 +604,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 1),
                 child: Icon(
                   Icons.place_outlined,
@@ -618,7 +618,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                   item.location ?? 'Online Event',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
                     height: 1.3,
                     color: AppTheme.slateGray,
@@ -640,7 +640,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
               ),
               child: Text(
                 'Alasan: "${item.reviewNote}"',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
                   height: 1.35,
                   color: AppTheme.warningColor,
@@ -669,7 +669,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.errorColor,
-                        side: const BorderSide(color: AppTheme.errorColor),
+                        side: BorderSide(color: AppTheme.errorColor),
                         visualDensity: VisualDensity.compact,
                       ),
                       onPressed: () => _showSuspendDialog(item),
@@ -679,7 +679,7 @@ class _EventModerationScreenState extends State<EventModerationScreen> {
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.successColor,
-                        side: const BorderSide(color: AppTheme.successColor),
+                        side: BorderSide(color: AppTheme.successColor),
                         visualDensity: VisualDensity.compact,
                       ),
                       onPressed: () => _showRestoreDialog(item),

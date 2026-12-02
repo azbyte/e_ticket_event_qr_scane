@@ -80,7 +80,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
       OrganizerPermission.exportParticipants,
     )) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
             'Akses Ditolak: Anda tidak memiliki izin EXPORT_PARTICIPANTS.',
           ),
@@ -111,7 +111,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(8),
-                color: Colors.grey.shade100,
+                color: AppTheme.neutralSoft,
                 child: Text(
                   'Pratinjau CSV (${csvData.split("\n").length - 1} baris):\n${csvData.split("\n").take(3).join("\n")}...',
                   style: const TextStyle(
@@ -188,7 +188,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                 Text(
                   'Akun staf Anda tidak memiliki izin "${OrganizerPermission.viewReports.code}". Hubungi Penyelenggara untuk meminta hak akses ini.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: TextStyle(color: AppTheme.slateGray),
                 ),
               ],
             ),
@@ -303,7 +303,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
             Text(
               'Ringkasan data transaksi, kuota tiket, dan persentase check-in.',
               style: TextStyle(
-                color: Colors.grey.shade600,
+                color: AppTheme.slateGray,
                 fontSize: AppTheme.fontSizeLabel,
               ),
             ),
@@ -318,7 +318,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                     value: '${report.totalOrders}',
                     subtitle: 'Transaksi terkonfirmasi',
                     icon: Icons.receipt_long,
-                    color: const Color(0xFFC94426),
+                    color: AppTheme.primaryColor,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -328,7 +328,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                     value: '${report.totalTicketsSold}',
                     subtitle: 'Total peserta terdaftar',
                     icon: Icons.confirmation_number,
-                    color: const Color(0xFF1E1E1E),
+                    color: AppTheme.offBlack,
                   ),
                 ),
               ],
@@ -411,19 +411,19 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
+                color: AppTheme.neutralSoft,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, size: 18, color: Colors.grey),
+                  Icon(Icons.info_outline, size: 18, color: AppTheme.neutral),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Catatan: Pendapatan paket langganan platform (${_formatCurrency(report.packageRevenue)}) dipisahkan secara ketat dan bukan bagian dari hasil penjualan tiket acara.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
-                        color: Colors.black87,
+                        color: AppTheme.offBlack,
                       ),
                     ),
                   ),
@@ -513,7 +513,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
                                 child: LinearProgressIndicator(
                                   value: pct,
                                   minHeight: 8,
-                                  backgroundColor: Colors.grey.shade200,
+                                  backgroundColor: AppTheme.subtleGray,
                                   valueColor: AlwaysStoppedAnimation(
                                     tierName == 'VIP Pass'
                                         ? Colors.amber.shade700
@@ -587,7 +587,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
             Text(
               subtitle,
               style: TextStyle(
-                color: Colors.grey.shade500,
+                color: AppTheme.textMuted,
                 fontSize: AppTheme.fontSizeMicro,
               ),
             ),
@@ -621,7 +621,7 @@ class _OrganizerReportScreenState extends State<OrganizerReportScreen> {
           style: TextStyle(
             fontSize: textSize,
             fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
-            color: textColor ?? Colors.black87,
+            color: textColor ?? AppTheme.offBlack,
           ),
         ),
       ],

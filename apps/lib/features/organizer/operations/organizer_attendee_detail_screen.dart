@@ -64,7 +64,7 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                         attendee.name.isNotEmpty
                             ? attendee.name[0].toUpperCase()
                             : 'P',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppTheme.fontSizeMetric,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.primaryColor,
@@ -87,14 +87,14 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                           Text(
                             attendee.maskedEmail,
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: AppTheme.slateGray,
                               fontSize: AppTheme.fontSizeLabel,
                             ),
                           ),
                           Text(
                             attendee.maskedPhone,
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: AppTheme.slateGray,
                               fontSize: AppTheme.fontSizeLabel,
                             ),
                           ),
@@ -132,17 +132,17 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                       'Status Tiket',
                       attendee.ticketStatus.toUpperCase(),
                       valueColor: attendee.ticketStatus == 'valid'
-                          ? const Color(0xFF2E8B57)
+                          ? AppTheme.successColor
                           : attendee.ticketStatus == 'checked_in'
-                          ? const Color(0xFFC94426)
-                          : const Color(0xFFE03E3E),
+                          ? AppTheme.primaryColor
+                          : AppTheme.errorColor,
                     ),
                     const Divider(),
                     _buildRow(
                       'Status Check-in',
                       attendee.checkedIn ? 'SUDAH CHECK-IN' : 'BELUM CHECK-IN',
                       valueColor: attendee.checkedIn
-                          ? const Color(0xFF2E8B57)
+                          ? AppTheme.successColor
                           : Colors.orange,
                     ),
                     if (attendee.checkedIn) ...[
@@ -195,8 +195,8 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                           ? 'DIBANTU PANITIA (ASSISTED)'
                           : 'MANDIRI (SELF-SERVICE)',
                       valueColor: attendee.registrationMethod == 'ASSISTED'
-                          ? const Color(0xFFA8351C)
-                          : const Color(0xFFC94426),
+                          ? AppTheme.primaryDarkColor
+                          : AppTheme.primaryColor,
                     ),
                     if (attendee.assistedBy != null) ...[
                       const Divider(),
@@ -251,7 +251,7 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                 'Data email dan nomor telepon disamarkan (masked) sesuai prinsip kepatuhan privasi PRD section 4.9.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.grey.shade500,
+                  color: AppTheme.textMuted,
                   fontSize: AppTheme.fontSizeCaption,
                 ),
               ),
@@ -270,8 +270,8 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.grey,
+            style: TextStyle(
+              color: AppTheme.neutral,
               fontSize: AppTheme.fontSizeLabel,
             ),
           ),
@@ -280,7 +280,7 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: AppTheme.fontSizeLabel,
-              color: valueColor ?? Colors.black87,
+              color: valueColor ?? AppTheme.offBlack,
             ),
           ),
         ],

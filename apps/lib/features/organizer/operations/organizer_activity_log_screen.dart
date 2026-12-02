@@ -66,15 +66,15 @@ class _OrganizerActivityLogScreenState
       return Colors.orange;
     }
     if (action.contains('REGISTRATION')) {
-      return const Color(0xFFC94426);
+      return AppTheme.primaryColor;
     }
     if (action.contains('STAFF')) {
-      return const Color(0xFFA8351C);
+      return AppTheme.primaryDarkColor;
     }
     if (action.contains('EXPORT')) {
-      return const Color(0xFF2E8B57);
+      return AppTheme.successColor;
     }
-    return const Color(0xFF7A7A7A);
+    return AppTheme.slateGray;
   }
 
   IconData _getActionIcon(String action) {
@@ -132,12 +132,12 @@ class _OrganizerActivityLogScreenState
                   horizontal: 16,
                   vertical: 12,
                 ),
-                color: const Color(0xFFEAEAEA),
+                color: AppTheme.warmLightGray,
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.event_note,
-                      color: Color(0xFFC94426),
+                      color: AppTheme.primaryColor,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -155,7 +155,7 @@ class _OrganizerActivityLogScreenState
                       '${entries.length} Catatan',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
-                        color: Colors.grey.shade700,
+                        color: AppTheme.neutralStrong,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -201,12 +201,12 @@ class _OrganizerActivityLogScreenState
                             Icon(
                               Icons.history_toggle_off,
                               size: 54,
-                              color: Colors.grey.shade400,
+                              color: AppTheme.textMuted,
                             ),
                             const SizedBox(height: 12),
                             Text(
                               'Belum ada log aktivitas untuk kategori "${_formatCategoryLabel(_selectedCategory)}".',
-                              style: TextStyle(color: Colors.grey.shade600),
+                              style: TextStyle(color: AppTheme.slateGray),
                             ),
                           ],
                         ),
@@ -223,7 +223,7 @@ class _OrganizerActivityLogScreenState
                             elevation: 0.5,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: Colors.grey.shade200),
+                              side: BorderSide(color: AppTheme.subtleGray),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.all(14),
@@ -267,7 +267,7 @@ class _OrganizerActivityLogScreenState
                                               style: TextStyle(
                                                 fontSize:
                                                     AppTheme.fontSizeCaption,
-                                                color: Colors.grey.shade600,
+                                                color: AppTheme.slateGray,
                                               ),
                                             ),
                                           ],
@@ -314,7 +314,7 @@ class _OrganizerActivityLogScreenState
                                                 style: TextStyle(
                                                   fontSize:
                                                       AppTheme.fontSizeMicro,
-                                                  color: Colors.grey.shade600,
+                                                  color: AppTheme.slateGray,
                                                 ),
                                               ),
                                             ],

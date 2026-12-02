@@ -59,9 +59,9 @@ Future<void> showStaffCsvDialog(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F7F7),
+                  color: AppTheme.surfaceColor,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E2E2)),
+                  border: Border.all(color: AppTheme.subtleGray),
                 ),
                 child: SelectableText(
                   lines.length > 8 ? '$preview\n…' : preview,
@@ -76,9 +76,9 @@ Future<void> showStaffCsvDialog(
               const SizedBox(height: 10),
               Text(
                 'Nama berkas: $fileName',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.black54,
+                  color: AppTheme.slateGray,
                 ),
               ),
             ],

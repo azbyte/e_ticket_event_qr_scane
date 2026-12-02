@@ -81,7 +81,7 @@ class _CameraScannerViewState extends State<CameraScannerView> {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) widget.onPermissionDenied?.call();
             });
-            return const ColoredBox(color: Colors.black87);
+            return ColoredBox(color: AppTheme.scrim);
           },
         ),
         // Reticle panduan
@@ -94,7 +94,7 @@ class _CameraScannerViewState extends State<CameraScannerView> {
                 Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white30, width: 2),
+                    border: Border.all(color: AppTheme.pureWhite, width: 2),
                   ),
                 ),
                 _corner(
@@ -125,11 +125,11 @@ class _CameraScannerViewState extends State<CameraScannerView> {
                     right: BorderSide(color: Colors.greenAccent, width: 4),
                   ),
                 ),
-                const Center(
+                Center(
                   child: Text(
                     'Arahkan QR ke dalam kotak',
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: AppTheme.onBrand.withValues(alpha: 0.7),
                       fontSize: AppTheme.fontSizeCaption,
                     ),
                   ),

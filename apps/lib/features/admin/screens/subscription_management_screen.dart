@@ -218,7 +218,7 @@ class _SubscriptionManagementScreenState
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.warmLightGray,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -233,7 +233,7 @@ class _SubscriptionManagementScreenState
               Text(
                 '${sub.organizerName} (${sub.organizerEmail})',
                 style: TextStyle(
-                  color: Colors.grey.shade700,
+                  color: AppTheme.neutralStrong,
                   fontSize: AppTheme.fontSizeLabel,
                 ),
               ),
@@ -264,7 +264,7 @@ class _SubscriptionManagementScreenState
                 Text(
                   'Belum ada catatan riwayat perubahan paket.',
                   style: TextStyle(
-                    color: Colors.grey.shade600,
+                    color: AppTheme.slateGray,
                     fontSize: AppTheme.fontSizeCaption,
                   ),
                 )
@@ -272,9 +272,9 @@ class _SubscriptionManagementScreenState
                 ...sub.changeHistory.map(
                   (c) => ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.change_circle_outlined,
-                      color: Color(0xFFC94426),
+                      color: AppTheme.primaryColor,
                     ),
                     title: Text(
                       '${c.fromPlan} → ${c.toPlan}',
@@ -305,7 +305,7 @@ class _SubscriptionManagementScreenState
                 Text(
                   'Belum ada riwayat pembayaran faktur.',
                   style: TextStyle(
-                    color: Colors.grey.shade600,
+                    color: AppTheme.slateGray,
                     fontSize: AppTheme.fontSizeCaption,
                   ),
                 )
@@ -357,7 +357,7 @@ class _SubscriptionManagementScreenState
           Text(
             label,
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: AppTheme.slateGray,
               fontSize: AppTheme.fontSizeLabel,
             ),
           ),
@@ -538,7 +538,7 @@ class _SubscriptionManagementScreenState
                   color: AppTheme.softTerracottaBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.business,
                   color: AppTheme.primaryColor,
                   size: 20,
@@ -553,7 +553,7 @@ class _SubscriptionManagementScreenState
                       sub.organizerName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: AppTheme.fontSizeBody,
                         color: AppTheme.offBlack,
@@ -564,7 +564,7 @@ class _SubscriptionManagementScreenState
                       sub.organizerEmail,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                       ),
@@ -586,7 +586,7 @@ class _SubscriptionManagementScreenState
               Text(
                 'Berakhir: ${_formatDate(sub.endDate)} '
                 '(${sub.remainingDays} hari lagi)',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
                   color: AppTheme.slateGray,
                 ),
@@ -611,7 +611,7 @@ class _SubscriptionManagementScreenState
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.errorColor,
-                    side: const BorderSide(color: AppTheme.errorColor),
+                    side: BorderSide(color: AppTheme.errorColor),
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: () => _showSuspendDialog(sub),

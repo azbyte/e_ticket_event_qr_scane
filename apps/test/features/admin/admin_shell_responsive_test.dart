@@ -20,6 +20,7 @@ import 'package:e_ticket_event_qr_scane/services/notification/notification_servi
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:e_ticket_event_qr_scane/core/theme/theme_provider.dart';
 
 class _FakeAuthService extends AuthService {
   _FakeAuthService(this.userName);
@@ -63,8 +64,14 @@ class _DummyTab extends StatelessWidget {
 }
 
 Widget _wrap(Widget child) {
-  return ChangeNotifierProvider<AuthProvider>(
-    create: (_) => AuthProvider(_FakeAuthService('Sari'))..restoreSession(),
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => AuthProvider(_FakeAuthService('Sari'))..restoreSession(),
+      ),
+      // Halaman Profil memuat kontrol tema sehingga state tema perlu tersedia.
+      ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
+    ],
     child: MaterialApp(theme: AppTheme.lightTheme, home: child),
   );
 }
@@ -133,8 +140,11 @@ void main() {
     final provider = NotificationProvider(notificationService: service);
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<NotificationProvider>.value(
-        value: provider,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<NotificationProvider>.value(value: provider),
+          ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
+        ],
         child: MaterialApp(
           theme: AppTheme.lightTheme,
           home: const AdminShell(

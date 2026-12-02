@@ -411,7 +411,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       Icons.history,
                     ),
                     if (_feeHistory.isEmpty)
-                      const Text(
+                      Text(
                         'Belum ada riwayat perubahan tarif.',
                         style: TextStyle(color: AppTheme.slateGray),
                       )
@@ -429,7 +429,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                   color: AppTheme.softTerracottaBg,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.trending_up,
                                   color: AppTheme.primaryColor,
                                   size: 18,
@@ -438,7 +438,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                               title: Text(
                                 'Komisi: ${h.oldCommissionRate}% -> '
                                 '${h.newCommissionRate}%',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: AppTheme.fontSizeLabel,
                                   color: AppTheme.offBlack,
@@ -448,7 +448,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                 '${h.reason}\nOleh: ${h.actorName} • '
                                 '${h.timestamp.day}/${h.timestamp.month}/'
                                 '${h.timestamp.year}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: AppTheme.fontSizeCaption,
                                   color: AppTheme.slateGray,
                                 ),
@@ -456,7 +456,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                               trailing: h.newFixedFee > 0
                                   ? Text(
                                       'Rp ${h.newFixedFee.toInt()}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         color: AppTheme.offBlack,
                                       ),

@@ -157,7 +157,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                         _buildActionBadge(log.action),
                         Text(
                           log.entityType,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppTheme.slateGray,
                             fontSize: AppTheme.fontSizeCaption,
                             fontWeight: FontWeight.w500,
@@ -171,7 +171,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                       log.details ?? log.action,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: AppTheme.fontSizeLabel,
                         height: 1.35,
@@ -184,7 +184,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               const SizedBox(width: 8),
               Text(
                 _formatDate(log.timestamp),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
                   color: AppTheme.ashGray,
                 ),
@@ -203,7 +203,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 1),
                     child: Icon(
                       Icons.info_outline,
@@ -215,7 +215,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                   Expanded(
                     child: Text(
                       'Alasan: ${log.reason}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
                         height: 1.35,
                         color: AppTheme.warningColor,
@@ -234,7 +234,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                   'Aktor: ${log.actorName} (${log.actorRole})',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppTheme.slateGray,
                     fontSize: AppTheme.fontSizeCaption,
                   ),
@@ -245,7 +245,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                 'ID: ${log.entityId}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppTheme.ashGray,
                   fontFamily: 'monospace',
                   fontSize: AppTheme.fontSizeCaption,

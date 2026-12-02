@@ -99,7 +99,7 @@ class _AssistedRegistrationScreenState
       OrganizerPermission.assistRegistration,
     )) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
             'Akses Ditolak: Anda tidak memiliki izin ASSIST_REGISTRATION.',
           ),
@@ -194,7 +194,7 @@ class _AssistedRegistrationScreenState
             Text(
               'Akun staf Anda tidak memiliki izin "${OrganizerPermission.assistRegistration.code}". Hubungi Penyelenggara untuk meminta hak akses ini.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: TextStyle(color: AppTheme.slateGray),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
@@ -224,13 +224,13 @@ class _AssistedRegistrationScreenState
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAEAEA),
+                color: AppTheme.warmLightGray,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E2E2)),
+                border: Border.all(color: AppTheme.subtleGray),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.support_agent, color: Color(0xFFC94426)),
+                  Icon(Icons.support_agent, color: AppTheme.primaryColor),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -413,7 +413,7 @@ class _AssistedRegistrationScreenState
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
+                color: AppTheme.neutralSoft,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -448,7 +448,7 @@ class _AssistedRegistrationScreenState
                       ),
                       Text(
                         _formatCurrency(grandTotal),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: AppTheme.fontSizeBodyLarge,
                           color: AppTheme.primaryColor,
@@ -500,7 +500,7 @@ class _AssistedRegistrationScreenState
           Text(
             'Pesanan ${result.orderReference} tercatat dengan metode ASSISTED.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade700),
+            style: TextStyle(color: AppTheme.neutralStrong),
           ),
           const SizedBox(height: 24),
 
@@ -508,9 +508,9 @@ class _AssistedRegistrationScreenState
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFFDF3F1),
+              color: AppTheme.softTerracottaBg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E2E2)),
+              border: Border.all(color: AppTheme.subtleGray),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,11 +543,11 @@ class _AssistedRegistrationScreenState
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Nomor Virtual Account:',
                   style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
-                    color: Colors.grey,
+                    color: AppTheme.neutral,
                   ),
                 ),
                 Text(
@@ -575,9 +575,9 @@ class _AssistedRegistrationScreenState
                 const SizedBox(height: 6),
                 Text(
                   'Batas waktu pembayaran: 24 Jam (s/d ${result.vaExpiry?.hour}:${result.vaExpiry?.minute.toString().padLeft(2, '0')} WIB)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeCaption,
-                    color: Colors.grey,
+                    color: AppTheme.neutral,
                   ),
                 ),
               ],
@@ -586,12 +586,12 @@ class _AssistedRegistrationScreenState
           const SizedBox(height: 24),
 
           // Info Note
-          const Text(
+          Text(
             'Catatan: Sesuai aturan PRD (FR-30–35), status pembayaran tetap "pending" sampai peserta menyelesaikan transaksi melalui simulasi atau konfirmasi resmi.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
-              color: Colors.grey,
+              color: AppTheme.neutral,
               fontStyle: FontStyle.italic,
             ),
           ),

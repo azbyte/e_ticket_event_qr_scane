@@ -12,6 +12,7 @@ import 'package:e_ticket_event_qr_scane/services/organizer_events/organizer_even
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:e_ticket_event_qr_scane/core/theme/theme_provider.dart';
 
 class _FakeAuthService extends AuthService {
   @override
@@ -156,8 +157,14 @@ List<EventModel> _sampleEvents() {
 }
 
 Widget _wrapWithAuth(Widget child) {
-  return ChangeNotifierProvider<AuthProvider>(
-    create: (_) => AuthProvider(_FakeAuthService())..restoreSession(),
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => AuthProvider(_FakeAuthService())..restoreSession(),
+      ),
+      // Shell Admin memuat tab Profil yang memakai state tema.
+      ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
+    ],
     child: MaterialApp(theme: AppTheme.lightTheme, home: child),
   );
 }

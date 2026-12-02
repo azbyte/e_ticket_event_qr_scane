@@ -47,26 +47,26 @@ class OrganizerStatTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
-    this.color = AppTheme.primaryColor,
+    this.color,
   });
 
   final String label;
   final String value;
   final IconData icon;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppTheme.pureWhite,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+      border: Border.all(color: AppTheme.scrim.withValues(alpha: 0.06)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 20, color: color),
+        Icon(icon, size: 20, color: color ?? AppTheme.primaryColor),
         const SizedBox(height: 10),
         Text(
           value,
@@ -78,9 +78,9 @@ class OrganizerStatTile extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
-            color: Colors.black54,
+            color: AppTheme.slateGray,
           ),
         ),
       ],
@@ -116,13 +116,13 @@ class OrganizerMiniBarChart extends StatefulWidget {
   const OrganizerMiniBarChart({
     super.key,
     required this.series,
-    this.barColor = AppTheme.primaryColor,
+    this.barColor,
     this.height = 140,
     this.emptyMessage = 'Belum ada data grafik untuk event ini.',
   });
 
   final List<OrganizerEventSalesPoint> series;
-  final Color barColor;
+  final Color? barColor;
   final double height;
   final String emptyMessage;
 
@@ -169,12 +169,12 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.03),
+          color: AppTheme.scrim.withValues(alpha: 0.03),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           widget.emptyMessage,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             color: AppTheme.slateGray,
           ),
@@ -205,7 +205,7 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             _LegendDot(
-              color: widget.barColor,
+              color: widget.barColor ?? AppTheme.primaryColor,
               label: 'Terjual (${OrganizerFormatters.thousands(totalTickets)})',
             ),
             _LegendDot(
@@ -228,7 +228,7 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
                     dateLabel: _shortDate(series[i].date),
                     fullDateLabel: core.DateUtils.formatDate(series[i].date),
                     maxValue: maxValue,
-                    barColor: widget.barColor,
+                    barColor: widget.barColor ?? AppTheme.primaryColor,
                     selected: _selectedIndex == i,
                     onTap: () => setState(() {
                       _selectedIndex = _selectedIndex == i ? null : i;
@@ -249,7 +249,8 @@ class _OrganizerMiniBarChartState extends State<OrganizerMiniBarChart> {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: selectedPoint != null
-                  ? widget.barColor.withValues(alpha: 0.35)
+                  ? (widget.barColor ?? AppTheme.primaryColor)
+                        .withValues(alpha: 0.35)
                   : AppTheme.subtleGray,
             ),
           ),
@@ -300,7 +301,7 @@ class _LegendDot extends StatelessWidget {
       const SizedBox(width: 5),
       Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: AppTheme.fontSizeCaption,
           fontWeight: FontWeight.w600,
           color: AppTheme.offBlack,
@@ -385,7 +386,7 @@ class _ChartDayColumn extends StatelessWidget {
                                   ? barColor.withValues(
                                       alpha: selected ? 1.0 : 0.85,
                                     )
-                                  : Colors.black.withValues(alpha: 0.08),
+                                  : AppTheme.scrim.withValues(alpha: 0.08),
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(5),
                               ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_mode_toggle.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/check_in_provider.dart';
 import '../../../services/organizer_membership/organizer_membership_service.dart';
@@ -121,11 +122,17 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
         foregroundColor: AppTheme.offBlack,
         elevation: 0,
         scrolledUnderElevation: 0,
-        bottom: const PreferredSize(
+        bottom: PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
         ),
         title: const Text('Dashboard Staf Event'),
+        actions: <Widget>[
+          // Staf tidak memiliki tab Profil, sehingga kontrol tema diletakkan di
+          // AppBar dalam bentuk menu ikon yang ringkas.
+          const ThemeModeIconButton(),
+          const SizedBox(width: 4),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -141,11 +148,11 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: AppTheme.errorColor),
+                        side: BorderSide(color: AppTheme.errorColor),
                       ),
                       child: ListTile(
-                        leading: const Icon(Icons.error_outline, color: AppTheme.errorColor),
-                        title: Text(_error!, style: const TextStyle(color: AppTheme.offBlack)),
+                        leading: Icon(Icons.error_outline, color: AppTheme.errorColor),
+                        title: Text(_error!, style: TextStyle(color: AppTheme.offBlack)),
                         trailing: TextButton(
                           onPressed: _loadStaffAssignments,
                           child: const Text('Coba lagi'),
@@ -157,21 +164,21 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: const BorderSide(color: AppTheme.subtleGray),
+                      side: BorderSide(color: AppTheme.subtleGray),
                     ),
                     child: ListTile(
-                      leading: const CircleAvatar(
+                      leading: CircleAvatar(
                         backgroundColor: AppTheme.primaryColor,
-                        child: Icon(Icons.badge, color: AppTheme.pureWhite),
+                        child: Icon(Icons.badge, color: AppTheme.onBrand),
                       ),
                       title: Text(
                         displayName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: AppTheme.offBlack,
                         ),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Penugasan Staf Event',
                         style: TextStyle(color: AppTheme.slateGray),
                       ),
@@ -184,9 +191,9 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: AppTheme.subtleGray),
+                        side: BorderSide(color: AppTheme.subtleGray),
                       ),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Column(
                           children: [

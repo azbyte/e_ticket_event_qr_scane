@@ -140,14 +140,14 @@ class _UnreadBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.errorColor,
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: AppTheme.pureWhite, width: 1.5),
+        border: Border.all(color: AppTheme.onBrand, width: 1.5),
       ),
       child: Text(
         label,
         key: const Key('organizer-notification-badge-label'),
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: AppTheme.pureWhite,
+        style: TextStyle(
+          color: AppTheme.onBrand,
           fontSize: AppTheme.fontSizeMicro,
           height: 1.1,
           fontWeight: FontWeight.w600,

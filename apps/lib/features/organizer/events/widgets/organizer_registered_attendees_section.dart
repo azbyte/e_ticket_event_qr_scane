@@ -192,7 +192,7 @@ class _OrganizerRegisteredAttendeesSectionState
           children: <Widget>[
             _buildHeader(total),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Peserta dan status pembayaran yang tercatat untuk event ini.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
@@ -225,7 +225,7 @@ class _OrganizerRegisteredAttendeesSectionState
       borderRadius: BorderRadius.circular(10),
       border: Border.all(color: AppTheme.warningColor.withValues(alpha: 0.35)),
     ),
-    child: const Row(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Icon(Icons.info_outline, size: 18, color: AppTheme.warningColor),
@@ -270,7 +270,7 @@ class _OrganizerRegisteredAttendeesSectionState
             child: Text(
               searching ? '$total cocok' : '$total peserta',
               key: const Key('event-registered-attendees-count'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.successColor,
@@ -351,7 +351,7 @@ class _OrganizerRegisteredAttendeesSectionState
               fontSize: AppTheme.fontSizeCaption,
               fontWeight: FontWeight.w500,
               letterSpacing: 0.3,
-              color: Colors.grey.shade600,
+              color: AppTheme.slateGray,
             ),
           ),
         ),
@@ -374,7 +374,7 @@ class _OrganizerRegisteredAttendeesSectionState
             'Menampilkan ${page.registrations.length} dari '
             '${page.totalCount} peserta yang cocok. Unduh CSV untuk data '
             'lengkap.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               color: AppTheme.slateGray,
             ),
@@ -427,12 +427,12 @@ class _OrganizerRegisteredAttendeesSectionState
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Icon(Icons.error_outline, size: 18, color: AppTheme.errorColor),
+        Icon(Icons.error_outline, size: 18, color: AppTheme.errorColor),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             'Data peserta gagal dimuat: $message',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               color: AppTheme.errorColor,
             ),
@@ -524,7 +524,7 @@ class _RegistrationRow extends StatelessWidget {
           key: Key('registered-attendee-name-$index'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeBody,
             fontWeight: FontWeight.w600,
             color: AppTheme.offBlack,
@@ -536,7 +536,7 @@ class _RegistrationRow extends StatelessWidget {
           key: Key('registered-attendee-email-$index'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             color: AppTheme.slateGray,
           ),
@@ -546,7 +546,7 @@ class _RegistrationRow extends StatelessWidget {
           Text(
             dynamicAnswers.join(' · '),
             key: Key('registered-attendee-fields-$index'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppTheme.fontSizeCaption,
               color: AppTheme.slateGray,
             ),
@@ -563,7 +563,7 @@ class _RegistrationRow extends StatelessWidget {
           key: Key('registered-attendee-ticket-$index'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             fontWeight: FontWeight.w600,
             color: AppTheme.primaryColor,
@@ -587,7 +587,7 @@ class _RegistrationRow extends StatelessWidget {
           key: Key('registered-attendee-time-$index'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             color: AppTheme.slateGray,
           ),
@@ -597,7 +597,7 @@ class _RegistrationRow extends StatelessWidget {
           key: Key('registered-attendee-payment-started-$index'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             color: AppTheme.slateGray,
           ),
@@ -607,7 +607,7 @@ class _RegistrationRow extends StatelessWidget {
           key: Key('registered-attendee-payment-completed-$index'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
             color: AppTheme.slateGray,
           ),
@@ -637,7 +637,7 @@ class _RegistrationRow extends StatelessWidget {
             ),
             child: Text(
               '${registration.registrationSequence ?? index}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.slateGray,

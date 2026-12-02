@@ -290,7 +290,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Icon(icon, size: 64, color: color ?? Colors.grey.shade500),
+          Icon(icon, size: 64, color: color ?? AppTheme.textMuted),
           const SizedBox(height: 16),
           Text(
             title,
@@ -304,7 +304,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade700),
+            style: TextStyle(color: AppTheme.neutralStrong),
           ),
           const SizedBox(height: 20),
           ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
@@ -334,7 +334,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
               'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
-                color: Colors.grey.shade600,
+                color: AppTheme.slateGray,
               ),
             ),
             const SizedBox(height: 12),
@@ -343,12 +343,12 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 key: const Key('public-registration-empty-tickets'),
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: AppTheme.neutralSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
+                child: Text(
                   'Belum ada kategori tiket yang dapat dipesan.',
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: AppTheme.neutral),
                 ),
               )
             else
@@ -360,7 +360,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
               'Tidak perlu akun. E-ticket dikirim ke email yang diisi.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
-                color: Colors.grey.shade600,
+                color: AppTheme.slateGray,
               ),
             ),
             const SizedBox(height: 14),
@@ -381,9 +381,9 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 return Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
+                    color: AppTheme.neutralSoft,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppTheme.warmLightGray),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,7 +395,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           Expanded(
                             child: Text(
                               selected?.name ?? 'Belum memilih tiket',
-                              style: TextStyle(color: Colors.grey.shade700),
+                              style: TextStyle(color: AppTheme.neutralStrong),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -411,7 +411,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           Expanded(
                             child: Text(
                               'Biaya admin (10%)',
-                              style: TextStyle(color: Colors.grey.shade700),
+                              style: TextStyle(color: AppTheme.neutralStrong),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -439,7 +439,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           Text(
                             hasSelection ? _priceLabel(grandTotal) : 'Rp 0',
                             key: const Key('public-registration-grand-total'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: AppTheme.primaryColor,
                             ),
@@ -455,7 +455,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                             : 'Tiket gratis tidak dikenakan biaya admin.',
                         style: TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
-                          color: Colors.grey.shade600,
+                          color: AppTheme.slateGray,
                         ),
                       ),
                     ],
@@ -508,7 +508,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
     ),
     child: Row(
       children: <Widget>[
-        const Icon(Icons.event, color: AppTheme.primaryColor, size: 34),
+        Icon(Icons.event, color: AppTheme.primaryColor, size: 34),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -526,14 +526,14 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 core.DateUtils.formatDateTime(event.startDateTime),
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.grey.shade700,
+                  color: AppTheme.neutralStrong,
                 ),
               ),
               Text(
                 event.location ?? event.onlineUrl ?? 'Online',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.grey.shade700,
+                  color: AppTheme.neutralStrong,
                 ),
               ),
             ],
@@ -565,10 +565,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: available ? Colors.white : Colors.grey.shade100,
+            color: available ? AppTheme.pureWhite : AppTheme.neutralSoft,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? AppTheme.primaryColor : Colors.grey.shade300,
+              color: selected ? AppTheme.primaryColor : AppTheme.warmLightGray,
               width: selected ? 1.6 : 1,
             ),
           ),
@@ -578,7 +578,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 selected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                color: available ? AppTheme.primaryColor : Colors.grey.shade400,
+                color: available ? AppTheme.primaryColor : AppTheme.textMuted,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -590,7 +590,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: AppTheme.fontSizeBodyLarge,
-                        color: available ? Colors.black87 : Colors.grey,
+                        color: available ? AppTheme.offBlack : AppTheme.neutral,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -600,7 +600,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           : 'Tidak tersedia',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeCaption,
-                        color: available ? Colors.grey.shade600 : Colors.red,
+                        color: available ? AppTheme.slateGray : Colors.red,
                       ),
                     ),
                   ],
@@ -610,7 +610,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 _priceLabel(type.price),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: available ? AppTheme.primaryColor : Colors.grey,
+                  color: available ? AppTheme.primaryColor : AppTheme.neutral,
                 ),
               ),
             ],

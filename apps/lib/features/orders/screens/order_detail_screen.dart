@@ -107,14 +107,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ? Colors.green.shade50
                         : isPending
                         ? Colors.amber.shade50
-                        : Colors.grey.shade100,
+                        : AppTheme.neutralSoft,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isPaid
                           ? Colors.green.shade200
                           : isPending
                           ? Colors.amber.shade300
-                          : Colors.grey.shade300,
+                          : AppTheme.warmLightGray,
                     ),
                   ),
                   child: Row(
@@ -129,7 +129,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             ? Colors.green
                             : isPending
                             ? Colors.amber.shade800
-                            : Colors.grey.shade700,
+                            : AppTheme.neutralStrong,
                         size: 30,
                       ),
                       const SizedBox(width: 14),
@@ -150,7 +150,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     ? Colors.green.shade900
                                     : isPending
                                     ? Colors.amber.shade900
-                                    : Colors.grey.shade800,
+                                    : AppTheme.neutralDeep,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -158,7 +158,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               'Nomor Pesanan: ${order.id}',
                               style: TextStyle(
                                 fontSize: AppTheme.fontSizeCaption,
-                                color: Colors.grey.shade700,
+                                color: AppTheme.neutralStrong,
                               ),
                             ),
                           ],
@@ -182,9 +182,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppTheme.warmLightGray),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,14 +202,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           Icon(
                             Icons.calendar_today,
                             size: 14,
-                            color: Colors.grey.shade600,
+                            color: AppTheme.slateGray,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             'Dibuat: ${app_date.DateUtils.formatDateTime(order.createdAt)}',
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeCaption,
-                              color: Colors.grey.shade600,
+                              color: AppTheme.slateGray,
                             ),
                           ),
                         ],
@@ -232,9 +232,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppTheme.warmLightGray),
                   ),
                   child: Column(
                     children: [
@@ -249,7 +249,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   color: AppTheme.softTerracottaBg,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.confirmation_number_outlined,
                                   color: AppTheme.primaryColor,
                                   size: 20,
@@ -271,7 +271,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                       '${item.quantity} x ${_formatCurrency(item.unitPrice)}',
                                       style: TextStyle(
                                         fontSize: AppTheme.fontSizeCaption,
-                                        color: Colors.grey.shade600,
+                                        color: AppTheme.slateGray,
                                       ),
                                     ),
                                   ],
@@ -389,14 +389,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(color: Colors.grey.shade600, fontSize: fontSize),
+          style: TextStyle(color: AppTheme.slateGray, fontSize: fontSize),
         ),
         Text(
           value,
           style: TextStyle(
             fontWeight: isBold ? FontWeight.w700 : FontWeight.normal,
             fontSize: fontSize,
-            color: color ?? Colors.black87,
+            color: color ?? AppTheme.offBlack,
           ),
         ),
       ],

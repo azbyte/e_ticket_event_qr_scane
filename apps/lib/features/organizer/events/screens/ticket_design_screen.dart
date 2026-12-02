@@ -41,12 +41,12 @@ class TicketDesignScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Desain ini dipakai saat tiket peserta diterbitkan (PDF + lampiran '
           'email). Bila tidak ada desain khusus, sistem memakai desain default.',
           style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
-            color: Colors.black54,
+            color: AppTheme.slateGray,
           ),
         ),
         const SizedBox(height: 12),

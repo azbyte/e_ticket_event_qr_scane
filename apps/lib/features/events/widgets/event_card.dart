@@ -38,7 +38,7 @@ class EventCard extends StatelessWidget {
                 Container(
                   height: 140,
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppTheme.warmLightGray,
                   ),
                   child: event.posterUrl != null && event.posterUrl!.isNotEmpty
@@ -83,7 +83,7 @@ class EventCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.7),
+                      color: AppTheme.scrim.withValues(alpha: 0.7),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -134,7 +134,7 @@ class EventCard extends StatelessWidget {
                   // Date row
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_today_outlined,
                         size: 15,
                         color: AppTheme.primaryColor,
@@ -145,7 +145,7 @@ class EventCard extends StatelessWidget {
                           app_date.DateUtils.formatDateTime(
                             event.startDateTime,
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
@@ -157,7 +157,7 @@ class EventCard extends StatelessWidget {
                   // Location row
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on_outlined,
                         size: 16,
                         color: AppTheme.primaryDarkColor,
@@ -171,7 +171,7 @@ class EventCard extends StatelessWidget {
                                   : 'Lokasi diumumkan'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
@@ -224,18 +224,18 @@ class EventCard extends StatelessWidget {
 
   Widget _buildBannerFallback() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppTheme.secondaryColor, AppTheme.primaryColor],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Center(
+      child: Center(
         child: Icon(
           Icons.confirmation_number_outlined,
           size: 48,
-          color: Colors.white70,
+          color: AppTheme.onBrand.withValues(alpha: 0.7),
         ),
       ),
     );

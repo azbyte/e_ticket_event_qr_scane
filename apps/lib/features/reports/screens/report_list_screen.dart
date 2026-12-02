@@ -130,7 +130,7 @@ class _ReportListScreenState extends State<ReportListScreen> {
                             Icon(
                               Icons.assignment_outlined,
                               size: 64,
-                              color: Colors.grey.shade400,
+                              color: AppTheme.textMuted,
                             ),
                             const SizedBox(height: 12),
                             const Text(
@@ -187,7 +187,7 @@ class _ReportListScreenState extends State<ReportListScreen> {
                                       'Kategori: ${item.category}',
                                       style: TextStyle(
                                         fontSize: AppTheme.fontSizeCaption,
-                                        color: Colors.grey.shade700,
+                                        color: AppTheme.neutralStrong,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
@@ -206,26 +206,26 @@ class _ReportListScreenState extends State<ReportListScreen> {
                                       children: [
                                         Text(
                                           'Diajukan: ${item.createdAt.day}/${item.createdAt.month}/${item.createdAt.year}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: AppTheme.fontSizeCaption,
-                                            color: Colors.grey,
+                                            color: AppTheme.neutral,
                                           ),
                                         ),
-                                        const Row(
+                                        Row(
                                           children: [
                                             Text(
                                               'Lacak Status',
                                               style: TextStyle(
                                                 fontSize:
                                                     AppTheme.fontSizeCaption,
-                                                color: Color(0xFFC94426),
+                                                color: AppTheme.primaryColor,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
                                             Icon(
                                               Icons.chevron_right,
                                               size: 16,
-                                              color: Color(0xFFC94426),
+                                              color: AppTheme.primaryColor,
                                             ),
                                           ],
                                         ),
@@ -268,13 +268,13 @@ class _ReportListScreenState extends State<ReportListScreen> {
         label = 'Resolved';
         break;
       case AppConstants.reportStatusClosed:
-        bg = Colors.grey.shade100;
-        fg = Colors.grey.shade800;
+        bg = AppTheme.subtleGray;
+        fg = AppTheme.neutralDeep;
         label = 'Closed';
         break;
       default:
-        bg = const Color(0xFFEAEAEA);
-        fg = const Color(0xFF181818);
+        bg = AppTheme.warmLightGray;
+        fg = AppTheme.offBlack;
         label = status;
     }
 

@@ -30,7 +30,7 @@ class ScanResultScreen extends StatelessWidget {
       statusTitle = 'CHECK-IN BERHASIL';
       statusSubtitle = 'Tiket valid dan kehadiran berhasil diverifikasi.';
     } else if (rawStatus == 'queued_offline') {
-      headerColor = const Color(0xFF1E1E1E);
+      headerColor = AppTheme.brandInk;
       headerIcon = Icons.cloud_queue;
       statusTitle = 'TERSINKRON OFFLINE';
       statusSubtitle =
@@ -133,7 +133,7 @@ class ScanResultScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeBody,
-                      color: Colors.grey.shade800,
+                      color: AppTheme.neutralDeep,
                     ),
                   ),
                 ],
@@ -258,8 +258,8 @@ class ScanResultScreen extends StatelessWidget {
           width: 130,
           child: Text(
             label,
-            style: const TextStyle(
-              color: Colors.grey,
+            style: TextStyle(
+              color: AppTheme.neutral,
               fontSize: AppTheme.fontSizeLabel,
             ),
           ),
@@ -271,7 +271,7 @@ class ScanResultScreen extends StatelessWidget {
               fontSize: AppTheme.fontSizeBody,
               fontWeight: FontWeight.w600,
               fontFamily: isCode ? 'monospace' : null,
-              color: isCode ? const Color(0xFFC94426) : null,
+              color: isCode ? AppTheme.primaryColor : null,
             ),
           ),
         ),

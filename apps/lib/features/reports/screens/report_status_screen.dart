@@ -168,7 +168,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                       Text(
                         'Kategori: ${_report!.category}',
                         style: TextStyle(
-                          color: Colors.grey.shade700,
+                          color: AppTheme.neutralStrong,
                           fontSize: AppTheme.fontSizeLabel,
                         ),
                       ),
@@ -228,9 +228,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
+                          color: AppTheme.neutralSoft,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade200),
+                          border: Border.all(color: AppTheme.warmLightGray),
                         ),
                         child: Text(
                           _report!.description,
@@ -243,16 +243,16 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                       if (_report!.orderReference.isNotEmpty)
                         Text(
                           'No. Referensi Pesanan: ${_report!.orderReference}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeCaption,
-                            color: Colors.grey,
+                            color: AppTheme.neutral,
                           ),
                         ),
                       Text(
                         'Email Pelapor: ${_report!.contactEmail ?? "-"}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
-                          color: Colors.grey,
+                          color: AppTheme.neutral,
                         ),
                       ),
                       if (_report!.handledBy != null)
@@ -289,7 +289,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               radius: 12,
               backgroundColor: isCompleted
                   ? Colors.green
-                  : Colors.grey.shade300,
+                  : AppTheme.warmLightGray,
               child: Icon(
                 isCompleted ? Icons.check : Icons.circle,
                 size: 14,
@@ -300,7 +300,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               Container(
                 width: 2,
                 height: 36,
-                color: isCompleted ? Colors.green : Colors.grey.shade300,
+                color: isCompleted ? Colors.green : AppTheme.warmLightGray,
               ),
           ],
         ),
@@ -314,7 +314,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: AppTheme.fontSizeBody,
-                  color: isCompleted ? Colors.black87 : Colors.grey,
+                  color: isCompleted ? AppTheme.offBlack : AppTheme.neutral,
                 ),
               ),
               const SizedBox(height: 2),
@@ -322,7 +322,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                 subtitle,
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.slateGray,
                 ),
               ),
               if (!isLast) const SizedBox(height: 12),
@@ -355,13 +355,13 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
         label = 'Resolved';
         break;
       case AppConstants.reportStatusClosed:
-        bg = Colors.grey.shade100;
-        fg = Colors.grey.shade800;
+        bg = AppTheme.subtleGray;
+        fg = AppTheme.neutralDeep;
         label = 'Closed';
         break;
       default:
-        bg = const Color(0xFFEAEAEA);
-        fg = const Color(0xFF181818);
+        bg = AppTheme.warmLightGray;
+        fg = AppTheme.offBlack;
         label = status;
     }
 

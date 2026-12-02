@@ -79,7 +79,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.upgrade, color: Color(0xFFC94426)),
+            Icon(Icons.upgrade, color: AppTheme.primaryColor),
             const SizedBox(width: 8),
             Text('Pilih Paket ${plan.name}'),
           ],
@@ -90,11 +90,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           children: [
             Text('Biaya: ${plan.priceDescription}'),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Catatan: Ini adalah alur simulasi UI prototype (Tahap 0). Tidak ada penagihan uang nyata.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
-                color: Colors.grey,
+                color: AppTheme.neutral,
               ),
             ),
             const SizedBox(height: 12),
@@ -216,19 +216,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           // Current Subscription Banner
           if (_subscription != null)
             Card(
-              color: const Color(0xFFFDF3F1),
+              color: AppTheme.softTerracottaBg,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFFE2E2E2)),
+                side: BorderSide(color: AppTheme.subtleGray),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 24,
-                      backgroundColor: Color(0xFFC94426),
+                      backgroundColor: AppTheme.primaryColor,
                       child: Icon(Icons.verified, color: Colors.white),
                     ),
                     const SizedBox(width: 14),
@@ -271,7 +271,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                             'Sisa masa aktif: ${_subscription!.remainingDays} hari (hingga ${_subscription!.endDate.day}/${_subscription!.endDate.month}/${_subscription!.endDate.year})',
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeCaption,
-                              color: Colors.grey.shade700,
+                              color: AppTheme.neutralStrong,
                             ),
                           ),
                         ],
@@ -296,13 +296,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             return Card(
               margin: const EdgeInsets.only(bottom: 14),
               elevation: 0,
-              color: const Color(0xFFFFFFFF),
+              color: AppTheme.pureWhite,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
                 side: BorderSide(
                   color: isCurrent
-                      ? const Color(0xFFC94426)
-                      : const Color(0xFFE2E2E2),
+                      ? AppTheme.primaryColor
+                      : AppTheme.subtleGray,
                   width: isCurrent ? 2 : 1,
                 ),
               ),
@@ -316,10 +316,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       children: [
                         Text(
                           p.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeCardHeading,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF181818),
+                            color: AppTheme.offBlack,
                           ),
                         ),
                         Container(
@@ -329,8 +329,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           ),
                           decoration: BoxDecoration(
                             color: isCurrent
-                                ? const Color(0xFFFDF3F1)
-                                : const Color(0xFFEAEAEA),
+                                ? AppTheme.softTerracottaBg
+                                : AppTheme.warmLightGray,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -339,8 +339,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                               fontSize: AppTheme.fontSizeCaption,
                               fontWeight: FontWeight.w600,
                               color: isCurrent
-                                  ? const Color(0xFFC94426)
-                                  : const Color(0xFF7A7A7A),
+                                  ? AppTheme.primaryColor
+                                  : AppTheme.slateGray,
                             ),
                           ),
                         ),
@@ -351,7 +351,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       p.priceDescription,
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeLabel,
-                        color: Colors.grey.shade800,
+                        color: AppTheme.neutralDeep,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -405,7 +405,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             Icon(
               Icons.receipt_long_outlined,
               size: 64,
-              color: Colors.grey.shade400,
+              color: AppTheme.textMuted,
             ),
             const SizedBox(height: 12),
             const Text('Belum ada riwayat transaksi paket.'),

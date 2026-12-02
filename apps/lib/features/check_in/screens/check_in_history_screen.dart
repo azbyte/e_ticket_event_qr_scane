@@ -126,7 +126,7 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
                             Icon(
                               Icons.history_toggle_off,
                               size: 64,
-                              color: Colors.grey.shade400,
+                              color: AppTheme.textMuted,
                             ),
                             const SizedBox(height: 12),
                             const Text('Belum ada log check-in.'),

@@ -443,8 +443,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: <Color>[
-                              AppTheme.pureWhite.withValues(alpha: 0.16),
-                              AppTheme.pureWhite.withValues(alpha: 0),
+                              AppTheme.onBrand.withValues(alpha: 0.16),
+                              AppTheme.onBrand.withValues(alpha: 0),
                             ],
                           ),
                         ),
@@ -462,7 +462,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppTheme.pureWhite.withValues(alpha: 0.14),
+                            color: AppTheme.onBrand.withValues(alpha: 0.14),
                             width: 1.4,
                           ),
                         ),
@@ -482,8 +482,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                 'Selamat datang, $name',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.pureWhite,
+                                style: TextStyle(
+                                  color: AppTheme.onBrand,
                                   fontSize: AppTheme.fontSizePageTitle,
                                   fontWeight: FontWeight.w600,
                                   height: 1.15,
@@ -496,7 +496,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: AppTheme.pureWhite.withValues(
+                                  color: AppTheme.onBrand.withValues(
                                     alpha: 0.94,
                                   ),
                                   fontSize: AppTheme.fontSizeBody,
@@ -512,12 +512,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: AppTheme.pureWhite.withValues(alpha: 0.18),
+                              color: AppTheme.onBrand.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.admin_panel_settings,
-                              color: AppTheme.pureWhite,
+                              color: AppTheme.onBrand,
                               size: 26,
                             ),
                           ),
@@ -546,7 +546,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           final stacked = constraints.maxWidth < 420;
           final label = Row(
             mainAxisSize: MainAxisSize.min,
-            children: const <Widget>[
+            children: <Widget>[
               Icon(
                 Icons.date_range_outlined,
                 size: 18,
@@ -619,7 +619,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               backgroundColor: AppTheme.softPeachBg,
               child: Text(
                 name.isNotEmpty ? name[0].toUpperCase() : 'A',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppTheme.fontSizeLabel,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.primaryColor,
@@ -769,7 +769,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                     ),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.approval,
                                     color: AppTheme.warningColor,
                                     size: 20,
@@ -783,14 +783,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                     children: <Widget>[
                                       Text(
                                         '$pendingCount event perlu dimoderasi',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w600,
                                           color: AppTheme.offBlack,
                                           fontSize: AppTheme.fontSizeBody,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
-                                      const Text(
+                                      Text(
                                         'Menunggu persetujuan agar event '
                                         'dapat ditayangkan.',
                                         style: TextStyle(
@@ -926,7 +926,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        const Text(
+                                        Text(
                                           'TOTAL PENDAPATAN PLATFORM',
                                           style: TextStyle(
                                             fontSize: AppTheme.fontSizeCaption,
@@ -944,7 +944,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: AppTheme.fontSizeMetric,
                                             fontWeight: FontWeight.w700,
                                             letterSpacing: -0.4,
@@ -962,7 +962,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       color: AppTheme.softGreenBg,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.account_balance_wallet,
                                       color: AppTheme.successColor,
                                       size: 22,
@@ -1063,7 +1063,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               if (note != null)
                 Text(
                   note,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppTheme.fontSizeMicro,
                     color: AppTheme.ashGray,
                   ),
@@ -1106,7 +1106,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
+          Text(
             'Distribusi Status Event Platform',
             style: TextStyle(
               fontWeight: FontWeight.w600,
@@ -1116,7 +1116,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const SizedBox(height: 12),
           if (distributionTotal == 0)
-            const Text(
+            Text(
               'Belum ada event pada database.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
@@ -1181,7 +1181,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ],
           ),
           const Divider(height: 24),
-          const Text(
+          Text(
             'Tren Penjualan & Pendapatan',
             style: TextStyle(
               fontWeight: FontWeight.w600,
@@ -1191,7 +1191,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const SizedBox(height: 12),
           if (trends.isEmpty)
-            const Text(
+            Text(
               'Belum ada transaksi pada database.',
               style: TextStyle(
                 fontSize: AppTheme.fontSizeCaption,
@@ -1263,17 +1263,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Container(
           width: 28,
           height: 60 * fillPct,
-          decoration: const BoxDecoration(
-            color: Color(0xFFC94426),
+          decoration: BoxDecoration(
+            color: AppTheme.primaryColor,
             borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
           ),
         ),
         const SizedBox(height: 6),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
-            color: Colors.grey,
+            color: AppTheme.neutral,
           ),
         ),
       ],

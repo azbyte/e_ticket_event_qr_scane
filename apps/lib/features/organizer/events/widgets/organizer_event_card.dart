@@ -95,7 +95,7 @@ class OrganizerEventCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.calendar_today_outlined,
                         size: 15,
                         color: AppTheme.primaryColor,
@@ -104,7 +104,7 @@ class OrganizerEventCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           core.DateUtils.formatDateTime(event.startDateTime),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
@@ -126,7 +126,7 @@ class OrganizerEventCard extends StatelessWidget {
                           location,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
@@ -191,7 +191,7 @@ class OrganizerEventCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         'Kelola Event',
                         style: TextStyle(
                           fontSize: AppTheme.fontSizeLabel,
@@ -200,7 +200,7 @@ class OrganizerEventCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_ios,
                         size: 12,
                         color: AppTheme.primaryColor,
@@ -309,19 +309,19 @@ class _MetaChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.04),
+      color: AppTheme.scrim.withValues(alpha: 0.04),
       borderRadius: BorderRadius.circular(8),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: 13, color: Colors.black54),
+        Icon(icon, size: 13, color: AppTheme.slateGray),
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppTheme.fontSizeCaption,
-            color: Colors.black54,
+            color: AppTheme.slateGray,
           ),
         ),
       ],
