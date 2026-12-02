@@ -11,6 +11,82 @@ import '../navigation/app_page_transitions.dart';
 class AppTheme {
   AppTheme._();
 
+  // Central typography scale.
+  // Existing layouts keep their dimensions; these styles only normalize text
+  // hierarchy across Admin, Organizer, Staff, and public screens.
+  static const TextTheme textTheme = TextTheme(
+    displayLarge: TextStyle(
+      fontSize: 32,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+    ),
+    displayMedium: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      height: 1.25,
+    ),
+    headlineLarge: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      height: 1.25,
+    ),
+    headlineMedium: TextStyle(
+      fontSize: 24,
+      fontWeight: FontWeight.w700,
+      height: 1.3,
+    ),
+    headlineSmall: TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+    ),
+    titleLarge: TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+    ),
+    titleMedium: TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+    ),
+    titleSmall: TextStyle(
+      fontSize: 17,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+    ),
+    bodyLarge: TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w400,
+      height: 1.45,
+    ),
+    bodyMedium: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w400,
+      height: 1.45,
+    ),
+    bodySmall: TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      height: 1.45,
+    ),
+    labelLarge: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+    ),
+    labelMedium: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      height: 1.35,
+    ),
+    labelSmall: TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w400,
+      height: 1.45,
+    ),
+  );
+
   // Brand & Primary Palette
   static const Color primaryColor = Color(0xFFC94426); // Terracotta Red
   static const Color primaryDarkColor = Color(0xFFA8351C); // Deep Terracotta
@@ -112,6 +188,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: surfaceColor,
+      textTheme: textTheme,
       // Animasi perpindahan halaman yang konsisten untuk seluruh aplikasi.
       // MaterialPageRoute di semua layar otomatis memakai transisi ini tanpa
       // mengubah route, parameter, maupun nilai kembaliannya. iOS/macOS tetap
@@ -138,6 +215,7 @@ class AppTheme {
           color: offBlack,
           fontSize: 18,
           fontWeight: FontWeight.w700,
+          height: 1.35,
         ),
         shape: Border(bottom: BorderSide(color: subtleGray, width: 1)),
       ),
@@ -163,7 +241,11 @@ class AppTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            height: 1.35,
+          ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -175,7 +257,11 @@ class AppTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            height: 1.35,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -187,13 +273,21 @@ class AppTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            height: 1.35,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primaryColor,
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            height: 1.35,
+          ),
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -216,22 +310,46 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
               color: pureWhite,
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
+              height: 1.35,
             );
           }
           return const TextStyle(
             color: ashGray,
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w500,
+            height: 1.35,
           );
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: pureWhite,
-        labelStyle: const TextStyle(color: slateGray),
-        hintStyle: const TextStyle(color: ashGray),
+        labelStyle: const TextStyle(
+          color: slateGray,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          height: 1.35,
+        ),
+        hintStyle: const TextStyle(
+          color: ashGray,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          height: 1.35,
+        ),
+        helperStyle: const TextStyle(
+          color: slateGray,
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          height: 1.45,
+        ),
+        errorStyle: const TextStyle(
+          color: errorColor,
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          height: 1.45,
+        ),
         prefixIconColor: slateGray,
         suffixIconColor: slateGray,
         contentPadding: const EdgeInsets.symmetric(
@@ -267,11 +385,13 @@ class AppTheme {
           color: offBlack,
           fontSize: 12,
           fontWeight: FontWeight.w600,
+          height: 1.35,
         ),
         secondaryLabelStyle: const TextStyle(
           color: primaryColor,
           fontSize: 12,
           fontWeight: FontWeight.w600,
+          height: 1.35,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
@@ -280,6 +400,16 @@ class AppTheme {
         unselectedLabelColor: slateGray,
         indicatorColor: primaryColor,
         dividerColor: subtleGray,
+        labelStyle: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          height: 1.35,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          height: 1.35,
+        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: pureWhite,
@@ -340,7 +470,12 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: warmLightGray,
-        contentTextStyle: const TextStyle(color: offBlack),
+        contentTextStyle: const TextStyle(
+          color: offBlack,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          height: 1.45,
+        ),
         actionTextColor: primaryDarkColor,
         behavior: SnackBarBehavior.floating,
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
