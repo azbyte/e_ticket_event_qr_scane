@@ -1,19 +1,10 @@
 /// Administrative audit log service (PRD Section 6.11, FR-104, FR-105, FR-106).
 library;
 
-import 'package:flutter/widgets.dart';
-
 import '../../core/config/app_config.dart';
+import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
 import '../../models/admin/admin_audit_log_model.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 class AdminAuditLogService {
   AdminAuditLogService._internal();
@@ -95,7 +86,7 @@ class AdminAuditLogService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       try {
         final query = <String, String>{};
         if (actionFilter != null &&
@@ -200,7 +191,7 @@ class AdminAuditLogService {
     String? details,
     Map<String, dynamic>? metadata,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) return;
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) return;
 
     final entry = AdminAuditLogEntry(
       id: 'aud-${DateTime.now().millisecondsSinceEpoch}',
