@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_mode_toggle.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../shell/organizer_content_frame.dart';
@@ -79,8 +80,8 @@ class OrganizerProfileScreen extends StatelessWidget {
                         child: Text(
                           initial,
                           style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.pureWhite,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.onBrand,
                           ),
                         ),
                       ),
@@ -92,7 +93,7 @@ class OrganizerProfileScreen extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
                         color: AppTheme.offBlack,
                       ),
@@ -103,8 +104,8 @@ class OrganizerProfileScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeLabel,
                         color: AppTheme.slateGray,
                       ),
                     ),
@@ -174,12 +175,21 @@ class OrganizerProfileScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    _buildSectionTitle(theme, 'Tampilan'),
+                    const SizedBox(height: 8),
+                    _buildCard(
+                      child: const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: ThemeModeToggle(),
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         backgroundColor: AppTheme.pureWhite,
                         foregroundColor: AppTheme.errorColor,
-                        side: const BorderSide(color: AppTheme.errorColor),
+                        side: BorderSide(color: AppTheme.errorColor),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -215,8 +225,8 @@ class OrganizerProfileScreen extends StatelessWidget {
     return Text(
       title,
       style: theme.textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 15.5,
+        fontWeight: FontWeight.w600,
+        fontSize: AppTheme.fontSizeBodyLarge,
         letterSpacing: -0.2,
         color: AppTheme.offBlack,
       ),
@@ -232,9 +242,9 @@ class OrganizerProfileScreen extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
+        style: TextStyle(
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
           color: AppTheme.primaryColor,
         ),
       ),
@@ -250,7 +260,7 @@ class OrganizerProfileScreen extends StatelessWidget {
       leading: Icon(icon, color: AppTheme.primaryColor),
       title: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppTheme.offBlack,
           fontWeight: FontWeight.w600,
         ),
@@ -259,7 +269,7 @@ class OrganizerProfileScreen extends StatelessWidget {
         value,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: AppTheme.slateGray),
+        style: TextStyle(color: AppTheme.slateGray),
       ),
     );
   }
@@ -274,16 +284,16 @@ class OrganizerProfileScreen extends StatelessWidget {
       leading: Icon(icon, color: AppTheme.primaryColor),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w600,
           color: AppTheme.offBlack,
         ),
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(color: AppTheme.slateGray),
+        style: TextStyle(color: AppTheme.slateGray),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.chevron_right,
         size: 20,
         color: AppTheme.slateGray,
@@ -299,7 +309,7 @@ class _CardDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(
+    return Divider(
       height: 1,
       thickness: 1,
       color: AppTheme.subtleGray,

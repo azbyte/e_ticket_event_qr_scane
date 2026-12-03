@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../routes/app_routes.dart';
+import '../../../core/theme/app_theme.dart';
 
 class AccessDeniedScreen extends StatelessWidget {
   const AccessDeniedScreen({
@@ -54,17 +55,17 @@ class AccessDeniedScreen extends StatelessWidget {
               Text(
                 'Akses Ditolak',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red.shade900,
-                    ),
+                  fontWeight: FontWeight.w600,
+                  color: Colors.red.shade900,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
                 effectiveMessage,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade700,
+                  fontSize: AppTheme.fontSizeBody,
+                  color: AppTheme.neutralStrong,
                   height: 1.5,
                 ),
               ),
@@ -73,8 +74,8 @@ class AccessDeniedScreen extends StatelessWidget {
                 'Pastikan Anda masuk dengan akun yang memiliki hak akses dan telah diundang ke event ini.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey.shade500,
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.textMuted,
                 ),
               ),
               const SizedBox(height: 32),
@@ -83,7 +84,11 @@ class AccessDeniedScreen extends StatelessWidget {
                 label: const Text('Kembali ke Halaman Utama'),
                 onPressed: () {
                   final target = effectiveReturnRoute ?? AppRoutes.home;
-                  Navigator.pushNamedAndRemoveUntil(context, target, (_) => false);
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    target,
+                    (_) => false,
+                  );
                 },
               ),
             ],

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_mode_toggle.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../shell/admin_content_frame.dart';
@@ -57,9 +58,7 @@ class AdminProfileScreen extends StatelessWidget {
                   32,
                 ),
                 children: <Widget>[
-                  if (embedded) ...<Widget>[
-                    const SizedBox(height: 16),
-                  ],
+                  if (embedded) ...<Widget>[const SizedBox(height: 16)],
                   Center(
                     child: CircleAvatar(
                       key: const Key('admin-profile-avatar'),
@@ -68,8 +67,8 @@ class AdminProfileScreen extends StatelessWidget {
                       child: Text(
                         initial,
                         style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.pureWhite,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.onBrand,
                         ),
                       ),
                     ),
@@ -81,7 +80,7 @@ class AdminProfileScreen extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                       color: AppTheme.offBlack,
                     ),
@@ -92,8 +91,8 @@ class AdminProfileScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeLabel,
                       color: AppTheme.slateGray,
                     ),
                   ),
@@ -187,12 +186,19 @@ class AdminProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  const AdminSectionHeader(title: 'Tampilan Aplikasi'),
+                  const SizedBox(height: 8),
+                  AdminCard(
+                    padding: const EdgeInsets.all(12),
+                    child: const ThemeModeToggle(),
+                  ),
                   const SizedBox(height: 24),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       backgroundColor: AppTheme.pureWhite,
                       foregroundColor: AppTheme.errorColor,
-                      side: const BorderSide(color: AppTheme.errorColor),
+                      side: BorderSide(color: AppTheme.errorColor),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -225,7 +231,7 @@ class AdminProfileScreen extends StatelessWidget {
       leading: Icon(icon, color: AppTheme.primaryColor),
       title: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppTheme.offBlack,
           fontWeight: FontWeight.w600,
         ),
@@ -234,7 +240,7 @@ class AdminProfileScreen extends StatelessWidget {
         value,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: AppTheme.slateGray),
+        style: TextStyle(color: AppTheme.slateGray),
       ),
     );
   }
@@ -248,13 +254,13 @@ class AdminProfileScreen extends StatelessWidget {
       leading: Icon(icon, color: AppTheme.primaryColor),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w600,
           color: AppTheme.offBlack,
-          fontSize: 14,
+          fontSize: AppTheme.fontSizeBody,
         ),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.chevron_right,
         size: 20,
         color: AppTheme.slateGray,
@@ -269,7 +275,7 @@ class _AdminCardDivider extends StatelessWidget {
   const _AdminCardDivider();
 
   @override
-  Widget build(BuildContext context) => const Divider(
+  Widget build(BuildContext context) => Divider(
     height: 1,
     thickness: 1,
     color: AppTheme.subtleGray,

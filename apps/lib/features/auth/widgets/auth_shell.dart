@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/brand_wordmark.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
+import 'auth_skeleton.dart';
 import 'auth_visuals.dart';
 
 /// Kerangka bersama halaman autentikasi (Login, Register, Lupa Password).
@@ -19,6 +21,14 @@ import 'auth_visuals.dart';
 /// Seluruh ukuran (tinggi header, ilustrasi, tipografi, jarak, lebar kolom)
 /// dihitung dari viewport oleh [AuthVisuals.layoutFor] — tidak dipatok untuk
 /// satu ukuran HP saja.
+///
+/// **Satu pohon widget untuk dua state.** Konstruktor [AuthShell.skeleton]
+/// memakai `LayoutBuilder`, `AuthVisuals.layoutFor`, `_AuthHeader`,
+/// `_AuthFormArea`, dan `_AuthFormBody` yang *sama persis* dengan halaman asli;
+/// yang diganti hanya isi visualnya (teks → blok placeholder, ilustrasi → blok
+/// placeholder). Karena metrik, padding, jarak antar elemen, dan perilaku
+/// scroll berasal dari kode yang sama, posisi dan ukuran setiap komponen tidak
+/// bergeser saat skeleton berganti menjadi halaman login sebenarnya.
 class AuthShell extends StatelessWidget {
   const AuthShell({
     super.key,
@@ -27,13 +37,30 @@ class AuthShell extends StatelessWidget {
     this.description,
     required this.form,
     required this.footer,
-  });
+  }) : _skeleton = false;
+
+  /// Varian skeleton dari halaman yang sama.
+  ///
+  /// [headerSubtitle], [title], dan [description] di sini **tidak dirender**;
+  /// nilainya hanya dipakai untuk mengukur jumlah baris dan lebar tiap baris
+  /// teks nyata (`TextPainter` dengan gaya font yang sama) sehingga blok
+  /// placeholder menempati kotak yang identik dengan teks aslinya.
+  const AuthShell.skeleton({
+    super.key,
+    this.headerSubtitle =
+        'Kelola event, terbitkan tiket, dan atur peserta dalam satu platform.',
+    this.title = 'Selamat Datang',
+    this.description =
+        'Masuk sebagai Penyelenggara, Staf, atau Admin Platform.',
+    required this.form,
+    required this.footer,
+  }) : _skeleton = true;
 
   /// Kalimat pendukung di header (di atas latar gradasi).
-  final String headerSubtitle;
+  final String? headerSubtitle;
 
   /// Judul halaman di area putih, mis. `Selamat Datang`.
-  final String title;
+  final String? title;
 
   /// Keterangan singkat di bawah judul (opsional).
   final String? description;
@@ -43,6 +70,9 @@ class AuthShell extends StatelessWidget {
 
   /// Tautan navigasi bawah, mis. `Belum punya akun? Daftar Sekarang`.
   final Widget footer;
+
+  /// `true` bila kerangka ini merender placeholder, bukan konten nyata.
+  final bool _skeleton;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +88,54 @@ class AuthShell extends StatelessWidget {
           keyboardInset: media.viewInsets.bottom,
           windowHeight: media.size.height,
         );
+
+        // Gaya tipografi dipakai bersama oleh state nyata dan state skeleton,
+        // sehingga blok placeholder diukur dengan metrik font yang sama.
+        final TextStyle subtitleStyle = TextStyle(
+          color: AppTheme.onBrand.withValues(alpha: 0.92),
+          fontSize: metrics.brandSubtitleFontSize,
+          height: 1.35,
+        );
+        final TextStyle titleStyle =
+            (Theme.of(context).textTheme.headlineSmall ?? const TextStyle())
+                .copyWith(
+                  fontSize: metrics.titleFontSize,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  height: 1.15,
+                  color: AppTheme.offBlack,
+                );
+        final TextStyle descriptionStyle = TextStyle(
+          color: AppTheme.slateGray,
+          fontSize: AppTheme.fontSizeBody,
+          height: 1.45,
+        );
+
+        final Widget subtitleWidget = _skeleton
+            ? AuthTextSkeleton(
+                text: headerSubtitle!,
+                style: subtitleStyle,
+                maxLines: 3,
+                color: AuthSkeletonTones.onBrandBar,
+              )
+            : Text(
+                headerSubtitle!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: subtitleStyle,
+              );
+
+        final Widget titleWidget = _skeleton
+            ? AuthTextSkeleton(text: title!, style: titleStyle)
+            : Text(title!, style: titleStyle);
+
+        final String? descriptionText = description;
+        final Widget? descriptionWidget = descriptionText == null
+            ? null
+            : _skeleton
+            ? AuthTextSkeleton(text: descriptionText, style: descriptionStyle)
+            : Text(descriptionText, style: descriptionStyle);
+
         // Skala tipografi proporsional layar diterapkan lewat `textScaler`
         // sehingga seluruh teks (judul, input, tombol, error, tautan) mengikuti
         // ukuran layar. Skala aksesibilitas pengguna tetap dihormati karena
@@ -87,8 +165,9 @@ class AuthShell extends StatelessWidget {
                     _AuthHeader(
                       key: const Key('auth-header'),
                       metrics: metrics,
-                      subtitle: headerSubtitle,
+                      subtitle: subtitleWidget,
                       sideInsets: media.padding,
+                      skeleton: _skeleton,
                     ),
                     Expanded(
                       child: _AuthFormArea(
@@ -97,8 +176,8 @@ class AuthShell extends StatelessWidget {
                         bottomInset: media.padding.bottom,
                         child: _AuthFormBody(
                           metrics: metrics,
-                          title: title,
-                          description: description,
+                          title: titleWidget,
+                          description: descriptionWidget,
                           form: form,
                           footer: footer,
                         ),
@@ -146,13 +225,20 @@ class _AuthHeader extends StatelessWidget {
     required this.metrics,
     required this.subtitle,
     required this.sideInsets,
+    this.skeleton = false,
   });
 
   final AuthLayoutMetrics metrics;
-  final String subtitle;
+
+  /// Kalimat pendukung header. Pada state skeleton isinya blok placeholder
+  /// yang menempati kotak teks yang sama.
+  final Widget subtitle;
 
   /// Padding sistem (notch/status bar) yang harus dihormati konten header.
   final EdgeInsets sideInsets;
+
+  /// `true` bila wordmark dan ilustrasi diganti placeholder.
+  final bool skeleton;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +255,68 @@ class _AuthHeader extends StatelessWidget {
             builder: (context, constraints) {
               final double width = constraints.maxWidth;
               final double height = constraints.maxHeight;
+              // Konten header (wordmark, kalimat pendukung, ilustrasi). Pada
+              // state skeleton seluruh konten ini diberi satu animasi shimmer
+              // agar kilau berjalan seirama tanpa menambah ticker per elemen.
+              // Dekorasi glow sengaja berada di luar shimmer agar gradasi
+              // header tidak ikut tersaput.
+              final Widget content = Padding(
+                padding: EdgeInsets.fromLTRB(
+                  metrics.gutter + sideInsets.left,
+                  metrics.topInset + (dense ? 8 : 14),
+                  metrics.gutter + sideInsets.right,
+                  metrics.headerBottomPadding,
+                ),
+                child: Align(
+                  alignment: Alignment.center,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: metrics.brandContentMaxWidth,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              if (skeleton)
+                                AuthWordmarkSkeleton(
+                                  fontSize: metrics.brandTitleFontSize,
+                                )
+                              else
+                                BrandWordmark(
+                                  fontSize: metrics.brandTitleFontSize,
+                                  color: AppTheme.pureWhite,
+                                ),
+                              if (!dense) ...<Widget>[
+                                SizedBox(
+                                  height: metrics.brandTitleFontSize * 0.24,
+                                ),
+                                // Flexible menjaga kalimat pendukung tetap
+                                // di dalam tinggi header yang tersedia
+                                // (layar pendek / teks diperbesar).
+                                Flexible(child: subtitle),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (illustration > 0) ...<Widget>[
+                          SizedBox(width: metrics.gutter),
+                          if (skeleton)
+                            AuthIllustrationSkeleton(size: illustration)
+                          else
+                            TicketIllustration(
+                              key: const Key('auth-header-illustration'),
+                              size: illustration,
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
               return Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
@@ -192,69 +340,7 @@ class _AuthHeader extends StatelessWidget {
                       opacity: 0.32,
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      metrics.gutter + sideInsets.left,
-                      metrics.topInset + (dense ? 8 : 14),
-                      metrics.gutter + sideInsets.right,
-                      metrics.headerBottomPadding,
-                    ),
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: metrics.brandContentMaxWidth,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  BrandWordmark(
-                                    fontSize: metrics.brandTitleFontSize,
-                                    color: AppTheme.pureWhite,
-                                  ),
-                                  if (!dense) ...<Widget>[
-                                    SizedBox(
-                                      height: metrics.brandTitleFontSize * 0.24,
-                                    ),
-                                    // Flexible menjaga kalimat pendukung tetap
-                                    // di dalam tinggi header yang tersedia
-                                    // (layar pendek / teks diperbesar).
-                                    Flexible(
-                                      child: Text(
-                                        subtitle,
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: AppTheme.pureWhite.withValues(
-                                            alpha: 0.92,
-                                          ),
-                                          fontSize:
-                                              metrics.brandSubtitleFontSize,
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            if (illustration > 0) ...<Widget>[
-                              SizedBox(width: metrics.gutter),
-                              TicketIllustration(
-                                key: const Key('auth-header-illustration'),
-                                size: illustration,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  if (skeleton) AppShimmer(child: content) else content,
                 ],
               );
             },
@@ -399,8 +485,13 @@ class _AuthFormBody extends StatelessWidget {
   });
 
   final AuthLayoutMetrics metrics;
-  final String title;
-  final String? description;
+
+  /// Judul halaman. Pada state skeleton isinya blok placeholder yang menempati
+  /// kotak judul yang sama.
+  final Widget title;
+
+  /// Keterangan singkat di bawah judul (opsional).
+  final Widget? description;
   final Widget form;
   final Widget footer;
 
@@ -411,26 +502,10 @@ class _AuthFormBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(
-          title,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontSize: metrics.titleFontSize,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            height: 1.15,
-            color: AppTheme.offBlack,
-          ),
-        ),
+        title,
         if (description != null) ...<Widget>[
           SizedBox(height: compact ? 6 : 8),
-          Text(
-            description!,
-            style: const TextStyle(
-              color: AppTheme.slateGray,
-              fontSize: 13.5,
-              height: 1.45,
-            ),
-          ),
+          description!,
         ],
         SizedBox(height: compact ? 20 : 26),
         form,

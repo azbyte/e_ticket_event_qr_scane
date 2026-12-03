@@ -1,4 +1,4 @@
-/// Account management screen (admin) — PRD sections 6.4, 7.6, FR-87, FR-88.
+/// Account management screen (admin) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â PRD sections 6.4, 7.6, FR-87, FR-88.
 ///
 /// Management of Platform Users (Organizers & Participants), status suspension
 /// with mandatory reason recording, and simulated audit logging.
@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/config/app_environment.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/auth_provider.dart';
@@ -17,14 +18,6 @@ import '../shell/admin_content_frame.dart';
 import '../shell/admin_shell.dart';
 import '../shell/admin_surface.dart';
 import '../shell/admin_widgets.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 /// Model internal akun platform untuk prototipe UI Admin.
 class PlatformAccountItem {
@@ -225,7 +218,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
   @override
   void initState() {
     super.initState();
-    if (AppConfig.mockMode || _isTestEnvironment) {
+    if (AppConfig.mockMode || AppEnvironment.isTestEnvironment) {
       _accounts = List.from(_mockAccounts);
     } else {
       _accounts = [];
@@ -234,7 +227,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
   }
 
   Future<void> _loadAccounts() async {
-    if (AppConfig.mockMode || _isTestEnvironment) {
+    if (AppConfig.mockMode || AppEnvironment.isTestEnvironment) {
       if (mounted) {
         setState(() {
           _accounts = List.from(_mockAccounts);
@@ -320,14 +313,14 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               children: [
                 Text(
                   'Akun ${account.email} (${account.role.toUpperCase()}) akan dinonaktifkan dari sistem platform.',
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
                 ),
                 const SizedBox(height: 12),
                 const Text(
                   'Sesuai ketentuan PRD FR-88, penangguhan akun WAJIB mencatat alasan pada AuditLog:',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizeCaption,
+                    fontWeight: FontWeight.w600,
                     color: Colors.red,
                   ),
                 ),
@@ -380,7 +373,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
     final idx = _accounts.indexWhere((a) => a.id == account.id);
     if (idx == -1) return;
 
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       try {
         await ApiClient().put(
           '/admin/accounts/${account.id}/status',
@@ -456,7 +449,10 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                   ),
                   child: Text(
                     'Alasan penangguhan sebelumnya: "${account.suspensionReason}"',
-                    style: TextStyle(fontSize: 11, color: Colors.red.shade900),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: Colors.red.shade900,
+                    ),
                   ),
                 ),
               ],
@@ -475,7 +471,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               final idx = _accounts.indexWhere((a) => a.id == account.id);
               if (idx == -1) return;
 
-              if (!AppConfig.mockMode && !_isTestEnvironment) {
+              if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
                 try {
                   await ApiClient().put(
                     '/admin/accounts/${account.id}/status',
@@ -678,9 +674,9 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                               item.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: AppTheme.fontSizeBody,
                                 color: AppTheme.offBlack,
                               ),
                             ),
@@ -692,8 +688,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                           item.email,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
                             color: AppTheme.slateGray,
                           ),
                         ),
@@ -711,8 +707,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               if (item.role == 'organizer')
                 _buildInfoLine(
                   Icons.domain,
-                  'Penyelenggara: ${item.organizationName ?? "-"} • Paket: '
-                  '${item.activePlan ?? "Free"} • Event: ${item.eventCount}',
+                  'Penyelenggara: ${item.organizationName ?? "-"} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Paket: '
+                  '${item.activePlan ?? "Free"} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Event: ${item.eventCount}',
                 )
               else if (item.role == 'attendee')
                 _buildInfoLine(
@@ -735,8 +731,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                   ),
                   child: Text(
                     'Alasan Penangguhan: ${item.suspensionReason}',
-                    style: const TextStyle(
-                      fontSize: 11.5,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
                       height: 1.35,
                       color: AppTheme.errorColor,
                     ),
@@ -755,18 +751,18 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                       '${item.joinedAt.month}/${item.joinedAt.year}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.ashGray,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   if (isSelf)
-                    const Text(
+                    Text(
                       'Akun Anda Saat Ini',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                         fontStyle: FontStyle.italic,
                       ),
@@ -785,7 +781,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.errorColor,
-                        side: const BorderSide(color: AppTheme.errorColor),
+                        side: BorderSide(color: AppTheme.errorColor),
                         visualDensity: VisualDensity.compact,
                       ),
                       onPressed: () => _showSuspendDialog(item),
@@ -840,8 +836,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
             text,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
               height: 1.3,
               color: AppTheme.slateGray,
             ),

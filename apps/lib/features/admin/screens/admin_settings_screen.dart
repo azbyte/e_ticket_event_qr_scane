@@ -69,9 +69,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       _nameCtrl = TextEditingController(text: settings.platformName);
       _emailCtrl = TextEditingController(text: settings.contactEmail);
       _phoneCtrl = TextEditingController(text: settings.contactPhone);
-      _commCtrl = TextEditingController(text: settings.ticketCommissionRate.toString());
-      _fixedFeeCtrl = TextEditingController(text: settings.fixedServiceFee.toInt().toString());
-      _timeoutCtrl = TextEditingController(text: settings.orderPaymentTimeoutMinutes.toString());
+      _commCtrl = TextEditingController(
+        text: settings.ticketCommissionRate.toString(),
+      );
+      _fixedFeeCtrl = TextEditingController(
+        text: settings.fixedServiceFee.toInt().toString(),
+      );
+      _timeoutCtrl = TextEditingController(
+        text: settings.orderPaymentTimeoutMinutes.toString(),
+      );
       _refundCtrl = TextEditingController(text: settings.refundPolicySummary);
 
       if (!mounted) return;
@@ -94,10 +100,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   Future<void> _handleSave() async {
     if (!_formKey.currentState!.validate() || _currentSettings == null) return;
 
-    final newComm = double.tryParse(_commCtrl.text.trim()) ?? _currentSettings!.ticketCommissionRate;
-    final newFixed = double.tryParse(_fixedFeeCtrl.text.trim()) ?? _currentSettings!.fixedServiceFee;
+    final newComm =
+        double.tryParse(_commCtrl.text.trim()) ??
+        _currentSettings!.ticketCommissionRate;
+    final newFixed =
+        double.tryParse(_fixedFeeCtrl.text.trim()) ??
+        _currentSettings!.fixedServiceFee;
 
-    final isFeeChanged = newComm != _currentSettings!.ticketCommissionRate ||
+    final isFeeChanged =
+        newComm != _currentSettings!.ticketCommissionRate ||
         newFixed != _currentSettings!.fixedServiceFee;
 
     if (isFeeChanged) {
@@ -113,7 +124,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             children: [
               Text(
                 'Perubahan komisi dari ${_currentSettings!.ticketCommissionRate}% menjadi $newComm% akan dicatat ke dalam riwayat pengaturan dan Audit Log (FR-103). Perubahan tidak berlaku surut untuk transaksi lama.',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -128,7 +139,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
             FilledButton(
               onPressed: () {
                 if (reasonCtrl.text.trim().isNotEmpty) {
@@ -157,9 +171,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       platformName: _nameCtrl.text.trim(),
       contactEmail: _emailCtrl.text.trim(),
       contactPhone: _phoneCtrl.text.trim(),
-      ticketCommissionRate: double.tryParse(_commCtrl.text.trim()) ?? _currentSettings!.ticketCommissionRate,
-      fixedServiceFee: double.tryParse(_fixedFeeCtrl.text.trim()) ?? _currentSettings!.fixedServiceFee,
-      orderPaymentTimeoutMinutes: int.tryParse(_timeoutCtrl.text.trim()) ?? _currentSettings!.orderPaymentTimeoutMinutes,
+      ticketCommissionRate:
+          double.tryParse(_commCtrl.text.trim()) ??
+          _currentSettings!.ticketCommissionRate,
+      fixedServiceFee:
+          double.tryParse(_fixedFeeCtrl.text.trim()) ??
+          _currentSettings!.fixedServiceFee,
+      orderPaymentTimeoutMinutes:
+          int.tryParse(_timeoutCtrl.text.trim()) ??
+          _currentSettings!.orderPaymentTimeoutMinutes,
       refundPolicySummary: _refundCtrl.text.trim(),
     );
 
@@ -176,9 +196,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            error is FormatException
-                ? error.message
-                : 'Gagal menyimpan pengaturan ke database. Periksa koneksi backend.',
+            error is FormatException ? error.message : 'Gagal menyimpan pengaturan ke database. Periksa koneksi backend.',
           ),
         ),
       );
@@ -225,46 +243,58 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     // General Identity
-                    _buildSectionHeader('Identitas & Kontak Platform', Icons.badge_outlined),
+                    _buildSectionHeader(
+                      'Identitas & Kontak Platform',
+                      Icons.badge_outlined,
+                    ),
                     AdminCard(
                       child: Column(
                         children: <Widget>[
                           TextFormField(
                             controller: _nameCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Nama Platform *',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                            decoration: const InputDecoration(
+                              labelText: 'Nama Platform *',
+                              border: OutlineInputBorder(),
+                              isDense: true,
                             ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _emailCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Email Kontak Resmi *',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Wajib diisi'
+                                : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _emailCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Email Kontak Resmi *',
+                              border: OutlineInputBorder(),
+                              isDense: true,
                             ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _phoneCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Nomor Bantuan / WhatsApp *',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Wajib diisi'
+                                : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _phoneCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Nomor Bantuan / WhatsApp *',
+                              border: OutlineInputBorder(),
+                              isDense: true,
                             ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Wajib diisi'
+                                : null,
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 20),
 
                     // Monetization & Fees (FR-102, FR-103)
-                    _buildSectionHeader('Konfigurasi Tarif Komisi & Biaya (FR-103)', Icons.monetization_on_outlined),
+                    _buildSectionHeader(
+                      'Konfigurasi Tarif Komisi & Biaya (FR-103)',
+                      Icons.monetization_on_outlined,
+                    ),
                     AdminCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,8 +316,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                   readOnly: true,
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
-                                    labelText:
-                                        'Komisi Tiket (%) [Read-Only]',
+                                    labelText: 'Komisi Tiket (%) [Read-Only]',
                                     suffixText: '%',
                                     border: OutlineInputBorder(),
                                     isDense: true,
@@ -322,8 +351,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                             controller: _timeoutCtrl,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
-                              labelText:
-                                  'Batas Waktu Pembayaran Order (Menit)',
+                              labelText: 'Batas Waktu Pembayaran Order (Menit)',
                               suffixText: 'menit',
                               border: OutlineInputBorder(),
                               isDense: true,
@@ -335,7 +363,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                     const SizedBox(height: 20),
 
                     // Policy Summary
-                    _buildSectionHeader('Kebijakan Pengembalian Dana (Refund)', Icons.policy_outlined),
+                    _buildSectionHeader(
+                      'Kebijakan Pengembalian Dana (Refund)',
+                      Icons.policy_outlined,
+                    ),
                     AdminCard(
                       child: TextFormField(
                         controller: _refundCtrl,
@@ -353,20 +384,34 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       icon: _isSaving
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
                           : const Icon(Icons.save),
-                      label: Text(_isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'),
+                      label: Text(
+                        _isSaving ? 'Menyimpan...' : 'Simpan Pengaturan',
+                      ),
                       onPressed: _isSaving ? null : _handleSave,
                     ),
                     const SizedBox(height: 28),
 
                     // Fee Adjustment History Section (FR-103)
-                    _buildSectionHeader('Riwayat Penyesuaian Tarif Komisi (FR-103)', Icons.history),
+                    _buildSectionHeader(
+                      'Riwayat Penyesuaian Tarif Komisi (FR-103)',
+                      Icons.history,
+                    ),
                     if (_feeHistory.isEmpty)
-                      const Text(
+                      Text(
                         'Belum ada riwayat perubahan tarif.',
                         style: TextStyle(color: AppTheme.slateGray),
                       )
@@ -384,7 +429,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                   color: AppTheme.softTerracottaBg,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.trending_up,
                                   color: AppTheme.primaryColor,
                                   size: 18,
@@ -393,9 +438,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                               title: Text(
                                 'Komisi: ${h.oldCommissionRate}% -> '
                                 '${h.newCommissionRate}%',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                                  fontSize: AppTheme.fontSizeLabel,
                                   color: AppTheme.offBlack,
                                 ),
                               ),
@@ -403,16 +448,16 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                 '${h.reason}\nOleh: ${h.actorName} • '
                                 '${h.timestamp.day}/${h.timestamp.month}/'
                                 '${h.timestamp.year}',
-                                style: const TextStyle(
-                                  fontSize: 11,
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSizeCaption,
                                   color: AppTheme.slateGray,
                                 ),
                               ),
                               trailing: h.newFixedFee > 0
                                   ? Text(
                                       'Rp ${h.newFixedFee.toInt()}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
                                         color: AppTheme.offBlack,
                                       ),
                                     )
@@ -443,4 +488,3 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     );
   }
 }
-

@@ -106,7 +106,7 @@ class AdminShell extends StatelessWidget {
   ];
 
   /// Latar bottom navigation (identitas gelap aplikasi).
-  static const Color _navBackground = Color(0xFF1D1C1C);
+  static Color get _navBackground => AppTheme.brandInk;
 
   /// Tinggi area menu; proporsi sama dengan bottom navigation Organizer.
   static const double _navHeight = 66;
@@ -177,27 +177,27 @@ class AdminShell extends StatelessWidget {
             surfaceTintColor: Colors.transparent,
             shadowColor: Colors.transparent,
             elevation: 0,
-            indicatorColor: const Color(0xFFE9480F),
+            indicatorColor: AppTheme.primaryColor,
             indicatorShape: const StadiumBorder(),
             iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
               if (states.contains(WidgetState.selected)) {
-                return const IconThemeData(color: AppTheme.pureWhite, size: 26);
+                return IconThemeData(color: AppTheme.onBrand, size: 26);
               }
-              return const IconThemeData(color: AppTheme.ashGray, size: 26);
+              return IconThemeData(color: AppTheme.ashGray, size: 26);
             }),
             labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((
               states,
             ) {
               if (states.contains(WidgetState.selected)) {
-                return const TextStyle(
-                  color: AppTheme.pureWhite,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                return TextStyle(
+                  color: AppTheme.onBrand,
+                  fontSize: AppTheme.fontSizeLabel,
+                  fontWeight: FontWeight.w600,
                 );
               }
-              return const TextStyle(
+              return TextStyle(
                 color: AppTheme.ashGray,
-                fontSize: 13,
+                fontSize: AppTheme.fontSizeLabel,
                 fontWeight: FontWeight.w500,
               );
             }),
@@ -208,7 +208,7 @@ class AdminShell extends StatelessWidget {
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
-            indicatorColor: const Color(0xFFE9480F),
+            indicatorColor: AppTheme.primaryColor,
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             onDestinationSelected: onTabSelected,
             destinations: _destinations
@@ -233,7 +233,7 @@ class AdminShell extends StatelessWidget {
       color: AppTheme.pureWhite,
       child: Container(
         width: 248,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(right: BorderSide(color: AppTheme.subtleGray)),
         ),
         child: SafeArea(
@@ -244,7 +244,7 @@ class AdminShell extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
                 child: Row(
                   children: <Widget>[
-                    const Icon(
+                    Icon(
                       Icons.confirmation_number_outlined,
                       color: AppTheme.primaryColor,
                     ),
@@ -253,7 +253,7 @@ class AdminShell extends StatelessWidget {
                       child: Text(
                         'Portal Admin',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppTheme.offBlack,
                         ),
                       ),
@@ -295,7 +295,7 @@ class AdminShell extends StatelessWidget {
       title: Text(
         destination.label,
         style: TextStyle(
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           color: isSelected ? AppTheme.primaryColor : AppTheme.offBlack,
         ),
       ),

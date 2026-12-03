@@ -11,6 +11,7 @@ import 'package:e_ticket_event_qr_scane/services/organizer_events/organizer_even
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:e_ticket_event_qr_scane/core/theme/theme_provider.dart';
 
 class _FakeAuthService extends AuthService {
   @override
@@ -61,8 +62,16 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        ChangeNotifierProvider<AuthProvider>(
-          create: (_) => AuthProvider(_FakeAuthService())..restoreSession(),
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>(
+              create: (_) => AuthProvider(_FakeAuthService())..restoreSession(),
+            ),
+            // Tab Profil memuat kontrol tema sehingga state tema perlu ada.
+            ChangeNotifierProvider<ThemeProvider>(
+              create: (_) => ThemeProvider(),
+            ),
+          ],
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: AdminTabController(

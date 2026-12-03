@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../services/organizer_operations/event_activity_service.dart';
+import '../../../core/theme/app_theme.dart';
 
 class OrganizerActivityLogScreen extends StatefulWidget {
   const OrganizerActivityLogScreen({
@@ -65,15 +66,15 @@ class _OrganizerActivityLogScreenState
       return Colors.orange;
     }
     if (action.contains('REGISTRATION')) {
-      return const Color(0xFFC94426);
+      return AppTheme.primaryColor;
     }
     if (action.contains('STAFF')) {
-      return const Color(0xFFA8351C);
+      return AppTheme.primaryDarkColor;
     }
     if (action.contains('EXPORT')) {
-      return const Color(0xFF2E8B57);
+      return AppTheme.successColor;
     }
-    return const Color(0xFF7A7A7A);
+    return AppTheme.slateGray;
   }
 
   IconData _getActionIcon(String action) {
@@ -113,9 +114,7 @@ class _OrganizerActivityLogScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Riwayat Aktivitas Acara'),
-      ),
+      appBar: AppBar(title: const Text('Riwayat Aktivitas Acara')),
       body: ListenableBuilder(
         listenable: _logger,
         builder: (context, _) {
@@ -129,18 +128,25 @@ class _OrganizerActivityLogScreenState
               // Event title header
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                color: const Color(0xFFEAEAEA),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                color: AppTheme.warmLightGray,
                 child: Row(
                   children: [
-                    const Icon(Icons.event_note, color: Color(0xFFC94426), size: 20),
+                    Icon(
+                      Icons.event_note,
+                      color: AppTheme.primaryColor,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         widget.eventTitle,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -148,8 +154,8 @@ class _OrganizerActivityLogScreenState
                     Text(
                       '${entries.length} Catatan',
                       style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade700,
+                        fontSize: AppTheme.fontSizeCaption,
+                        color: AppTheme.neutralStrong,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -160,7 +166,10 @@ class _OrganizerActivityLogScreenState
               // Filter Category Chips
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: _categories.map((cat) {
                     final isSelected = _selectedCategory == cat;
@@ -189,12 +198,15 @@ class _OrganizerActivityLogScreenState
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.history_toggle_off,
-                                size: 54, color: Colors.grey.shade400),
+                            Icon(
+                              Icons.history_toggle_off,
+                              size: 54,
+                              color: AppTheme.textMuted,
+                            ),
                             const SizedBox(height: 12),
                             Text(
                               'Belum ada log aktivitas untuk kategori "${_formatCategoryLabel(_selectedCategory)}".',
-                              style: TextStyle(color: Colors.grey.shade600),
+                              style: TextStyle(color: AppTheme.slateGray),
                             ),
                           ],
                         ),
@@ -211,7 +223,7 @@ class _OrganizerActivityLogScreenState
                             elevation: 0.5,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: Colors.grey.shade200),
+                              side: BorderSide(color: AppTheme.subtleGray),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.all(14),
@@ -219,15 +231,21 @@ class _OrganizerActivityLogScreenState
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   CircleAvatar(
-                                    backgroundColor: actionColor.withValues(alpha: 0.12),
+                                    backgroundColor: actionColor.withValues(
+                                      alpha: 0.12,
+                                    ),
                                     foregroundColor: actionColor,
                                     radius: 20,
-                                    child: Icon(_getActionIcon(item.action), size: 20),
+                                    child: Icon(
+                                      _getActionIcon(item.action),
+                                      size: 20,
+                                    ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           mainAxisAlignment:
@@ -237,8 +255,9 @@ class _OrganizerActivityLogScreenState
                                               child: Text(
                                                 item.actorName,
                                                 style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w500,
+                                                  fontSize:
+                                                      AppTheme.fontSizeLabel,
                                                 ),
                                                 overflow: TextOverflow.ellipsis,
                                               ),
@@ -246,8 +265,9 @@ class _OrganizerActivityLogScreenState
                                             Text(
                                               _formatTimestamp(item.timestamp),
                                               style: TextStyle(
-                                                fontSize: 11,
-                                                color: Colors.grey.shade600,
+                                                fontSize:
+                                                    AppTheme.fontSizeCaption,
+                                                color: AppTheme.slateGray,
                                               ),
                                             ),
                                           ],
@@ -255,36 +275,46 @@ class _OrganizerActivityLogScreenState
                                         const SizedBox(height: 4),
                                         Text(
                                           item.summary,
-                                          style: const TextStyle(fontSize: 13),
+                                          style: const TextStyle(
+                                            fontSize: AppTheme.fontSizeLabel,
+                                          ),
                                         ),
                                         const SizedBox(height: 6),
                                         Row(
                                           children: [
                                             Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 6, vertical: 2),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
                                               decoration: BoxDecoration(
-                                                color: actionColor.withValues(alpha: 0.1),
+                                                color: actionColor.withValues(
+                                                  alpha: 0.1,
+                                                ),
                                                 borderRadius:
                                                     BorderRadius.circular(6),
                                               ),
                                               child: Text(
                                                 item.action,
                                                 style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
+                                                  fontSize:
+                                                      AppTheme.fontSizeMicro,
+                                                  fontWeight: FontWeight.w500,
                                                   color: actionColor,
                                                 ),
                                               ),
                                             ),
                                             if (item.metadata != null &&
-                                                item.metadata!['order_id'] != null) ...[
+                                                item.metadata!['order_id'] !=
+                                                    null) ...[
                                               const SizedBox(width: 6),
                                               Text(
                                                 'Order: ${item.metadata!['order_id']}',
                                                 style: TextStyle(
-                                                  fontSize: 10,
-                                                  color: Colors.grey.shade600,
+                                                  fontSize:
+                                                      AppTheme.fontSizeMicro,
+                                                  color: AppTheme.slateGray,
                                                 ),
                                               ),
                                             ],

@@ -155,7 +155,7 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 24),
               children: <Widget>[
-                const OrganizerInfoBanner(
+                OrganizerInfoBanner(
                   message:
                       'Pilih event yang sedang berlangsung. Validasi tiket '
                       'dilakukan per event agar check-in tercatat pada acara '
@@ -169,8 +169,8 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
                 Text(
                   'Pilih event',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeCardHeading,
                     letterSpacing: -0.3,
                     height: 1.25,
                     color: AppTheme.offBlack,
@@ -179,9 +179,8 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Ketuk event untuk membuka kamera pemindai QR tiket.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.slateGray,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppTheme.slateGray),
                 ),
                 const SizedBox(height: 12),
                 ..._events.map(_buildEventTile),
@@ -214,9 +213,12 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             child: Row(
               children: <Widget>[
-                const CircleAvatar(
+                CircleAvatar(
                   backgroundColor: AppTheme.softTerracottaBg,
-                  child: Icon(Icons.qr_code_scanner, color: AppTheme.primaryColor),
+                  child: Icon(
+                    Icons.qr_code_scanner,
+                    color: AppTheme.primaryColor,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -228,7 +230,7 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppTheme.offBlack,
                         ),
                       ),
@@ -238,8 +240,8 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
                         ' • $location',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
                           color: AppTheme.slateGray,
                         ),
                       ),
@@ -249,7 +251,7 @@ class _OrganizerScanScreenState extends State<OrganizerScanScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
                   size: 20,
                   color: AppTheme.slateGray,

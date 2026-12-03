@@ -13,6 +13,7 @@ import '../../../providers/check_in_provider.dart';
 import '../../../services/check_in/check_in_service.dart';
 import '../widgets/camera_scanner_view.dart';
 import 'scan_result_screen.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({
@@ -88,29 +89,43 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   Widget _buildCameraPermissionDenied() {
     return Container(
-      color: Colors.black87,
+      color: AppTheme.scrim,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Center(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.videocam_off, size: 36, color: Colors.orangeAccent),
+              const Icon(
+                Icons.videocam_off,
+                size: 36,
+                color: Colors.orangeAccent,
+              ),
               const SizedBox(height: 8),
               const Text(
                 'Izin Kamera Diperlukan',
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: AppTheme.fontSizeCardHeading,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Aplikasi memerlukan akses kamera untuk scan QR. Anda juga dapat menggunakan input kode manual.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70, fontSize: 11),
+                style: TextStyle(
+                  color: AppTheme.onBrand.withValues(alpha: 0.7),
+                  fontSize: AppTheme.fontSizeCaption,
+                ),
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   visualDensity: VisualDensity.compact,
                 ),
                 icon: const Icon(Icons.refresh, size: 16),
@@ -169,20 +184,34 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   if (_provider.error != null)
                     Container(
                       color: Colors.red.shade50,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                       child: Row(
                         children: [
-                          Icon(Icons.error_outline, color: Colors.red.shade800, size: 20),
+                          Icon(
+                            Icons.error_outline,
+                            color: Colors.red.shade800,
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _provider.error!,
-                              style: TextStyle(color: Colors.red.shade900, fontSize: 12),
+                              style: TextStyle(
+                                color: Colors.red.shade900,
+                                fontSize: AppTheme.fontSizeCaption,
+                              ),
                             ),
                           ),
                           IconButton(
                             icon: const Icon(Icons.close, size: 18),
-                            onPressed: () => setState(() => _provider.loadAttendees(eventId: widget.eventId)),
+                            onPressed: () => setState(
+                              () => _provider.loadAttendees(
+                                eventId: widget.eventId,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -230,7 +259,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                                   ),
                                   onPressed: _isProcessing
                                       ? null
-                                      : () => _handleScan(_tokenController.text),
+                                      : () =>
+                                            _handleScan(_tokenController.text),
                                   child: const Text('Scan'),
                                 ),
                               ],
@@ -246,12 +276,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             Text(
                               _hasCameraPermission
                                   ? 'Pindai QR e-ticket peserta. Bila kamera tidak '
-                                      'tersedia, masukkan token tiket secara manual.'
+                                        'tersedia, masukkan token tiket secara manual.'
                                   : 'Kamera tidak aktif. Masukkan token tiket '
-                                      'secara manual untuk melanjutkan check-in.',
+                                        'secara manual untuk melanjutkan check-in.',
                               style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade700,
+                                fontSize: AppTheme.fontSizeCaption,
+                                color: AppTheme.neutralStrong,
                                 height: 1.4,
                               ),
                             ),
@@ -263,8 +293,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                                 'Simulasi Pemindaian (mode demo):',
                                 style: Theme.of(context).textTheme.labelLarge
                                     ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.grey.shade700,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.neutralStrong,
                                     ),
                               ),
                               const SizedBox(height: 8),
@@ -296,7 +326,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               ),
               if (_provider.isLoading)
                 Container(
-                  color: Colors.black45,
+                  color: AppTheme.surfaceMuted,
                   child: const Center(child: CircularProgressIndicator()),
                 ),
             ],
@@ -306,4 +336,3 @@ class _ScannerScreenState extends State<ScannerScreen> {
     );
   }
 }
-

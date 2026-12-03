@@ -172,9 +172,8 @@ class OrganizerShell extends StatelessWidget {
     );
   }
 
-
   /// Latar bottom navigation (identitas gelap aplikasi).
-  static const Color _navBackground = Color(0xFF1D1C1C);
+  static Color get _navBackground => AppTheme.brandInk;
 
   /// Tinggi area menu; safe area bawah ditangani `NavigationBar` sendiri.
   ///
@@ -200,27 +199,27 @@ class OrganizerShell extends StatelessWidget {
             surfaceTintColor: Colors.transparent,
             shadowColor: Colors.transparent,
             elevation: 0,
-            indicatorColor: const Color(0xFFE9480F),
+            indicatorColor: AppTheme.primaryColor,
             indicatorShape: const StadiumBorder(),
             iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
               if (states.contains(WidgetState.selected)) {
-                return const IconThemeData(color: Color(0xFFFFFFFF), size: 26);
+                return IconThemeData(color: AppTheme.onBrand, size: 26);
               }
-              return const IconThemeData(color: Color(0xFFA8A8A8), size: 26);
+              return IconThemeData(color: AppTheme.ashGray, size: 26);
             }),
             labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((
               states,
             ) {
               if (states.contains(WidgetState.selected)) {
-                return const TextStyle(
-                  color: Color(0xFFFFFFFF),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                return TextStyle(
+                  color: AppTheme.onBrand,
+                  fontSize: AppTheme.fontSizeLabel,
+                  fontWeight: FontWeight.w600,
                 );
               }
-              return const TextStyle(
-                color: Color(0xFFA8A8A8),
-                fontSize: 13,
+              return TextStyle(
+                color: AppTheme.ashGray,
+                fontSize: AppTheme.fontSizeLabel,
                 fontWeight: FontWeight.w500,
               );
             }),
@@ -231,7 +230,7 @@ class OrganizerShell extends StatelessWidget {
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
-            indicatorColor: const Color(0xFFE9480F),
+            indicatorColor: AppTheme.primaryColor,
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             onDestinationSelected: (index) =>
                 _openDestination(context, _destinations[index].route),
@@ -277,7 +276,7 @@ class OrganizerShell extends StatelessWidget {
                       child: Text(
                         'Portal Penyelenggara',
                         style: Theme.of(context).textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -311,13 +310,13 @@ class OrganizerShell extends StatelessWidget {
       selectedTileColor: colorScheme.primaryContainer.withValues(alpha: 0.6),
       leading: Icon(
         isSelected ? destination.selectedIcon : destination.icon,
-        color: isSelected ? colorScheme.primary : Colors.black54,
+        color: isSelected ? colorScheme.primary : AppTheme.slateGray,
       ),
       title: Text(
         destination.label,
         style: TextStyle(
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          color: isSelected ? colorScheme.primary : Colors.black87,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+          color: isSelected ? colorScheme.primary : AppTheme.offBlack,
         ),
       ),
       onTap: () => _openDestination(context, destination.route),

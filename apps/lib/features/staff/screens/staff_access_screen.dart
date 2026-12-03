@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/staff_access/staff_access_service.dart';
 
@@ -169,10 +170,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
 
   Widget _buildBody() {
     if (_loadingPreview) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const _StaffAccessSkeleton();
     }
     if (_previewError != null) {
       return _DeniedCard(
@@ -183,8 +181,11 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
       );
     }
 
-    final blocked = !_eventMode &&
-        (_preview!.isRevoked || _preview!.isExpired || _preview!.requiresNewCode);
+    final blocked =
+        !_eventMode &&
+        (_preview!.isRevoked ||
+            _preview!.isExpired ||
+            _preview!.requiresNewCode);
     final eventTitle = _eventMode
         ? _eventPreview!.eventTitle
         : _preview!.eventTitle;
@@ -203,7 +204,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const CircleAvatar(
+                CircleAvatar(
                   backgroundColor: AppTheme.softTerracottaBg,
                   child: Icon(
                     Icons.badge_outlined,
@@ -217,17 +218,17 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                     children: <Widget>[
                       Text(
                         _eventMode ? 'Akses staf event' : 'Undangan staf',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.black45,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: AppTheme.slateGray,
                         ),
                       ),
                       Text(
                         eventTitle,
                         key: const Key('staff-access-event-title'),
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -243,7 +244,10 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                         'kode akses menentukan akun Anda.'
                   : 'Halo ${_preview!.staffName}, masukkan kode akses yang '
                         'diberikan Organizer untuk membuka scanner event ini.',
-              style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
+                color: AppTheme.offBlack,
+              ),
             ),
             if (eventDate != null || (location ?? '').isNotEmpty)
               Padding(
@@ -253,7 +257,10 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                     if (eventDate != null) _formatDate(eventDate),
                     if ((location ?? '').isNotEmpty) location!,
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 11.5, color: Colors.black45),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.slateGray,
+                  ),
                 ),
               ),
             if (_eventMode && _eventPreview!.activeStaffCount > 0)
@@ -262,16 +269,22 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
                 child: Text(
                   '${_eventPreview!.activeStaffCount} staf terdaftar pada event '
                   'ini.',
-                  style: const TextStyle(fontSize: 11.5, color: Colors.black45),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.slateGray,
+                  ),
                 ),
               ),
             const SizedBox(height: 16),
             if (blocked) _buildBlockedNotice(_preview!) else _buildCodeForm(),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Tautan ini tidak memberi akses tanpa kode akses yang valid. '
               'Scanner hanya terbuka untuk event pada tautan ini.',
-              style: TextStyle(fontSize: 11, color: Colors.black45),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
           ],
         ),
@@ -293,7 +306,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
           enableSuggestions: false,
           textInputAction: TextInputAction.done,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: AppTheme.fontSizeCardHeading,
             letterSpacing: 3,
             fontWeight: FontWeight.w700,
           ),
@@ -324,8 +337,8 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
             child: Text(
               _accessError!,
               key: const Key('staff-access-error'),
-              style: const TextStyle(
-                fontSize: 12.5,
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
                 color: AppTheme.errorColor,
                 fontWeight: FontWeight.w600,
               ),
@@ -367,7 +380,7 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.lock_outline,
                 size: 18,
                 color: AppTheme.errorColor,
@@ -376,8 +389,8 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(
-                    fontSize: 12.5,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeLabel,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.errorColor,
                   ),
@@ -386,9 +399,12 @@ class _StaffAccessScreenState extends State<StaffAccessScreen> {
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Hubungi Organizer event untuk memperbarui undangan Anda.',
-            style: TextStyle(fontSize: 11.5, color: Colors.black87),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.offBlack,
+            ),
           ),
         ],
       ),
@@ -438,14 +454,14 @@ class _DeniedCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.gpp_bad_outlined, color: AppTheme.errorColor),
+              Icon(Icons.gpp_bad_outlined, color: AppTheme.errorColor),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                    fontWeight: FontWeight.w600,
                     color: AppTheme.errorColor,
                   ),
                 ),
@@ -455,7 +471,10 @@ class _DeniedCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             message,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              color: AppTheme.offBlack,
+            ),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -468,3 +487,51 @@ class _DeniedCard extends StatelessWidget {
     ),
   );
 }
+
+/// Kerangka pratinjau akses staf: kartu ringkasan undangan dengan avatar,
+/// nama event, peran, dan tombol masuk.
+class _StaffAccessSkeleton extends StatelessWidget {
+  const _StaffAccessSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat pratinjau akses staf',
+      child: const SkeletonCard(
+        margin: EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                SkeletonCircle(diameter: 44),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      SkeletonLine(height: 15, widthFactor: 0.65),
+                      SizedBox(height: 8),
+                      SkeletonLine(height: 11, widthFactor: 0.42),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 20),
+            Divider(height: 1),
+            SizedBox(height: 20),
+            SkeletonInfoRow(textWidth: 148),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 120),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 96),
+            SizedBox(height: 24),
+            SkeletonBox(height: 48, width: double.infinity, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

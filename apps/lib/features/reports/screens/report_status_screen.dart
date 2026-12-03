@@ -9,12 +9,11 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../models/report/support_report_model.dart';
 import '../../../services/report/report_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class ReportStatusScreen extends StatefulWidget {
-  const ReportStatusScreen({
-    super.key,
-    this.ticketNumber,
-  });
+  const ReportStatusScreen({super.key, this.ticketNumber});
 
   final String? ticketNumber;
 
@@ -32,7 +31,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController(text: widget.ticketNumber ?? 'RPT-2026-001');
+    _searchController = TextEditingController(
+      text: widget.ticketNumber ?? 'RPT-2026-001',
+    );
     _lookupReport(_searchController.text.trim());
   }
 
@@ -57,7 +58,8 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Laporan dengan nomor atau token "$query" tidak ditemukan.';
+        _errorMessage =
+            'Laporan dengan nomor atau token "$query" tidak ditemukan.';
         _report = null;
         _isLoading = false;
       });
@@ -67,9 +69,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lacak Status Laporan'),
-      ),
+      appBar: AppBar(title: const Text('Lacak Status Laporan')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -84,8 +84,12 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                     decoration: InputDecoration(
                       labelText: 'Nomor Tiket Laporan',
                       hintText: 'Cth: RPT-2026-001',
-                      prefixIcon: const Icon(Icons.confirmation_number_outlined),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      prefixIcon: const Icon(
+                        Icons.confirmation_number_outlined,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       isDense: true,
                     ),
                     onSubmitted: _lookupReport,
@@ -94,8 +98,13 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                 const SizedBox(width: 8),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                   ),
                   onPressed: () => _lookupReport(_searchController.text.trim()),
                   child: const Text('Cari'),
@@ -106,12 +115,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
             const SizedBox(height: 24),
 
             if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: CircularProgressIndicator(),
-                ),
-              )
+              const _ReportStatusSkeleton()
             else if (_errorMessage != null)
               Card(
                 color: Colors.red.shade50,
@@ -135,7 +139,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               // Milestone Tracker Card
               Card(
                 elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Column(
@@ -146,7 +152,10 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                         children: [
                           Text(
                             _report!.ticketNumber,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: AppTheme.fontSizeCardHeading,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                           _buildStatusBadge(_report!.status),
                         ],
@@ -154,26 +163,35 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                       const SizedBox(height: 8),
                       Text(
                         'Kategori: ${_report!.category}',
-                        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                        style: TextStyle(
+                          color: AppTheme.neutralStrong,
+                          fontSize: AppTheme.fontSizeLabel,
+                        ),
                       ),
                       const Divider(height: 24),
                       // Stepper / Timeline
                       _buildTimelineStep(
                         title: 'Laporan Diterima',
-                        subtitle: 'Tiket berhasil didaftarkan ke sistem antrean.',
+                        subtitle:
+                            'Tiket berhasil didaftarkan ke sistem antrean.',
                         isCompleted: true,
                       ),
                       _buildTimelineStep(
                         title: 'Sedang Ditinjau Tim Support',
                         subtitle: 'Petugas sedang memvalidasi data dan konfirmasi sistem.',
-                        isCompleted: _report!.status == AppConstants.reportStatusInProgress ||
-                            _report!.status == AppConstants.reportStatusResolved ||
+                        isCompleted:
+                            _report!.status ==
+                                AppConstants.reportStatusInProgress ||
+                            _report!.status ==
+                                AppConstants.reportStatusResolved ||
                             _report!.status == AppConstants.reportStatusClosed,
                       ),
                       _buildTimelineStep(
                         title: 'Solusi Diberikan & Selesai',
                         subtitle: 'Masalah berhasil diselesaikan oleh admin platform.',
-                        isCompleted: _report!.status == AppConstants.reportStatusResolved ||
+                        isCompleted:
+                            _report!.status ==
+                                AppConstants.reportStatusResolved ||
                             _report!.status == AppConstants.reportStatusClosed,
                         isLast: true,
                       ),
@@ -187,7 +205,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               // Detail Details Card
               Card(
                 elevation: 1,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
@@ -195,35 +215,49 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
                     children: [
                       const Text(
                         'Rincian Kendala yang Dilaporkan',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBody,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
+                          color: AppTheme.neutralSoft,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade200),
+                          border: Border.all(color: AppTheme.warmLightGray),
                         ),
                         child: Text(
                           _report!.description,
-                          style: const TextStyle(fontSize: 13),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeLabel,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
                       if (_report!.orderReference.isNotEmpty)
                         Text(
                           'No. Referensi Pesanan: ${_report!.orderReference}',
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                            color: AppTheme.neutral,
+                          ),
                         ),
                       Text(
                         'Email Pelapor: ${_report!.contactEmail ?? "-"}',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: AppTheme.neutral,
+                        ),
                       ),
                       if (_report!.handledBy != null)
                         Text(
                           'Ditangani Oleh: ${_report!.handledBy}',
-                          style: const TextStyle(fontSize: 12, color: Colors.teal),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                            color: Colors.teal,
+                          ),
                         ),
                     ],
                   ),
@@ -249,7 +283,9 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundColor: isCompleted ? Colors.green : Colors.grey.shade300,
+              backgroundColor: isCompleted
+                  ? Colors.green
+                  : AppTheme.warmLightGray,
               child: Icon(
                 isCompleted ? Icons.check : Icons.circle,
                 size: 14,
@@ -260,7 +296,7 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               Container(
                 width: 2,
                 height: 36,
-                color: isCompleted ? Colors.green : Colors.grey.shade300,
+                color: isCompleted ? Colors.green : AppTheme.warmLightGray,
               ),
           ],
         ),
@@ -272,15 +308,18 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
               Text(
                 title,
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  color: isCompleted ? Colors.black87 : Colors.grey,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBody,
+                  color: isCompleted ? AppTheme.offBlack : AppTheme.neutral,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
+                ),
               ),
               if (!isLast) const SizedBox(height: 12),
             ],
@@ -312,20 +351,85 @@ class _ReportStatusScreenState extends State<ReportStatusScreen> {
         label = 'Resolved';
         break;
       case AppConstants.reportStatusClosed:
-        bg = Colors.grey.shade100;
-        fg = Colors.grey.shade800;
+        bg = AppTheme.subtleGray;
+        fg = AppTheme.neutralDeep;
         label = 'Closed';
         break;
       default:
-        bg = const Color(0xFFEAEAEA);
-        fg = const Color(0xFF181818);
+        bg = AppTheme.warmLightGray;
+        fg = AppTheme.offBlack;
         label = status;
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: fg,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }
+
+/// Kerangka hasil pelacakan status laporan: kartu progres (milestone) dan
+/// kartu rincian laporan, sesuai tinggi kartu asli agar tidak menggeser
+/// tata letak saat data laporan ditemukan.
+class _ReportStatusSkeleton extends StatelessWidget {
+  const _ReportStatusSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat status laporan',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    SkeletonLine(width: 132, height: 16),
+                    Spacer(),
+                    SkeletonPill(width: 76, height: 22),
+                  ],
+                ),
+                SizedBox(height: 20),
+                SkeletonLine(height: 11),
+                SizedBox(height: 10),
+                SkeletonLine(height: 11, widthFactor: 0.7),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 112, height: 16),
+                SizedBox(height: 18),
+                SkeletonInfoRow(textWidth: 128),
+                SizedBox(height: 12),
+                SkeletonInfoRow(textWidth: 96),
+                SizedBox(height: 12),
+                SkeletonInfoRow(textWidth: 140),
+                SizedBox(height: 18),
+                SkeletonText(lines: 3, lastLineFactor: 0.5),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

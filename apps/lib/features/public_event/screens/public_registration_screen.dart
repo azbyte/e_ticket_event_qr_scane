@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/attendee_field_definition.dart';
 import '../../../models/event/event_model.dart';
 import '../../../models/event/ticket_type_model.dart';
@@ -246,16 +247,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
   Widget _buildBody() {
     switch (_status) {
       case _RegistrationStatus.loading:
-        return const Center(
+        return const _PublicRegistrationSkeleton(
           key: Key('public-registration-loading'),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Memuat formulir pendaftaran...'),
-            ],
-          ),
         );
       case _RegistrationStatus.unavailable:
         return _buildMessageState(
@@ -290,18 +283,21 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Icon(icon, size: 64, color: color ?? Colors.grey.shade500),
+          Icon(icon, size: 64, color: color ?? AppTheme.textMuted),
           const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeCardHeading,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade700),
+            style: TextStyle(color: AppTheme.neutralStrong),
           ),
           const SizedBox(height: 20),
           ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
@@ -329,7 +325,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
             const SizedBox(height: 6),
             Text(
               'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
             const SizedBox(height: 12),
             if (data.ticketTypes.isEmpty)
@@ -337,12 +336,12 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 key: const Key('public-registration-empty-tickets'),
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: AppTheme.neutralSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
+                child: Text(
                   'Belum ada kategori tiket yang dapat dipesan.',
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: AppTheme.neutral),
                 ),
               )
             else
@@ -352,7 +351,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
             const SizedBox(height: 6),
             Text(
               'Tidak perlu akun. E-ticket dikirim ke email yang diisi.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
             const SizedBox(height: 14),
             ...event.resolvedAttendeeFields.map(_buildField),
@@ -372,9 +374,9 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 return Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
+                    color: AppTheme.neutralSoft,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppTheme.warmLightGray),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +388,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           Expanded(
                             child: Text(
                               selected?.name ?? 'Belum memilih tiket',
-                              style: TextStyle(color: Colors.grey.shade700),
+                              style: TextStyle(color: AppTheme.neutralStrong),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -402,7 +404,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           Expanded(
                             child: Text(
                               'Biaya admin (10%)',
-                              style: TextStyle(color: Colors.grey.shade700),
+                              style: TextStyle(color: AppTheme.neutralStrong),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -410,8 +412,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                             !hasSelection
                                 ? 'Rp 0'
                                 : serviceFee > 0
-                                    ? OrganizerFormatters.rupiah(serviceFee)
-                                    : 'Gratis',
+                                ? OrganizerFormatters.rupiah(serviceFee)
+                                : 'Gratis',
                             key: const Key('public-registration-service-fee'),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
@@ -423,15 +425,15 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           const Expanded(
                             child: Text(
                               'Total pembayaran',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Text(
                             hasSelection ? _priceLabel(grandTotal) : 'Rp 0',
                             key: const Key('public-registration-grand-total'),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
                               color: AppTheme.primaryColor,
                             ),
                           ),
@@ -442,11 +444,11 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                         !hasSelection
                             ? 'Pilih kategori tiket untuk melihat biaya admin 10% dan total.'
                             : ticketPrice > 0
-                                ? 'Termasuk biaya admin 10% (${OrganizerFormatters.rupiah(serviceFee)}) untuk Virtual Account.'
-                                : 'Tiket gratis tidak dikenakan biaya admin.',
+                            ? 'Termasuk biaya admin 10% (${OrganizerFormatters.rupiah(serviceFee)}) untuk Virtual Account.'
+                            : 'Tiket gratis tidak dikenakan biaya admin.',
                         style: TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.grey.shade600,
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: AppTheme.slateGray,
                         ),
                       ),
                     ],
@@ -476,8 +478,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           : 'Lanjut ke Konfirmasi Data',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeButton,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -499,7 +501,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
     ),
     child: Row(
       children: <Widget>[
-        const Icon(Icons.event, color: AppTheme.primaryColor, size: 34),
+        Icon(Icons.event, color: AppTheme.primaryColor, size: 34),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -508,18 +510,24 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
               Text(
                 event.title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBodyLarge,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 core.DateUtils.formatDateTime(event.startDateTime),
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.neutralStrong,
+                ),
               ),
               Text(
                 event.location ?? event.onlineUrl ?? 'Online',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.neutralStrong,
+                ),
               ),
             ],
           ),
@@ -530,7 +538,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
 
   Widget _sectionTitle(String text) => Text(
     text,
-    style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+    style: const TextStyle(
+      fontSize: AppTheme.fontSizeBodyLarge,
+      fontWeight: FontWeight.w600,
+    ),
   );
 
   Widget _ticketOption(TicketTypeModel type, DateTime now) {
@@ -547,10 +558,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: available ? Colors.white : Colors.grey.shade100,
+            color: available ? AppTheme.pureWhite : AppTheme.neutralSoft,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? AppTheme.primaryColor : Colors.grey.shade300,
+              color: selected ? AppTheme.primaryColor : AppTheme.warmLightGray,
               width: selected ? 1.6 : 1,
             ),
           ),
@@ -560,7 +571,7 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                 selected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                color: available ? AppTheme.primaryColor : Colors.grey.shade400,
+                color: available ? AppTheme.primaryColor : AppTheme.textMuted,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -570,9 +581,9 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                     Text(
                       type.name,
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.5,
-                        color: available ? Colors.black87 : Colors.grey,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeBodyLarge,
+                        color: available ? AppTheme.offBlack : AppTheme.neutral,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -581,8 +592,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
                           ? 'Sisa kuota: ${type.remainingQuota}'
                           : 'Tidak tersedia',
                       style: TextStyle(
-                        fontSize: 11.5,
-                        color: available ? Colors.grey.shade600 : Colors.red,
+                        fontSize: AppTheme.fontSizeCaption,
+                        color: available ? AppTheme.slateGray : Colors.red,
                       ),
                     ),
                   ],
@@ -591,8 +602,8 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
               Text(
                 _priceLabel(type.price),
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: available ? AppTheme.primaryColor : Colors.grey,
+                  fontWeight: FontWeight.w600,
+                  color: available ? AppTheme.primaryColor : AppTheme.neutral,
                 ),
               ),
             ],
@@ -668,3 +679,61 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
     );
   }
 }
+
+/// Kerangka formulir pendaftaran publik.
+///
+/// Menampilkan ringkasan event, pilihan tipe tiket, dan isian peserta dalam
+/// bentuk blok — bukan spinner — sehingga formulir asli mengisi ruang yang
+/// sudah disediakan tanpa lompatan tata letak.
+class _PublicRegistrationSkeleton extends StatelessWidget {
+  const _PublicRegistrationSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat formulir pendaftaran',
+      child: ResponsivePage(
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: ResponsiveLayout.pagePadding(context, bottom: 28),
+          children: <Widget>[
+            const SkeletonLine(height: 22, widthFactor: 0.7),
+            const SizedBox(height: 10),
+            const SkeletonLine(height: 14, widthFactor: 0.45),
+            const SizedBox(height: 22),
+            const SkeletonCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SkeletonLine(width: 120, height: 14),
+                  SizedBox(height: 16),
+                  SkeletonField(labelWidth: 84),
+                  SizedBox(height: 16),
+                  SkeletonField(labelWidth: 72),
+                  SizedBox(height: 16),
+                  SkeletonField(labelWidth: 96),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const SkeletonCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SkeletonLine(width: 104, height: 14),
+                  SizedBox(height: 16),
+                  SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+                  SizedBox(height: 8),
+                  SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            const SkeletonBox(height: 48, width: double.infinity, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

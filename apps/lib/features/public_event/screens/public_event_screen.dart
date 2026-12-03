@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as core;
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/event_model.dart';
 import '../../../models/event/ticket_type_model.dart';
 import '../../../routes/app_routes.dart';
@@ -183,16 +184,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
   Widget _buildBody() {
     switch (_status) {
       case _PublicEventStatus.loading:
-        return const Center(
-          key: Key('public-event-loading'),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Memuat informasi event...'),
-            ],
-          ),
+        return _PublicEventSkeleton(
+          key: const Key('public-event-loading'),
         );
       case _PublicEventStatus.unavailable:
         return _buildMessageState(
@@ -229,18 +222,21 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Icon(icon, size: 64, color: color ?? Colors.grey.shade500),
+          Icon(icon, size: 64, color: color ?? AppTheme.textMuted),
           const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeCardHeading,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade700),
+            style: TextStyle(color: AppTheme.neutralStrong),
           ),
           const SizedBox(height: 20),
           ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
@@ -298,17 +294,17 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               _buildHeroFallback()
             else ...<Widget>[
               // Latar gelap selama gambar dimuat agar banner tidak kosong.
-              const ColoredBox(color: AppTheme.offBlack),
+              ColoredBox(color: AppTheme.scrim),
               ImageFiltered(
                 imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                 child: Image.network(
                   poster,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) =>
-                      const ColoredBox(color: AppTheme.offBlack),
+                      ColoredBox(color: AppTheme.scrim),
                 ),
               ),
-              ColoredBox(color: AppTheme.offBlack.withValues(alpha: 0.42)),
+              ColoredBox(color: AppTheme.scrim.withValues(alpha: 0.42)),
               Image.network(
                 poster,
                 fit: BoxFit.contain,
@@ -338,7 +334,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
             'E-Ticket Event',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.9),
-              fontSize: 12.5,
+              fontSize: AppTheme.fontSizeLabel,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
             ),
@@ -372,8 +368,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
         Text(
           event.title,
           style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
+            fontSize: AppTheme.fontSizeMetric,
+            fontWeight: FontWeight.w700,
             height: 1.25,
             letterSpacing: -0.3,
           ),
@@ -382,7 +378,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           const SizedBox(height: 8),
           Row(
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.account_circle_outlined,
                 size: 16,
                 color: AppTheme.slateGray,
@@ -393,8 +389,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                   'Diselenggarakan oleh $organizer',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeLabel,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.slateGray,
                   ),
@@ -466,8 +462,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
             children: <Widget>[
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 11.5,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.2,
                   color: AppTheme.slateGray,
@@ -476,8 +472,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               const SizedBox(height: 3),
               Text(
                 value,
-                style: const TextStyle(
-                  fontSize: 13.5,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeBody,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                   color: AppTheme.offBlack,
@@ -515,8 +511,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           label,
           style: TextStyle(
             color: color,
-            fontWeight: FontWeight.bold,
-            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            fontSize: AppTheme.fontSizeCaption,
           ),
         ),
       ],
@@ -540,13 +536,16 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Row(
+          Row(
             children: <Widget>[
               Icon(Icons.info_outline, size: 18, color: AppTheme.primaryColor),
               SizedBox(width: 8),
               Text(
                 'Tentang acara',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeBodyLarge,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -556,7 +555,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                 ? description
                 : 'Penyelenggara belum menambahkan deskripsi untuk acara ini.',
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: AppTheme.fontSizeBody,
               height: 1.65,
               color: hasDescription ? AppTheme.offBlack : AppTheme.slateGray,
             ),
@@ -573,7 +572,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Icon(
+                  Icon(
                     Icons.campaign_outlined,
                     size: 16,
                     color: AppTheme.primaryColor,
@@ -582,7 +581,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                   Expanded(
                     child: Text(
                       publicInfo,
-                      style: const TextStyle(fontSize: 12.5, height: 1.55),
+                      style: const TextStyle(
+                        fontSize: AppTheme.fontSizeLabel,
+                        height: 1.55,
+                      ),
                     ),
                   ),
                 ],
@@ -607,13 +609,16 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           const Expanded(
             child: Text(
               'Kategori tiket',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCardHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Text(
             '${data.ticketTypes.length} kategori',
-            style: const TextStyle(
-              fontSize: 12,
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
               fontWeight: FontWeight.w600,
               color: AppTheme.slateGray,
             ),
@@ -631,7 +636,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppTheme.subtleGray),
           ),
-          child: const Text(
+          child: Text(
             'Belum ada kategori tiket untuk acara ini.',
             style: TextStyle(color: AppTheme.slateGray),
           ),
@@ -642,7 +647,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
         Text(
           'Semua kategori sedang tidak dapat dipesan (habis atau di luar '
           'periode penjualan).',
-          style: const TextStyle(fontSize: 12, color: AppTheme.errorColor),
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: AppTheme.errorColor,
+          ),
         ),
     ],
   );
@@ -709,8 +717,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           padding: const EdgeInsets.only(top: 10),
           child: Text(
             note,
-            style: const TextStyle(
-              fontSize: 12.5,
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
               height: 1.5,
               color: AppTheme.slateGray,
             ),
@@ -740,7 +748,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                   color: AppTheme.softGreenBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.support_agent,
                   size: 19,
                   color: AppTheme.successColor,
@@ -754,16 +762,16 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                     const Text(
                       'Kontak panitia',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: AppTheme.fontSizeBodyLarge,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       organizer.isEmpty
                           ? 'Hubungi panitia bila butuh bantuan'
                           : 'Hubungi $organizer bila butuh bantuan',
-                      style: const TextStyle(
-                        fontSize: 12,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                       ),
                     ),
@@ -810,8 +818,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                   children: <Widget>[
                     Text(
                       label,
-                      style: const TextStyle(
-                        fontSize: 11,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.slateGray,
                       ),
@@ -820,8 +828,8 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                       value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeLabel,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.offBlack,
                       ),
@@ -832,14 +840,14 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
               const SizedBox(width: 8),
               Text(
                 actionLabel,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  fontWeight: FontWeight.w600,
                   color: AppTheme.primaryColor,
                 ),
               ),
               const SizedBox(width: 2),
-              const Icon(
+              Icon(
                 Icons.open_in_new,
                 size: 14,
                 color: AppTheme.primaryColor,
@@ -858,12 +866,12 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: available ? Colors.white : Colors.grey.shade100,
+        color: available ? AppTheme.pureWhite : AppTheme.neutralSoft,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: available
               ? AppTheme.primaryColor.withValues(alpha: 0.3)
-              : Colors.grey.shade300,
+              : AppTheme.warmLightGray,
         ),
       ),
       child: Row(
@@ -876,16 +884,19 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                 Text(
                   type.name,
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: available ? Colors.black87 : Colors.grey.shade600,
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                    fontWeight: FontWeight.w600,
+                    color: available ? AppTheme.offBlack : AppTheme.slateGray,
                   ),
                 ),
                 if (type.description != null) ...[
                   const SizedBox(height: 4),
                   Text(
                     type.description!,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -894,7 +905,7 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
                       ? 'Sisa kuota: ${type.remainingQuota} tiket'
                       : 'Tidak tersedia untuk dipesan',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: available ? Colors.green.shade700 : Colors.red,
                     fontWeight: FontWeight.w500,
                   ),
@@ -906,9 +917,9 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
           Text(
             _priceLabel(type.price),
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: available ? AppTheme.primaryColor : Colors.grey,
+              fontSize: AppTheme.fontSizeBodyLarge,
+              fontWeight: FontWeight.w600,
+              color: available ? AppTheme.primaryColor : AppTheme.neutral,
             ),
           ),
         ],
@@ -942,19 +953,19 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Text(
+        Text(
           'Mulai dari',
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: AppTheme.fontSizeCaption,
             fontWeight: FontWeight.w500,
             color: AppTheme.slateGray,
           ),
         ),
         Text(
           _priceLabel(cheapest),
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeCardHeading,
+            fontWeight: FontWeight.w600,
             color: AppTheme.primaryColor,
           ),
         ),
@@ -974,7 +985,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
       child: Text(
         buttonLabel,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+        style: const TextStyle(
+          fontSize: AppTheme.fontSizeButton,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
 
@@ -1000,10 +1014,10 @@ class _PublicEventScreenState extends State<PublicEventScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.pureWhite,
-        border: const Border(top: BorderSide(color: AppTheme.subtleGray)),
+        border: Border(top: BorderSide(color: AppTheme.subtleGray)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: AppTheme.shadowBase.withValues(alpha: 0.08),
             offset: const Offset(0, -4),
             blurRadius: 16,
           ),
@@ -1148,3 +1162,88 @@ class _OrganizerContact {
     );
   }
 }
+
+/// Kerangka halaman event publik.
+///
+/// Meniru susunan konten asli: banner rasio 16:10 (ponsel) atau 16:9 (layar
+/// lebar), judul, kartu fakta, kartu deskripsi, dan daftar tipe tiket. Padding
+/// memakai [ResponsiveLayout.pagePadding] yang sama sehingga tepi halaman tidak
+/// bergeser saat konten asli muncul.
+class _PublicEventSkeleton extends StatelessWidget {
+  const _PublicEventSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = ResponsiveLayout.isCompact(context);
+    return SkeletonBlock(
+      label: 'Memuat informasi event',
+      child: ResponsivePage(
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: ResponsiveLayout.pagePadding(context, bottom: 28),
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: AspectRatio(
+                aspectRatio: compact ? 16 / 10 : 16 / 9,
+                child: const SkeletonBox(
+                  width: double.infinity,
+                  height: double.infinity,
+                  radius: 0,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const SkeletonLine(height: 24, widthFactor: 0.86),
+            const SizedBox(height: 10),
+            const SkeletonLine(height: 24, widthFactor: 0.5),
+            const SizedBox(height: 18),
+            const _PublicEventFactsSkeleton(),
+            const SizedBox(height: 16),
+            const SkeletonCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SkeletonLine(width: 128, height: 16),
+                  SizedBox(height: 14),
+                  SkeletonText(lines: 3, lastLineFactor: 0.5),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            const SkeletonListCard(
+              margin: EdgeInsets.only(bottom: 10),
+              showAvatar: false,
+            ),
+            const SkeletonListCard(
+              margin: EdgeInsets.only(bottom: 10),
+              showAvatar: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kerangka kartu fakta event (tanggal, lokasi, tipe pelaksanaan).
+class _PublicEventFactsSkeleton extends StatelessWidget {
+  const _PublicEventFactsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SkeletonLine(width: 112, height: 14),
+        SizedBox(height: 16),
+        SkeletonInfoRow(textWidth: 150),
+        SizedBox(height: 12),
+        SkeletonInfoRow(textWidth: 128),
+        SizedBox(height: 12),
+        SkeletonInfoRow(textWidth: 96),
+      ],
+    ),
+  );
+}
+

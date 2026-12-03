@@ -23,6 +23,7 @@ import 'package:e_ticket_event_qr_scane/services/organizer_shell/organizer_shell
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:e_ticket_event_qr_scane/core/theme/theme_provider.dart';
 
 class _FakeAuthService extends AuthService {
   @override
@@ -99,8 +100,14 @@ Future<_RouteLog> _pumpApp(
 
   final observer = _RouteLog();
   await tester.pumpWidget(
-    ChangeNotifierProvider<AuthProvider>(
-      create: (_) => AuthProvider(_FakeAuthService())..restoreSession(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => AuthProvider(_FakeAuthService())..restoreSession(),
+        ),
+        // Tab Profil memuat kontrol tema sehingga state tema perlu tersedia.
+        ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
+      ],
       child: MaterialApp(
         theme: AppTheme.lightTheme,
         navigatorObservers: <NavigatorObserver>[observer],

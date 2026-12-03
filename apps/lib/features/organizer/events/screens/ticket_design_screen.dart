@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../models/event/ticket_type_model.dart';
 import '../widgets/ticket_design_panel.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class TicketDesignScreen extends StatelessWidget {
   const TicketDesignScreen({
@@ -34,13 +35,19 @@ class TicketDesignScreen extends StatelessWidget {
       children: <Widget>[
         Text(
           eventTitle,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeBodyLarge,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Desain ini dipakai saat tiket peserta diterbitkan (PDF + lampiran '
           'email). Bila tidak ada desain khusus, sistem memakai desain default.',
-          style: TextStyle(fontSize: 12, color: Colors.black54),
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: AppTheme.slateGray,
+          ),
         ),
         const SizedBox(height: 12),
         TicketDesignPanel(

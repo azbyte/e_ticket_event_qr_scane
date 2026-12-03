@@ -1,20 +1,11 @@
 /// Admin package service implementation (PRD Section 6.5, FR-74, FR-75, FR-76).
 library;
 
-import 'package:flutter/widgets.dart';
-
 import '../../core/config/app_config.dart';
+import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
 import '../../models/admin/admin_package_model.dart';
 import 'admin_audit_log_service.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 class AdminPackageService {
   AdminPackageService._internal();
@@ -123,7 +114,7 @@ class AdminPackageService {
 
   /// Lists all packages with optional status filter.
   Future<List<AdminPackageModel>> getPackages({String? statusFilter}) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final query = <String, String>{};
       if (statusFilter != null && statusFilter.isNotEmpty && statusFilter != 'ALL') {
         query['status'] = statusFilter.toUpperCase();
@@ -146,7 +137,7 @@ class AdminPackageService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final body = {
         'name': package.name,
         'description': package.description,
@@ -199,7 +190,7 @@ class AdminPackageService {
     required String actorName,
     String? reason,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final body = {
         'name': package.name,
         'description': package.description,
@@ -257,7 +248,7 @@ class AdminPackageService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final currentList = await getPackages();
       final target = currentList.firstWhere((p) => p.id == packageId);
       final newStatus = target.isActive ? 'INACTIVE' : 'ACTIVE';
@@ -304,7 +295,7 @@ class AdminPackageService {
     required String actorName,
     required String reason,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       await ApiClient.instance.delete('/plans/admin/$packageId');
       await _auditLogService.logAction(
         actorId: actorId,

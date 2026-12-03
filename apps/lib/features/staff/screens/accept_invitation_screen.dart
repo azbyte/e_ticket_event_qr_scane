@@ -1,4 +1,4 @@
-﻿/// Halaman penerimaan undangan panitia (`/invite/:token`) â€” D2-2.
+/// Halaman penerimaan undangan panitia (`/invite/:token`) â€” D2-2.
 ///
 /// Alur: pratinjau undangan (`GET /api/invitations/:token`) â†’ tombol terima
 /// (`POST /api/invitations/:token/accept`) â†’ arahkan ke workspace staf event.
@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_membership/invitation_service.dart';
 
@@ -73,8 +74,9 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
     try {
       final result = await _service.accept(widget.token);
       if (!mounted) return;
-      final invitation =
-          result['invitation'] is Map ? result['invitation'] as Map : const {};
+      final invitation = result['invitation'] is Map
+          ? result['invitation'] as Map
+          : const {};
       final eventId = (_preview?.eventId ?? '').isNotEmpty
           ? _preview!.eventId
           : (invitation['event_id'] ?? '').toString();
@@ -112,7 +114,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const _InvitationPreviewSkeleton()
                 : _error != null
                 ? _buildError()
                 : _buildPreview(_preview!),
@@ -131,7 +133,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
         Text(
           _error!,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, height: 1.5),
+          style: const TextStyle(fontSize: AppTheme.fontSizeBody, height: 1.5),
         ),
         const SizedBox(height: 20),
         FilledButton.icon(
@@ -149,7 +151,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
+        Icon(
           Icons.mark_email_read_outlined,
           size: 64,
           color: AppTheme.primaryColor,
@@ -158,19 +160,25 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
         const Text(
           'Undangan Panitia Event',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeSectionHeading,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 6),
         Text(
           preview.eventTitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeBodyLarge,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: AppTheme.neutralSoft,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -200,7 +208,10 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
               preview.isExpired
                   ? 'Undangan ini sudah kedaluwarsa. Minta penyelenggara mengirim ulang.'
                   : 'Undangan ini tidak lagi aktif (status: ${preview.status}).',
-              style: TextStyle(fontSize: 12, color: Colors.orange.shade900),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.orange.shade900,
+              ),
             ),
           ),
         if (_acceptError != null) ...[
@@ -213,7 +224,10 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
             ),
             child: Text(
               _acceptError!,
-              style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: Colors.red.shade900,
+              ),
             ),
           ),
         ],
@@ -232,7 +246,9 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          onPressed: _isAccepting ? null : () => Navigator.of(context).maybePop(),
+          onPressed: _isAccepting
+              ? null
+              : () => Navigator.of(context).maybePop(),
           child: const Text('Kembali'),
         ),
       ],
@@ -271,13 +287,19 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -285,3 +307,39 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
     );
   }
 }
+
+/// Kerangka pratinjau undangan staf: kartu dengan header event, daftar
+/// rincian peran/tugas, dan tombol terima undangan.
+class _InvitationPreviewSkeleton extends StatelessWidget {
+  const _InvitationPreviewSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat undangan',
+      child: const SkeletonCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SkeletonLine(height: 16, widthFactor: 0.62),
+            SizedBox(height: 10),
+            SkeletonLine(height: 12, widthFactor: 0.4),
+            SizedBox(height: 20),
+            Divider(height: 1),
+            SizedBox(height: 20),
+            SkeletonInfoRow(textWidth: 152),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 124),
+            SizedBox(height: 12),
+            SkeletonInfoRow(textWidth: 100),
+            SizedBox(height: 20),
+            SkeletonText(lines: 3, lastLineFactor: 0.5),
+            SizedBox(height: 24),
+            SkeletonBox(height: 48, width: double.infinity, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

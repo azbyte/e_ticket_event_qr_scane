@@ -13,7 +13,7 @@ class BrandWordmark extends StatelessWidget {
   const BrandWordmark({
     super.key,
     this.fontSize = 22,
-    this.color = AppTheme.offBlack,
+    this.color,
     this.dotColor,
   });
 
@@ -22,7 +22,7 @@ class BrandWordmark extends StatelessWidget {
   final double fontSize;
 
   /// Warna teks `E Ticket` (putih pada header gelap, gelap pada AppBar).
-  final Color color;
+  final Color? color;
 
   /// Warna titik aksen; default aksen oranye tema.
   final Color? dotColor;
@@ -42,9 +42,9 @@ class BrandWordmark extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: color,
+        color: color ?? AppTheme.offBlack,
         fontSize: fontSize,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         letterSpacing: -0.6,
         height: 1.1,
       ),

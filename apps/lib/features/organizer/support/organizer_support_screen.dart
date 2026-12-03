@@ -15,6 +15,8 @@ import '../../../providers/auth_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_support/organizer_support_service.dart';
 import '../shell/organizer_shell.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class OrganizerSupportScreen extends StatefulWidget {
   const OrganizerSupportScreen({
@@ -124,9 +126,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
       _tabController.animateTo(1); // Jump to complaints list tab
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Laporan ${created.ticketNumber} berhasil dikirim.',
-          ),
+          content: Text('Laporan ${created.ticketNumber} berhasil dikirim.'),
           backgroundColor: Colors.green.shade800,
         ),
       );
@@ -161,12 +161,12 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.assignment_outlined, color: Color(0xFFC94426)),
+            Icon(Icons.assignment_outlined, color: AppTheme.primaryColor),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 complaint.ticketNumber,
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: AppTheme.fontSizeBodyLarge),
               ),
             ),
             _buildStatusBadge(complaint.status),
@@ -179,28 +179,36 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
             children: [
               Text(
                 complaint.subject,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBody,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Kategori: ${complaint.category} • ${complaint.createdAt.day}/${complaint.createdAt.month}/${complaint.createdAt.year}',
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.neutral,
+                ),
               ),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: _getStatusColor(complaint.status).withValues(alpha: 0.08),
+                  color: _getStatusColor(complaint.status)
+                      .withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: _getStatusColor(complaint.status).withValues(alpha: 0.3),
+                    color: _getStatusColor(complaint.status)
+                        .withValues(alpha: 0.3),
                   ),
                 ),
                 child: Text(
                   '${statusMeta.label}: ${statusMeta.description}',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTheme.fontSizeCaption,
                     color: _getStatusColor(complaint.status),
                     fontWeight: FontWeight.w500,
                   ),
@@ -209,18 +217,27 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
               const SizedBox(height: 10),
               Text(
                 complaint.description,
-                style: const TextStyle(fontSize: 13, height: 1.4),
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeLabel,
+                  height: 1.4,
+                ),
               ),
               const Divider(height: 20),
               const Text(
                 'Komentar / Respon Admin:',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: TextStyle(
+                  fontWeight: FontWeight.w500,
+                  fontSize: AppTheme.fontSizeLabel,
+                ),
               ),
               const SizedBox(height: 8),
               if (complaint.replies.isEmpty)
-                const Text(
+                Text(
                   'Belum ada tanggapan dari Admin.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.neutral,
+                  ),
                 )
               else
                 ...complaint.replies.map((r) {
@@ -231,12 +248,10 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: isAdmin
-                          ? const Color(0xFFFDF3F1)
-                          : const Color(0xFFEAEAEA),
+                          ? AppTheme.softTerracottaBg
+                          : AppTheme.warmLightGray,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: const Color(0xFFE2E2E2),
-                      ),
+                      border: Border.all(color: AppTheme.subtleGray),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,33 +262,41 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                             Text(
                               r.sender,
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                fontSize: AppTheme.fontSizeCaption,
                                 color: isAdmin
-                                    ? const Color(0xFFC94426)
-                                    : const Color(0xFF181818),
+                                    ? AppTheme.primaryColor
+                                    : AppTheme.offBlack,
                               ),
                             ),
                             Text(
                               '${r.sentAt.day}/${r.sentAt.month} ${r.sentAt.hour.toString().padLeft(2, '0')}:${r.sentAt.minute.toString().padLeft(2, '0')}',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey,
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeMicro,
+                                color: AppTheme.neutral,
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(r.message, style: const TextStyle(fontSize: 12)),
+                        Text(
+                          r.message,
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                          ),
+                        ),
                       ],
                     ),
                   );
                 }),
               const SizedBox(height: 8),
               // Note per FR-96: internal notes are completely excluded from presentation
-              const Text(
+              Text(
                 'Catatan: Tiket dipantau oleh Helpdesk Platform E-Ticket.',
-                style: TextStyle(fontSize: 11, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.neutral,
+                ),
               ),
             ],
           ),
@@ -330,19 +353,19 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
       padding: const EdgeInsets.all(16.0),
       children: [
         Card(
-          color: const Color(0xFFEAEAEA),
+          color: AppTheme.warmLightGray,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE2E2E2)),
+            side: BorderSide(color: AppTheme.subtleGray),
           ),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.all(16.0),
             child: Row(
               children: [
                 Icon(
                   Icons.headset_mic_outlined,
-                  color: Color(0xFFC94426),
+                  color: AppTheme.primaryColor,
                   size: 36,
                 ),
                 SizedBox(width: 14),
@@ -353,14 +376,17 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                       Text(
                         'Kontak Dukungan Resmi',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                         ),
                       ),
                       SizedBox(height: 2),
                       Text(
                         'Email: support@eticketplatform.id\nWhatsApp: +62 812-3456-7890 (Hari Kerja 09:00 - 17:00)',
-                        style: TextStyle(fontSize: 12, color: Colors.black87),
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: AppTheme.offBlack,
+                        ),
                       ),
                     ],
                   ),
@@ -373,7 +399,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
         Text(
           'Pertanyaan yang Sering Diajukan (FAQ):',
           style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(fontWeight: FontWeight.bold),
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),
         ...faqs.map(
@@ -384,19 +410,25 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                 faq.question,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
-                  fontSize: 13,
+                  fontSize: AppTheme.fontSizeLabel,
                 ),
               ),
               subtitle: Text(
                 faq.category,
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.neutral,
+                ),
               ),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Text(
                     faq.answer,
-                    style: const TextStyle(fontSize: 13, height: 1.4),
+                    style: const TextStyle(
+                      fontSize: AppTheme.fontSizeLabel,
+                      height: 1.4,
+                    ),
                   ),
                 ),
               ],
@@ -409,7 +441,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
 
   Widget _buildComplaintsTab() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const _ComplaintsSkeleton();
     }
 
     if (_loadError != null) {
@@ -447,7 +479,7 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                   Icon(
                     Icons.mark_email_read_outlined,
                     size: 64,
-                    color: Colors.grey.shade400,
+                    color: AppTheme.textMuted,
                   ),
                   const SizedBox(height: 12),
                   const Text('Belum ada tiket keluhan yang diajukan.'),
@@ -476,7 +508,9 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
           final statusMeta = ReportStatusMeta.of(c.status);
           final statusColor = _getStatusColor(c.status);
           final adminReplies = c.replies.where((r) => r.isFromAdmin).toList();
-          final shownReplies = adminReplies.isNotEmpty ? adminReplies : c.replies;
+          final shownReplies = adminReplies.isNotEmpty
+              ? adminReplies
+              : c.replies;
 
           return Card(
             elevation: 1,
@@ -507,8 +541,8 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                           child: Text(
                             c.ticketNumber,
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              fontSize: AppTheme.fontSizeBody,
                             ),
                           ),
                         ),
@@ -519,27 +553,33 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                     Text(
                       c.subject,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeBody,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '${c.category} • ${c.createdAt.day}/${c.createdAt.month}/${c.createdAt.year}',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
+                        color: AppTheme.slateGray,
+                      ),
                     ),
                     if (c.description.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
                         c.description,
-                        style: const TextStyle(fontSize: 12.5, height: 1.4),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeLabel,
+                          height: 1.4,
+                        ),
                       ),
                     ],
                     const SizedBox(height: 8),
                     Text(
                       statusMeta.description,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppTheme.fontSizeCaption,
                         color: statusColor,
                         fontWeight: FontWeight.w500,
                       ),
@@ -550,13 +590,13 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: shownReplies.isNotEmpty
-                            ? const Color(0xFFFDF3F1)
-                            : const Color(0xFFF6F6F6),
+                            ? AppTheme.softTerracottaBg
+                            : AppTheme.surfaceColor,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: shownReplies.isNotEmpty
-                              ? const Color(0xFFC94426).withValues(alpha: 0.25)
-                              : const Color(0xFFE2E2E2),
+                              ? AppTheme.primaryColor.withValues(alpha: 0.25)
+                              : AppTheme.subtleGray,
                         ),
                       ),
                       child: Column(
@@ -568,18 +608,18 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                                 Icons.forum_outlined,
                                 size: 15,
                                 color: shownReplies.isNotEmpty
-                                    ? const Color(0xFFC94426)
-                                    : Colors.grey.shade600,
+                                    ? AppTheme.primaryColor
+                                    : AppTheme.slateGray,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 'Respon Admin',
                                 style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: AppTheme.fontSizeCaption,
+                                  fontWeight: FontWeight.w600,
                                   color: shownReplies.isNotEmpty
-                                      ? const Color(0xFFC94426)
-                                      : Colors.grey.shade700,
+                                      ? AppTheme.primaryColor
+                                      : AppTheme.neutralStrong,
                                 ),
                               ),
                             ],
@@ -589,8 +629,8 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                             Text(
                               'Belum ada respon atau komentar dari Admin.',
                               style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
+                                fontSize: AppTheme.fontSizeCaption,
+                                color: AppTheme.slateGray,
                               ),
                             )
                           else
@@ -601,20 +641,21 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           reply.sender,
                                           style: const TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
+                                            fontSize: AppTheme.fontSizeCaption,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                         Text(
                                           '${reply.sentAt.day}/${reply.sentAt.month} ${reply.sentAt.hour.toString().padLeft(2, '0')}:${reply.sentAt.minute.toString().padLeft(2, '0')}',
                                           style: TextStyle(
-                                            fontSize: 10,
-                                            color: Colors.grey.shade600,
+                                            fontSize: AppTheme.fontSizeMicro,
+                                            color: AppTheme.slateGray,
                                           ),
                                         ),
                                       ],
@@ -622,7 +663,9 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
                                     const SizedBox(height: 2),
                                     Text(
                                       reply.message,
-                                      style: const TextStyle(fontSize: 12.5),
+                                      style: const TextStyle(
+                                        fontSize: AppTheme.fontSizeLabel,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -652,12 +695,15 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
             Text(
               'Formulir Pengaduan & Bantuan Penyelenggara',
               style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
               'Sampaikan kendala teknis, status moderasi event, atau pertanyaan langganan kepada tim admin platform.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.neutralStrong,
+              ),
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -742,12 +788,12 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
   Color _getStatusColor(String status) {
     switch (ReportStatusMeta.normalizeCode(status)) {
       case AppConstants.reportStatusInProgress:
-        return const Color(0xFFD97706);
+        return AppTheme.warningColor;
       case AppConstants.reportStatusResolved:
-        return const Color(0xFF2E8B57);
+        return AppTheme.successColor;
       case AppConstants.reportStatusOpen:
       default:
-        return const Color(0xFFC94426);
+        return AppTheme.primaryColor;
     }
   }
 
@@ -764,10 +810,34 @@ class _OrganizerSupportScreenState extends State<OrganizerSupportScreen>
         meta.label,
         style: TextStyle(
           color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
   }
 }
+
+/// Kerangka tab keluhan pada pusat bantuan: kartu keluhan dengan kode tiket,
+/// status, subjek, dan waktu.
+class _ComplaintsSkeleton extends StatelessWidget {
+  const _ComplaintsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar keluhan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 10)),
+        ],
+      ),
+    );
+  }
+}
+

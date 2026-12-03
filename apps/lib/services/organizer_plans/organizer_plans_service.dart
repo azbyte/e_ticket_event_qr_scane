@@ -1,21 +1,12 @@
-/// Organizer packages and subscription management service (PRD section 4.11, FR-76–79).
+/// Organizer packages and subscription management service (PRD section 4.11, FR-76ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ79).
 ///
 /// Provides plan overview, tier quotas/limits, subscription status tracking,
 /// plan upgrade/downgrade simulation, and transaction payment history.
 library;
 
-import 'package:flutter/widgets.dart';
-
 import '../../core/config/app_config.dart';
+import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 class OrganizerPlanModel {
   final String id;
@@ -188,7 +179,7 @@ class OrganizerPlansService {
 
   /// Gets list of all available tiers.
   Future<List<OrganizerPlanModel>> getAvailablePlans() async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final res = await ApiClient.instance.get('/plans');
       final list = (res['plans'] as List<dynamic>? ?? []);
       return list.map((item) {
@@ -225,7 +216,7 @@ class OrganizerPlansService {
 
   /// Gets active subscription for current organizer.
   Future<OrganizerSubscriptionModel> getCurrentSubscription() async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final res = await ApiClient.instance.get('/subscriptions/me');
       final s = res['subscription'] as Map<String, dynamic>?;
       if (s != null) {
@@ -248,7 +239,7 @@ class OrganizerPlansService {
 
   /// Changes or upgrades the current plan.
   Future<bool> changePlan(String newPlanId) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final res = await ApiClient.instance.post('/subscriptions', body: {
         'planId': newPlanId,
         'billingInterval': 'MONTHLY',
@@ -292,7 +283,7 @@ class OrganizerPlansService {
 
   /// Gets transaction payment history for subscription packages.
   Future<List<PlanTransactionModel>> getTransactionHistory() async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final res = await ApiClient.instance.get('/subscriptions/payments');
       final list = (res['payments'] as List<dynamic>? ?? []);
       return list.map((item) {

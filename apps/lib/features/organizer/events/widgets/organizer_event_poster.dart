@@ -75,7 +75,7 @@ class OrganizerEventPoster extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 12,
+                  fontSize: AppTheme.fontSizeCaption,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -89,7 +89,7 @@ class OrganizerEventPoster extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
         decoration: BoxDecoration(
           // Pill gelap translusen seperti referensi (bukan outline putih).
-          color: AppTheme.offBlack.withValues(alpha: 0.55),
+          color: AppTheme.scrim.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(22),
         ),
         child: Row(
@@ -101,8 +101,8 @@ class OrganizerEventPoster extends StatelessWidget {
               OrganizerEventFormat.label(eventType).toUpperCase(),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+                fontSize: AppTheme.fontSizeCaption,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 0.2,
               ),
             ),
@@ -140,7 +140,7 @@ class OrganizerEventPoster extends StatelessWidget {
                     colors: <Color>[
                       AppTheme.primaryColor.withValues(alpha: 0.05),
                       AppTheme.primaryDarkColor.withValues(alpha: 0.45),
-                      AppTheme.offBlack.withValues(alpha: 0.86),
+                      AppTheme.scrim.withValues(alpha: 0.86),
                     ],
                     stops: const <double>[0.1, 0.55, 1],
                   ),
@@ -158,9 +158,9 @@ class OrganizerEventPoster extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: <Color>[
-                      AppTheme.offBlack.withValues(alpha: 0.34),
-                      AppTheme.offBlack.withValues(alpha: 0.14),
-                      AppTheme.offBlack.withValues(alpha: 0.46),
+                      AppTheme.scrim.withValues(alpha: 0.34),
+                      AppTheme.scrim.withValues(alpha: 0.14),
+                      AppTheme.scrim.withValues(alpha: 0.46),
                     ],
                   ),
                 ),
@@ -178,8 +178,8 @@ class OrganizerEventPoster extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: <Color>[
-                      AppTheme.offBlack.withValues(alpha: 0),
-                      AppTheme.offBlack.withValues(alpha: 0.22),
+                      AppTheme.scrim.withValues(alpha: 0),
+                      AppTheme.scrim.withValues(alpha: 0.22),
                     ],
                   ),
                 ),
@@ -223,15 +223,15 @@ class OrganizerEventPoster extends StatelessWidget {
                       title!.trim(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                         height: 1.15,
                         letterSpacing: -0.2,
                         shadows: <Shadow>[
                           Shadow(
-                            color: Color(0x80000000),
+                            color: AppTheme.scrim,
                             blurRadius: 8,
                             offset: Offset(0, 1),
                           ),
@@ -268,10 +268,10 @@ class OrganizerEventPoster extends StatelessWidget {
         // baris judul).
         child: center != null || _hasTitle
             ? const SizedBox.shrink()
-            : const Icon(
+            : Icon(
                 Icons.confirmation_number_outlined,
                 size: 48,
-                color: Colors.white70,
+                color: AppTheme.onBrand.withValues(alpha: 0.7),
               ),
       ),
     );

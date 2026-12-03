@@ -45,9 +45,8 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    toolbarHeight + (bottom?.preferredSize.height ?? 0),
-  );
+  Size get preferredSize =>
+      Size.fromHeight(toolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +67,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
               offset: Offset(0, titleOffset),
               child: const BrandWordmark(
                 key: Key('admin-brand-wordmark'),
-                fontSize: 22,
+                fontSize: AppTheme.fontSizePageTitle,
               ),
             )
           : title == null
@@ -79,10 +78,10 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
                 title!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppTheme.offBlack,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizePageTitle,
                   letterSpacing: -0.6,
                   height: 1.1,
                 ),
@@ -98,7 +97,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
       // Tema global memberi garis bawah 1 dp pada setiap AppBar. Header yang
       // menyatu dengan kanvas menimpanya agar tidak ada garis pemisah.
       shape: const Border(),
-      iconTheme: const IconThemeData(color: AppTheme.offBlack),
+      iconTheme: IconThemeData(color: AppTheme.offBlack),
       bottom: bottom,
       actions: <Widget>[
         ...?actions,

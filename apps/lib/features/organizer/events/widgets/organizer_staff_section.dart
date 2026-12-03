@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../services/organizer_membership/staff_invitation_service.dart';
 import '../../membership/add_staff_dialog.dart';
 import '../../membership/staff_csv_dialog.dart';
@@ -264,7 +265,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                   child: Text(
                     'Staf Panitia',
                     style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 if (_staff.isNotEmpty)
@@ -279,9 +280,9 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
                     ),
                     child: Text(
                       '${_staff.length} staf',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
+                        fontWeight: FontWeight.w600,
                         color: AppTheme.primaryColor,
                       ),
                     ),
@@ -289,9 +290,12 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Kelola staf pemindai tiket tanpa akun.',
-              style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
             _buildAccessLink(),
             const SizedBox(height: 12),
@@ -341,14 +345,14 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.link, size: 16, color: AppTheme.primaryColor),
+              Icon(Icons.link, size: 16, color: AppTheme.primaryColor),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Tautan akses staf',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: AppTheme.fontSizeCaption,
+                    fontWeight: FontWeight.w500,
                     color: AppTheme.offBlack,
                   ),
                 ),
@@ -367,26 +371,32 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: link == null
-                ? const Text(
+                ? Text(
                     'Tautan belum tersedia.',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                   )
                 : SelectableText(
                     link,
                     key: const Key('staff-access-link'),
                     maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 11.5,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
                       color: AppTheme.slateGray,
                     ),
                   ),
           ),
           const SizedBox(height: 4),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(right: 8),
             child: Text(
               'Masuk memakai kode akses masing-masing staf.',
-              style: TextStyle(fontSize: 11, color: AppTheme.slateGray),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
           ),
         ],
@@ -402,7 +412,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
     if (_isLoading) {
       return const <Widget>[
         SizedBox(height: 14),
-        LinearProgressIndicator(minHeight: 2),
+        _StaffListSkeleton(),
       ];
     }
     if (_error != null) {
@@ -422,7 +432,7 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.error_outline,
                 size: 16,
                 color: AppTheme.errorColor,
@@ -431,8 +441,8 @@ class _OrganizerStaffSectionState extends State<OrganizerStaffSection> {
               Expanded(
                 child: Text(
                   'Daftar staf gagal dimuat: $_error',
-                  style: const TextStyle(
-                    fontSize: 11.5,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
                     color: AppTheme.errorColor,
                   ),
                 ),
@@ -507,9 +517,9 @@ class _StaffRow extends StatelessWidget {
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                fontWeight: FontWeight.w500,
                 color: AppTheme.slateGray,
               ),
             ),
@@ -523,16 +533,19 @@ class _StaffRow extends StatelessWidget {
                   invitation.staffName,
                   key: Key('staff-name-${invitation.id}'),
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontSize: AppTheme.fontSizeBody,
+                    fontWeight: FontWeight.w600,
                     color: inactive ? AppTheme.slateGray : AppTheme.offBlack,
                   ),
                 ),
                 const SizedBox(height: 2),
                 if (code == null)
-                  const Text(
+                  Text(
                     'Kode akses tidak tersedia — buat kode baru.',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                   )
                 else
                   Row(
@@ -543,9 +556,9 @@ class _StaffRow extends StatelessWidget {
                           key: Key('staff-code-${invitation.id}'),
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppTheme.fontSizeBody,
                             letterSpacing: 1.6,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             fontFamily: 'monospace',
                             color: inactive
                                 ? AppTheme.slateGray
@@ -591,7 +604,7 @@ class _StaffRow extends StatelessWidget {
               PopupMenuItem<String>(
                 value: 'revoke',
                 enabled: !invitation.isRevoked,
-                child: const Text(
+                child: Text(
                   'Cabut akses',
                   style: TextStyle(color: AppTheme.errorColor),
                 ),
@@ -635,7 +648,7 @@ class _StaffStatusLine extends StatelessWidget {
             ? label
             : '$label · berlaku s.d. ${_formatDate(expiresAt)}',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppTheme.fontSizeCaption,
           fontWeight: FontWeight.w600,
           color: color,
         ),
@@ -662,3 +675,30 @@ class _StaffStatusLine extends StatelessWidget {
     return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 }
+
+/// Kerangka daftar staf di dalam bagian staf pada detail event.
+///
+/// Dua baris (avatar + nama + peran) dengan tinggi yang sama seperti baris staf
+/// asli, sehingga bagian tidak melompat saat data staf muncul.
+class _StaffListSkeleton extends StatelessWidget {
+  const _StaffListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar staf',
+      child: const Column(
+        children: <Widget>[
+          SkeletonListTile(
+            padding: EdgeInsets.symmetric(vertical: 10),
+          ),
+          SizedBox(height: 6),
+          SkeletonListTile(
+            padding: EdgeInsets.symmetric(vertical: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

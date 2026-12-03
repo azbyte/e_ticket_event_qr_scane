@@ -193,8 +193,8 @@ class _PublicRegistrationConfirmScreenState
                             ? 'Ya, Daftarkan Sekarang'
                             : 'Ya, Lanjut ke Pembayaran',
                         style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeButton,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -223,7 +223,7 @@ class _PublicRegistrationConfirmScreenState
       CircleAvatar(
         radius: 20,
         backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-        child: const Icon(
+        child: Icon(
           Icons.fact_check_outlined,
           color: AppTheme.primaryColor,
           size: 22,
@@ -236,13 +236,16 @@ class _PublicRegistrationConfirmScreenState
           children: <Widget>[
             Text(
               'Apakah nama dan email ini sudah benar?',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCardHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             SizedBox(height: 4),
             Text(
               'E-ticket hanya dikirim ke alamat email di bawah ini. Periksa '
               'kembali sebelum melanjutkan.',
-              style: TextStyle(fontSize: 12.5, height: 1.45),
+              style: TextStyle(fontSize: AppTheme.fontSizeLabel, height: 1.45),
             ),
           ],
         ),
@@ -261,24 +264,27 @@ class _PublicRegistrationConfirmScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.warmLightGray),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
+          Text(
             'Data peserta',
-            style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             draft.name,
             key: const Key('public-confirm-name'),
             style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+              fontSize: AppTheme.fontSizeCardHeading,
+              fontWeight: FontWeight.w600,
               height: 1.3,
             ),
           ),
@@ -286,7 +292,7 @@ class _PublicRegistrationConfirmScreenState
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.alternate_email,
                 size: 18,
                 color: AppTheme.primaryColor,
@@ -297,7 +303,7 @@ class _PublicRegistrationConfirmScreenState
                   draft.email,
                   key: const Key('public-confirm-email'),
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: AppTheme.fontSizeBodyLarge,
                     fontWeight: FontWeight.w600,
                     height: 1.35,
                   ),
@@ -332,16 +338,25 @@ class _PublicRegistrationConfirmScreenState
         children: <Widget>[
           Text(
             event.title,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: AppTheme.fontSizeBodyLarge,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             core.DateUtils.formatDateTime(event.startDateTime),
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.neutralStrong,
+            ),
           ),
           Text(
             event.location ?? event.onlineUrl ?? 'Online',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.neutralStrong,
+            ),
           ),
           const Divider(height: 22),
           _reviewRow(
@@ -356,21 +371,21 @@ class _PublicRegistrationConfirmScreenState
             children: <Widget>[
               Expanded(
                 child: Text(
-                  ticketPrice > 0
-                      ? 'Biaya admin (10%)'
-                      : 'Biaya admin',
-                  style: const TextStyle(
-                    fontSize: 12.5,
+                  ticketPrice > 0 ? 'Biaya admin (10%)' : 'Biaya admin',
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeLabel,
                     color: AppTheme.slateGray,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                serviceFee > 0 ? OrganizerFormatters.rupiah(serviceFee) : 'Gratis',
+                serviceFee > 0
+                    ? OrganizerFormatters.rupiah(serviceFee)
+                    : 'Gratis',
                 key: const Key('public-confirm-service-fee'),
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppTheme.fontSizeLabel,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -383,8 +398,8 @@ class _PublicRegistrationConfirmScreenState
                 child: Text(
                   'Total pembayaran',
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizeBody,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -392,9 +407,9 @@ class _PublicRegistrationConfirmScreenState
               Text(
                 _priceLabel(grandTotal),
                 key: const Key('public-confirm-grand-total'),
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeBodyLarge,
+                  fontWeight: FontWeight.w700,
                   color: AppTheme.primaryColor,
                 ),
               ),
@@ -417,12 +432,15 @@ class _PublicRegistrationConfirmScreenState
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Icon(Icons.error_outline, size: 18, color: AppTheme.errorColor),
+        Icon(Icons.error_outline, size: 18, color: AppTheme.errorColor),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             message,
-            style: const TextStyle(fontSize: 12.5, color: AppTheme.errorColor),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              color: AppTheme.errorColor,
+            ),
           ),
         ),
       ],
@@ -434,11 +452,17 @@ class _PublicRegistrationConfirmScreenState
         builder: (context, constraints) {
           final labelText = Text(
             label,
-            style: const TextStyle(fontSize: 12.5, color: AppTheme.slateGray),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              color: AppTheme.slateGray,
+            ),
           );
           final valueText = Text(
             value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              fontWeight: FontWeight.w600,
+            ),
           );
           // Layar sempit: label di atas nilai agar tidak ada teks yang
           // terpotong atau saling menekan.

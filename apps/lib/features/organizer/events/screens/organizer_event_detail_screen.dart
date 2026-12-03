@@ -317,12 +317,15 @@ class _OrganizerEventDetailScreenState
       builder: (dialogContext) => SimpleDialog(
         title: const Text('Simulasi keputusan moderator'),
         children: <Widget>[
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
             child: Text(
               'Panel ini hanya untuk memperagakan alur moderasi pada prototipe. '
               'Bukan aksi Owner dan tidak mewakili Admin sungguhan.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
           ),
           for (final option in OrganizerModerationDecision.values)
@@ -586,7 +589,7 @@ class _OrganizerEventDetailScreenState
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 ?trailing,
@@ -605,7 +608,7 @@ class _OrganizerEventDetailScreenState
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 18, color: Colors.black45),
+        Icon(icon, size: 18, color: AppTheme.slateGray),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -613,12 +616,15 @@ class _OrganizerEventDetailScreenState
             children: <Widget>[
               Text(
                 label,
-                style: const TextStyle(fontSize: 11.5, color: Colors.black45),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 (value == null || value.trim().isEmpty) ? '-' : value,
-                style: const TextStyle(fontSize: 13.5),
+                style: const TextStyle(fontSize: AppTheme.fontSizeBody),
               ),
             ],
           ),
@@ -703,7 +709,7 @@ class _OrganizerEventDetailScreenState
                   summary?.participants ?? 0,
                 ),
                 icon: Icons.people_outline,
-                color: AppTheme.secondaryColor,
+                color: AppTheme.offBlack,
               ),
               OrganizerStatTile(
                 label: 'Check-in berhasil',
@@ -762,9 +768,12 @@ class _OrganizerEventDetailScreenState
           _sectionCard(
             'Grafik penjualan',
             OrganizerMiniBarChart(series: _provider.salesPointSeries),
-            trailing: const Text(
+            trailing: Text(
               '7 hari terakhir',
-              style: TextStyle(fontSize: 11.5, color: AppTheme.slateGray),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
           ),
           _sectionCard(
@@ -797,8 +806,8 @@ class _OrganizerEventDetailScreenState
                                   ? 'Belum aktif'
                                   : 'Tautan publik aktif',
                               style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                                fontSize: AppTheme.fontSizeCaption,
+                                fontWeight: FontWeight.w600,
                                 color: shareUrl == null
                                     ? AppTheme.slateGray
                                     : AppTheme.successColor,
@@ -809,8 +818,8 @@ class _OrganizerEventDetailScreenState
                               shareUrl ?? 'Terbitkan event untuk mengaktifkan.',
                               key: const Key('event-public-link-text'),
                               maxLines: 2,
-                              style: const TextStyle(
-                                fontSize: 12,
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeCaption,
                                 color: AppTheme.offBlack,
                               ),
                             ),
@@ -879,9 +888,12 @@ class _OrganizerEventDetailScreenState
                       label: const Text('Hapus draft event'),
                     ),
                   if (event.isPublishedLike)
-                    const Text(
+                    Text(
                       'Event yang sudah tayang tidak dapat dihapus.',
-                      style: TextStyle(fontSize: 12, color: AppTheme.slateGray),
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
+                        color: AppTheme.slateGray,
+                      ),
                     ),
                 ],
               ),
@@ -920,7 +932,7 @@ class _OrganizerEventDetailScreenState
               Text(
                 'Catatan validasi / revisi',
                 style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -928,7 +940,10 @@ class _OrganizerEventDetailScreenState
           if (reasons.isNotEmpty) ...<Widget>[
             const Text(
               'Event belum dapat tayang karena:',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 6),
             for (final reason in reasons)
@@ -938,15 +953,26 @@ class _OrganizerEventDetailScreenState
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Text('• ', style: TextStyle(fontSize: 13)),
+                    const Text(
+                      '• ',
+                      style: TextStyle(fontSize: AppTheme.fontSizeLabel),
+                    ),
                     Expanded(
-                      child: Text(reason, style: const TextStyle(fontSize: 13)),
+                      child: Text(
+                        reason,
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeLabel,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
           ] else
-            Text(note!, style: const TextStyle(fontSize: 13)),
+            Text(
+              note!,
+              style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
+            ),
           const SizedBox(height: 8),
           Text(
             AppConfig.mockMode
@@ -954,7 +980,10 @@ class _OrganizerEventDetailScreenState
                       'oleh Owner.'
                 : 'Catatan ini berasal dari validasi server saat publikasi atau '
                       'dari moderator. Perbaiki data lalu terbitkan ulang.',
-            style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
         ],
       ),
@@ -1031,9 +1060,12 @@ class _OrganizerEventDetailScreenState
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
+              Text(
                 'Data peserta yang wajib diisi',
-                style: TextStyle(fontSize: 11.5, color: Colors.black45),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
+                ),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -1044,7 +1076,9 @@ class _OrganizerEventDetailScreenState
                     Chip(
                       label: Text(
                         OrganizerAttendeeFields.label(field),
-                        style: const TextStyle(fontSize: 11.5),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                        ),
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
@@ -1082,12 +1116,15 @@ class _OrganizerEventDetailScreenState
   Widget _buildTicketChip(String label) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.04),
+      color: AppTheme.scrim.withValues(alpha: 0.04),
       borderRadius: BorderRadius.circular(8),
     ),
     child: Text(
       label,
-      style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+      style: TextStyle(
+        fontSize: AppTheme.fontSizeCaption,
+        color: AppTheme.slateGray,
+      ),
     ),
   );
 
@@ -1113,16 +1150,16 @@ class _OrganizerEventDetailScreenState
                       Text(
                         type.name,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       if (type.description != null)
                         Text(
                           type.description!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black54,
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                            color: AppTheme.slateGray,
                           ),
                         ),
                     ],
@@ -1140,7 +1177,7 @@ class _OrganizerEventDetailScreenState
             Text(
               OrganizerFormatters.rupiah(type.price),
               style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -1196,7 +1233,7 @@ class _OrganizerEventDetailScreenState
               child: Text(
                 'Kategori tiket (${types.length})',
                 style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                   ?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
             FilledButton.tonalIcon(
@@ -1216,10 +1253,10 @@ class _OrganizerEventDetailScreenState
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: <Widget>[
-                  const Icon(
+                  Icon(
                     Icons.confirmation_number_outlined,
                     size: 48,
-                    color: Colors.grey,
+                    color: AppTheme.neutral,
                   ),
                   const SizedBox(height: 12),
                   const Text(
@@ -1227,11 +1264,14 @@ class _OrganizerEventDetailScreenState
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Tambahkan minimal satu kategori agar peserta dapat memesan '
                     'tiket.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
@@ -1257,13 +1297,19 @@ class _OrganizerEventDetailScreenState
               children: <Widget>[
                 const Text(
                   'Desain tiket',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Unggah desain sendiri atau pakai template, lalu atur posisi QR. '
                   'Desain dipakai saat tiket peserta diterbitkan.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.slateGray,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.tonalIcon(

@@ -11,6 +11,8 @@ import '../../../services/organizer_plans/organizer_plans_service.dart';
 import '../events/widgets/organizer_feedback_view.dart';
 import '../shell/organizer_shell.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key, this.initialTab = 0});
@@ -78,7 +80,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.upgrade, color: Color(0xFFC94426)),
+            Icon(Icons.upgrade, color: AppTheme.primaryColor),
             const SizedBox(width: 8),
             Text('Pilih Paket ${plan.name}'),
           ],
@@ -89,9 +91,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           children: [
             Text('Biaya: ${plan.priceDescription}'),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Catatan: Ini adalah alur simulasi UI prototype (Tahap 0). Tidak ada penagihan uang nyata.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.neutral,
+              ),
             ),
             const SizedBox(height: 12),
             const Text('Keuntungan paket:'),
@@ -103,7 +108,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     const Icon(Icons.check, size: 14, color: Colors.green),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(f, style: const TextStyle(fontSize: 12)),
+                      child: Text(
+                        f,
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -166,7 +176,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       currentRoute: AppRoutes.organizerPlans,
       title: 'Paket & Langganan',
       child: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const _SubscriptionSkeleton()
           : _loadError != null
           ? OrganizerErrorView(message: _loadError!, onRetry: _loadData)
           : Column(
@@ -207,19 +217,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           // Current Subscription Banner
           if (_subscription != null)
             Card(
-              color: const Color(0xFFFDF3F1),
+              color: AppTheme.softTerracottaBg,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFFE2E2E2)),
+                side: BorderSide(color: AppTheme.subtleGray),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 24,
-                      backgroundColor: Color(0xFFC94426),
+                      backgroundColor: AppTheme.primaryColor,
                       child: Icon(Icons.verified, color: Colors.white),
                     ),
                     const SizedBox(width: 14),
@@ -232,8 +242,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                               Text(
                                 'Paket Aktif: ${_subscription!.planName}',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTheme.fontSizeBodyLarge,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -250,8 +260,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                                   'AKTIF',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppTheme.fontSizeMicro,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -261,8 +271,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           Text(
                             'Sisa masa aktif: ${_subscription!.remainingDays} hari (hingga ${_subscription!.endDate.day}/${_subscription!.endDate.month}/${_subscription!.endDate.year})',
                             style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade700,
+                              fontSize: AppTheme.fontSizeCaption,
+                              color: AppTheme.neutralStrong,
                             ),
                           ),
                         ],
@@ -277,7 +287,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           Text(
             'Pilihan Paket Penyelenggara Acara:',
             style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
 
@@ -287,11 +297,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             return Card(
               margin: const EdgeInsets.only(bottom: 14),
               elevation: 0,
-              color: const Color(0xFFFFFFFF),
+              color: AppTheme.pureWhite,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
                 side: BorderSide(
-                  color: isCurrent ? const Color(0xFFC94426) : const Color(0xFFE2E2E2),
+                  color: isCurrent
+                      ? AppTheme.primaryColor
+                      : AppTheme.subtleGray,
                   width: isCurrent ? 2 : 1,
                 ),
               ),
@@ -305,10 +317,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       children: [
                         Text(
                           p.name,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF181818),
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeCardHeading,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.offBlack,
                           ),
                         ),
                         Container(
@@ -318,18 +330,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           ),
                           decoration: BoxDecoration(
                             color: isCurrent
-                                ? const Color(0xFFFDF3F1)
-                                : const Color(0xFFEAEAEA),
+                                ? AppTheme.softTerracottaBg
+                                : AppTheme.warmLightGray,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             isCurrent ? 'PAKET ANDA' : p.badge,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                              fontSize: AppTheme.fontSizeCaption,
+                              fontWeight: FontWeight.w600,
                               color: isCurrent
-                                  ? const Color(0xFFC94426)
-                                  : const Color(0xFF7A7A7A),
+                                  ? AppTheme.primaryColor
+                                  : AppTheme.slateGray,
                             ),
                           ),
                         ),
@@ -339,8 +351,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     Text(
                       p.priceDescription,
                       style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade800,
+                        fontSize: AppTheme.fontSizeLabel,
+                        color: AppTheme.neutralDeep,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -359,7 +371,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                             Expanded(
                               child: Text(
                                 f,
-                                style: const TextStyle(fontSize: 13),
+                                style: const TextStyle(
+                                  fontSize: AppTheme.fontSizeLabel,
+                                ),
                               ),
                             ),
                           ],
@@ -392,7 +406,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             Icon(
               Icons.receipt_long_outlined,
               size: 64,
-              color: Colors.grey.shade400,
+              color: AppTheme.textMuted,
             ),
             const SizedBox(height: 12),
             const Text('Belum ada riwayat transaksi paket.'),
@@ -419,7 +433,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             ),
             title: Text(
               trx.planName,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               '${trx.invoiceNumber}\n${trx.paymentMethod} • ${trx.transactionDate.day}/${trx.transactionDate.month}/${trx.transactionDate.year}',
@@ -432,8 +446,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 Text(
                   'Rp ${trx.amount.toInt()}',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeBody,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -449,9 +463,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   child: Text(
                     trx.status.toUpperCase(),
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: AppTheme.fontSizeMicro,
                       color: Colors.green.shade800,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -463,3 +477,78 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     );
   }
 }
+
+/// Kerangka halaman paket & langganan: tab, kartu paket aktif, lalu daftar
+/// kartu perbandingan paket.
+class _SubscriptionSkeleton extends StatelessWidget {
+  const _SubscriptionSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat paket langganan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          Row(
+            children: const <Widget>[
+              Expanded(child: SkeletonLine(height: 14)),
+              SizedBox(width: 16),
+              Expanded(child: SkeletonLine(height: 14)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const SkeletonCard(
+            radius: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    SkeletonLine(width: 118, height: 16),
+                    Spacer(),
+                    SkeletonPill(width: 82, height: 22),
+                  ],
+                ),
+                SizedBox(height: 18),
+                SkeletonLine(height: 12, widthFactor: 0.72),
+                SizedBox(height: 10),
+                SkeletonLine(height: 12, widthFactor: 0.5),
+                SizedBox(height: 20),
+                SkeletonBox(height: 44, width: double.infinity, radius: 12),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 104, height: 16),
+                SizedBox(height: 16),
+                SkeletonText(lines: 4, lastLineFactor: 0.55),
+                SizedBox(height: 18),
+                SkeletonBox(height: 44, width: double.infinity, radius: 12),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 104, height: 16),
+                SizedBox(height: 16),
+                SkeletonText(lines: 3, lastLineFactor: 0.6),
+                SizedBox(height: 18),
+                SkeletonBox(height: 44, width: double.infinity, radius: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

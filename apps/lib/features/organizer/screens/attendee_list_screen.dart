@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/event_model.dart';
 import '../../../services/organizer_operations/organizer_operations_repository.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
@@ -175,37 +176,40 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
             children: [
               Text(
                 'Ekspor $lineCount peserta acara "$_targetEventTitle" berhasil diambil dari server.',
-                style: const TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: AppTheme.fontSizeBody),
               ),
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: AppTheme.neutralSoft,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: AppTheme.warmLightGray),
                 ),
                 child: Text(
                   previewLines.isNotEmpty
                       ? '$previewLines\n...'
                       : 'File CSV kosong.',
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: AppTheme.fontSizeMicro,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAEAEA),
+                  color: AppTheme.warmLightGray,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
+                child: Text(
                   'Kepatuhan PRD: Formula injection dicegah di server; data sensitif dilindungi.',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSizeCaption,
                     fontStyle: FontStyle.italic,
-                    color: Color(0xFF7A7A7A),
+                    color: AppTheme.slateGray,
                   ),
                 ),
               ),
@@ -396,11 +400,14 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
               children: [
                 const Text(
                   'Peserta & Operasional Acara',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCardHeading,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 Text(
                   _targetEventTitle,
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: AppTheme.fontSizeCaption),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -426,7 +433,6 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
           ),
           body: Column(
             children: [
-              if (_isLoading) const LinearProgressIndicator(),
               if (_errorMessage != null)
                 MaterialBanner(
                   content: Text('Gagal memuat peserta: $_errorMessage'),
@@ -458,7 +464,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                       child: Text(
                         'Simulasi Peran: ${_currentContext.userName}',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontSizeCaption,
                           fontWeight: FontWeight.w600,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -494,27 +500,27 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
               // Operational Quick Action Hub
               Container(
                 padding: const EdgeInsets.all(12),
-                color: Colors.white,
+                color: AppTheme.pureWhite,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
                       // Tombol Registrasi Dibantu (non-MVP) disembunyikan dari navigasi
                       ActionChip(
-                        avatar: const Icon(
+                        avatar: Icon(
                           Icons.qr_code_scanner,
                           size: 18,
-                          color: Color(0xFF2E8B57),
+                          color: AppTheme.successColor,
                         ),
                         label: const Text('Pemindai QR / Check-in'),
                         onPressed: _openScanner,
                       ),
                       const SizedBox(width: 8),
                       ActionChip(
-                        avatar: const Icon(
+                        avatar: Icon(
                           Icons.analytics_outlined,
                           size: 18,
-                          color: Color(0xFFC94426),
+                          color: AppTheme.primaryColor,
                         ),
                         label: const Text('Laporan & Finansial'),
                         onPressed: _openReport,
@@ -551,7 +557,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                       _buildSummaryItem(
                         'Total Peserta',
                         '$totalCount',
-                        Colors.black87,
+                        AppTheme.scrim,
                       ),
                       _buildSummaryItem(
                         'Hadir',
@@ -628,7 +634,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                             setState(() => _filterStatus = 'pending'),
                       ),
                       const SizedBox(width: 12),
-                      const Text('|', style: TextStyle(color: Colors.grey)),
+                      Text('|', style: TextStyle(color: AppTheme.neutral)),
                       const SizedBox(width: 12),
                       FilterChip(
                         label: const Text('Metode: Semua'),
@@ -651,7 +657,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                             setState(() => _filterMethod = 'ASSISTED'),
                       ),
                       const SizedBox(width: 12),
-                      const Text('|', style: TextStyle(color: Colors.grey)),
+                      Text('|', style: TextStyle(color: AppTheme.neutral)),
                       const SizedBox(width: 12),
                       FilterChip(
                         label: const Text('Tiket: Semua'),
@@ -681,7 +687,9 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
 
                 // Attendees List
                 Expanded(
-                  child: filteredAttendees.isEmpty
+                  child: _isLoading
+                      ? const _AttendeeSkeletonList()
+                      : filteredAttendees.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -689,12 +697,12 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                               Icon(
                                 Icons.person_search,
                                 size: 54,
-                                color: Colors.grey.shade400,
+                                color: AppTheme.textMuted,
                               ),
                               const SizedBox(height: 12),
-                              const Text(
+                              Text(
                                 'Tidak ada peserta yang cocok dengan kriteria filter.',
-                                style: TextStyle(color: Colors.grey),
+                                style: TextStyle(color: AppTheme.neutral),
                               ),
                             ],
                           ),
@@ -713,7 +721,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                               elevation: 0.5,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: Colors.grey.shade200),
+                                side: BorderSide(color: AppTheme.subtleGray),
                               ),
                               child: ListTile(
                                 contentPadding: const EdgeInsets.symmetric(
@@ -722,8 +730,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                 ),
                                 leading: CircleAvatar(
                                   backgroundColor: isChecked
-                                      ? const Color(0xFFE8F5EE)
-                                      : const Color(0xFFEAEAEA),
+                                      ? AppTheme.softGreenBg
+                                      : AppTheme.warmLightGray,
                                   child: Icon(
                                     isChecked
                                         ? Icons.check_circle
@@ -731,8 +739,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                               ? Icons.support_agent
                                               : Icons.person),
                                     color: isChecked
-                                        ? const Color(0xFF2E8B57)
-                                        : const Color(0xFFC94426),
+                                        ? AppTheme.successColor
+                                        : AppTheme.primaryColor,
                                   ),
                                 ),
                                 title: Row(
@@ -741,8 +749,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                       child: Text(
                                         item.name,
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: AppTheme.fontSizeBody,
                                         ),
                                       ),
                                     ),
@@ -761,8 +769,8 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                         child: Text(
                                           'DIBANTU',
                                           style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
+                                            fontSize: AppTheme.fontSizeMicro,
+                                            fontWeight: FontWeight.w600,
                                             color: Colors.amber.shade900,
                                           ),
                                         ),
@@ -775,18 +783,18 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       '${item.ticketType} • ${item.ticketCode}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeCaption,
                                         fontWeight: FontWeight.w600,
-                                        color: Colors.black87,
+                                        color: AppTheme.offBlack,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '${item.maskedEmail} • ${item.maskedPhone}',
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey.shade600,
+                                        fontSize: AppTheme.fontSizeCaption,
+                                        color: AppTheme.slateGray,
                                       ),
                                     ),
                                     if (item.isOfflinePending) ...[
@@ -802,7 +810,7 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                           Text(
                                             'Menunggu Sinkronisasi Offline',
                                             style: TextStyle(
-                                              fontSize: 10,
+                                              fontSize: AppTheme.fontSizeMicro,
                                               fontWeight: FontWeight.w600,
                                               color: Colors.orange.shade800,
                                             ),
@@ -821,16 +829,16 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                                       label: Text(
                                         isChecked ? 'Hadir' : 'Belum Hadir',
                                         style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
+                                          fontSize: AppTheme.fontSizeMicro,
+                                          fontWeight: FontWeight.w600,
                                           color: isChecked
                                               ? Colors.green.shade800
-                                              : Colors.grey.shade800,
+                                              : AppTheme.neutralDeep,
                                         ),
                                       ),
                                       backgroundColor: isChecked
                                           ? Colors.green.shade50
-                                          : Colors.grey.shade100,
+                                          : AppTheme.subtleGray,
                                       padding: EdgeInsets.zero,
                                     ),
                                   ],
@@ -890,14 +898,45 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
         Text(
           value,
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+            fontSize: AppTheme.fontSizeCardHeading,
+            fontWeight: FontWeight.w700,
             color: color,
           ),
         ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: AppTheme.neutral,
+          ),
+        ),
       ],
     );
   }
 }
+
+/// Kerangka daftar peserta Organizer: kartu `ListTile` dengan avatar, nama,
+/// email, dan status check-in — padding 16 dan jarak 8 seperti daftar asli.
+class _AttendeeSkeletonList extends StatelessWidget {
+  const _AttendeeSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat daftar peserta',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+          SkeletonListCard(margin: EdgeInsets.only(bottom: 8)),
+        ],
+      ),
+    );
+  }
+}
+

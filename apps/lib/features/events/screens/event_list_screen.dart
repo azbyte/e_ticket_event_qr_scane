@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/event_provider.dart';
 import '../../orders/screens/order_list_screen.dart';
 import '../../tickets/screens/ticket_list_screen.dart';
@@ -58,7 +59,7 @@ class _EventListScreenState extends State<EventListScreen> {
       appBar: AppBar(
         title: const Text(
           'Jelajahi Event',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         actions: [
           IconButton(
@@ -136,9 +137,9 @@ class _EventListScreenState extends State<EventListScreen> {
                           selected: isSelected,
                           selectedColor: AppTheme.primaryColor,
                           labelStyle: TextStyle(
-                            color: isSelected ? Colors.white : Colors.black87,
+                            color: isSelected ? Colors.white : AppTheme.offBlack,
                             fontWeight: isSelected
-                                ? FontWeight.bold
+                                ? FontWeight.w600
                                 : FontWeight.normal,
                           ),
                           onSelected: (_) => _onCategorySelected(cat),
@@ -150,14 +151,18 @@ class _EventListScreenState extends State<EventListScreen> {
 
                 // Main Content States
                 if (_provider.isLoading)
-                  const SliverFillRemaining(
-                    child: Center(
+                  SliverToBoxAdapter(
+                    child: SkeletonBlock(
+                      label: 'Memuat daftar event',
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: 16),
-                          Text('Memuat daftar event...'),
+                        children: <Widget>[
+                          for (var index = 0; index < 3; index++)
+                            const SkeletonEventCard(
+                              margin: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -179,7 +184,9 @@ class _EventListScreenState extends State<EventListScreen> {
                             Text(
                               _provider.error ?? 'Gagal memuat daftar event.',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 15),
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeBodyLarge,
+                              ),
                             ),
                             const SizedBox(height: 16),
                             ElevatedButton(
@@ -200,22 +207,22 @@ class _EventListScreenState extends State<EventListScreen> {
                           Icon(
                             Icons.event_busy,
                             size: 70,
-                            color: Colors.grey.shade400,
+                            color: AppTheme.textMuted,
                           ),
                           const SizedBox(height: 16),
                           const Text(
                             'Tidak ada event ditemukan',
                             style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                              fontSize: AppTheme.fontSizeCardHeading,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Coba gunakan kata kunci pencarian atau kategori lain.',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
+                              color: AppTheme.slateGray,
+                              fontSize: AppTheme.fontSizeLabel,
                             ),
                           ),
                         ],

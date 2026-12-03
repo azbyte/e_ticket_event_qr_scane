@@ -22,6 +22,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../models/event/ticket_design_model.dart';
 import '../../../../models/event/ticket_type_model.dart';
 import '../../../../services/organizer_events/ticket_design_service.dart';
@@ -334,10 +335,7 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const _TicketDesignPanelSkeleton();
     }
     if (_loadError != null) {
       return Card(
@@ -348,7 +346,7 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
             children: <Widget>[
               Text(
                 _loadError!,
-                style: const TextStyle(color: AppTheme.errorColor),
+                style: TextStyle(color: AppTheme.errorColor),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -372,16 +370,22 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
           children: <Widget>[
             const Text(
               'Desain Tiket',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeBodyLarge,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Desain default sudah siap dipakai. Unggah desain sendiri bila '
               'ingin tampilan berbeda (PNG/JPEG, maksimal 2 MB). Atur posisi & '
               'ukuran tulisan serta QR Code pada pratinjau; konfigurasi yang '
               'disimpan dipakai saat tiket peserta diterbitkan dan dikirim '
               'melalui email.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
@@ -471,8 +475,8 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
                 _dirty ? 'Ada perubahan tata letak yang belum disimpan.' : 'Tata letak tersimpan dan dipakai saat tiket diterbitkan.',
                 key: const Key('ticket-design-status'),
                 style: TextStyle(
-                  fontSize: 11.5,
-                  color: _dirty ? AppTheme.primaryColor : Colors.black45,
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: _dirty ? AppTheme.primaryColor : AppTheme.slateGray,
                 ),
               ),
             ),
@@ -491,22 +495,28 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
       key: const Key('ticket-design-orientation'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: AppTheme.neutralSoft,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppTheme.warmLightGray),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const Text(
             'Orientasi tiket',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Pilih orientasi sebelum mengunggah desain. Template dan tiket PDF '
             'peserta akan mengikuti orientasi ini.',
-            style: TextStyle(fontSize: 11.5, color: Colors.black54),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -543,7 +553,10 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
                 : 'Rasio desain landscape: 1.42 : 1 (kanvas 842 x 594 pt, '
                       'contoh file 1684 x 1188 px). Desain vertikal akan '
                       'ditolak agar tidak terpotong.',
-            style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
           if (pending) ...<Widget>[
             const SizedBox(height: 10),
@@ -573,9 +586,9 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
               child: Text(
                 'Orientasi tersimpan: ${saved.label}',
                 key: const Key('ticket-design-orientation-saved'),
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: Colors.black45,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -595,30 +608,36 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: AppTheme.neutralSoft,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppTheme.warmLightGray),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const Text(
             'Pratinjau tiket (sama dengan hasil PDF)',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Ketuk elemen pada kanvas untuk memilih, lalu geser untuk '
             'memindahkannya. Kotak merah menandakan elemen yang bertabrakan.',
-            style: TextStyle(fontSize: 11, color: Colors.black54),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
           const SizedBox(height: 8),
           Container(
             key: const Key('ticket-design-canvas'),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.pureWhite,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.grey.shade300),
+              border: Border.all(color: AppTheme.warmLightGray),
             ),
             child: TicketCanvasPreview(
               orientation: orientation,
@@ -639,13 +658,19 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
             Text(
               'Belum ada desain unggahan — tiket memakai desain default '
               '${orientation.isPortrait ? 'portrait' : 'landscape'}.',
-              style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             )
           else
             Text(
               'Desain aktif: ${design!.contentType.replaceFirst('image/', '').toUpperCase()}'
               '${design.width != null && design.height != null ? ' (${design.width}x${design.height} px)' : ''}',
-              style: const TextStyle(fontSize: 11, color: Colors.black45),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.slateGray,
+              ),
             ),
           const SizedBox(height: 4),
           Text(
@@ -654,15 +679,21 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
             'atas ${(_elementY(_selectedElement) * 100).round()}%, '
             'ukuran ${_elementSizeLabel(_selectedElement)}',
             key: const Key('ticket-design-qr-summary'),
-            style: const TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
           if (resolved.box(_selectedElement)?.truncated == true)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text(
                 'Teks terlalu panjang untuk area ini sehingga dipotong. '
                 'Perkecil ukuran huruf atau geser elemen lain.',
-                style: TextStyle(fontSize: 11, color: AppTheme.warningColor),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.warningColor,
+                ),
               ),
             ),
         ],
@@ -715,16 +746,19 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: AppTheme.neutralSoft,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppTheme.warmLightGray),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const Text(
             'Atur elemen',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeLabel,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -750,7 +784,10 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
           const SizedBox(height: 8),
           Text(
             'Posisi horizontal ${TicketElementKey.label(key)}',
-            style: const TextStyle(fontSize: 11, color: Colors.black45),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
           Slider(
             key: Key('ticket-design-$key-x'),
@@ -762,7 +799,10 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
           ),
           Text(
             'Posisi vertikal ${TicketElementKey.label(key)}',
-            style: const TextStyle(fontSize: 11, color: Colors.black45),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
           Slider(
             key: Key('ticket-design-$key-y'),
@@ -779,7 +819,10 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
             '${resolved.outOfCanvas.isEmpty ? 'ya' : 'tidak'} · '
             'Tumpang tindih: '
             '${resolved.conflicts.isEmpty ? 'tidak ada' : '${resolved.conflicts.length} terdeteksi'}',
-            style: const TextStyle(fontSize: 11, color: Colors.black45),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.slateGray,
+            ),
           ),
         ],
       ),
@@ -796,10 +839,13 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Ukuran QR Code',
-                  style: TextStyle(fontSize: 11, color: Colors.black45),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.slateGray,
+                  ),
                 ),
               ),
               IconButton(
@@ -878,7 +924,7 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
                       ? 'Semua elemen terlihat dan tidak bertumpuk.'
                       : 'Perbaiki tata letak sebelum menyimpan:',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTheme.fontSizeCaption,
                     fontWeight: FontWeight.w600,
                     color: valid ? AppTheme.successColor : AppTheme.errorColor,
                   ),
@@ -891,7 +937,10 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
               padding: const EdgeInsets.only(top: 4, left: 24),
               child: Text(
                 '• $message',
-                style: const TextStyle(fontSize: 11.5, color: Colors.black87),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.offBlack,
+                ),
               ),
             ),
           for (final conflict in conflicts)
@@ -899,7 +948,10 @@ class _TicketDesignPanelState extends State<TicketDesignPanel> {
               padding: const EdgeInsets.only(top: 4, left: 24),
               child: Text(
                 '• ${conflict.message}',
-                style: const TextStyle(fontSize: 11.5, color: Colors.black87),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.offBlack,
+                ),
               ),
             ),
         ],
@@ -1072,7 +1124,10 @@ class _FontSizeFieldState extends State<_FontSizeField> {
       children: <Widget>[
         Text(
           'Ukuran huruf ${TicketElementKey.label(key)}',
-          style: const TextStyle(fontSize: 11, color: Colors.black45),
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: AppTheme.slateGray,
+          ),
         ),
         const SizedBox(height: 4),
         Row(
@@ -1103,7 +1158,7 @@ class _FontSizeFieldState extends State<_FontSizeField> {
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                 ],
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: AppTheme.fontSizeBody,
                   fontWeight: FontWeight.w600,
                 ),
                 decoration: InputDecoration(
@@ -1134,8 +1189,8 @@ class _FontSizeFieldState extends State<_FontSizeField> {
         Text(
           'Pilihan cepat (pt)',
           style: TextStyle(
-            fontSize: 10.5,
-            color: Colors.black.withValues(alpha: 0.45),
+            fontSize: AppTheme.fontSizeMicro,
+            color: AppTheme.offBlack.withValues(alpha: 0.45),
           ),
         ),
         const SizedBox(height: 4),
@@ -1154,7 +1209,7 @@ class _FontSizeFieldState extends State<_FontSizeField> {
                     ? (_) => _stepBy(size - widget.value)
                     : null,
                 visualDensity: VisualDensity.compact,
-                labelStyle: const TextStyle(fontSize: 11.5),
+                labelStyle: const TextStyle(fontSize: AppTheme.fontSizeCaption),
               ),
           ],
         ),
@@ -1162,3 +1217,47 @@ class _FontSizeFieldState extends State<_FontSizeField> {
     );
   }
 }
+
+/// Kerangka panel desain tiket: pratinjau kanvas tiket (rasio 16:9, seperti
+/// pratinjau asli) lalu beberapa kontrol warna/teks di bawahnya.
+class _TicketDesignPanelSkeleton extends StatelessWidget {
+  const _TicketDesignPanelSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat desain tiket',
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          ClipRRect(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: SkeletonBox(
+                width: double.infinity,
+                height: double.infinity,
+                radius: 0,
+              ),
+            ),
+          ),
+          SizedBox(height: 20),
+          SkeletonField(labelWidth: 88),
+          SizedBox(height: 16),
+          SkeletonField(labelWidth: 104),
+          SizedBox(height: 16),
+          Row(
+            children: <Widget>[
+              SkeletonCircle(diameter: 32),
+              SizedBox(width: 10),
+              SkeletonCircle(diameter: 32),
+              SizedBox(width: 10),
+              SkeletonCircle(diameter: 32),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+

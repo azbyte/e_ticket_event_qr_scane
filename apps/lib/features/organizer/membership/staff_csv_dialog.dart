@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'staff_csv_download.dart';
 import 'staff_invitation_csv.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../../../core/theme/app_theme.dart';
 
 /// Menampilkan pratinjau CSV dan aksi unduh/salin.
 ///
@@ -48,23 +49,26 @@ Future<void> showStaffCsvDialog(
               Text(
                 '$rowCount staf pada event "$eventTitle" siap dibagikan. '
                 'Kolom: No, Nama, Kode Akses.',
-                style: const TextStyle(fontSize: 12.5, height: 1.4),
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeLabel,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F7F7),
+                  color: AppTheme.surfaceColor,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E2E2)),
+                  border: Border.all(color: AppTheme.subtleGray),
                 ),
                 child: SelectableText(
                   lines.length > 8 ? '$preview\n…' : preview,
                   key: const Key('staff-csv-preview'),
                   style: const TextStyle(
                     fontFamily: 'monospace',
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSizeCaption,
                     height: 1.4,
                   ),
                 ),
@@ -72,7 +76,10 @@ Future<void> showStaffCsvDialog(
               const SizedBox(height: 10),
               Text(
                 'Nama berkas: $fileName',
-                style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
+                ),
               ),
             ],
           ),

@@ -11,11 +11,7 @@ import '../../../core/theme/app_theme.dart';
 ///
 /// Designed to gracefully support `qr_flutter` once added to pubspec.yaml.
 class QrTicketDisplay extends StatelessWidget {
-  const QrTicketDisplay({
-    super.key,
-    required this.ticketData,
-    this.size = 200,
-  });
+  const QrTicketDisplay({super.key, required this.ticketData, this.size = 200});
 
   final String ticketData;
   final double size;
@@ -25,16 +21,16 @@ class QrTicketDisplay extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: AppTheme.shadowBase.withValues(alpha: 0.06),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.subtleGray),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -47,18 +43,21 @@ class QrTicketDisplay extends StatelessWidget {
               height: size,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: AppTheme.neutralSoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                border: Border.all(color: AppTheme.subtleGray, width: 1.5),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.qr_code_2, size: 48, color: Colors.grey.shade400),
+                  Icon(Icons.qr_code_2, size: 48, color: AppTheme.textMuted),
                   const SizedBox(height: 8),
                   Text(
                     'QR Code belum aktif',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -72,9 +71,9 @@ class QrTicketDisplay extends StatelessWidget {
                 height: size,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.qrSurface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300, width: 2),
+                  border: Border.all(color: AppTheme.subtleGray, width: 2),
                 ),
                 child: QrImageView(
                   key: const Key('ticket-qr-image'),
@@ -83,7 +82,7 @@ class QrTicketDisplay extends StatelessWidget {
                   size: size - 24,
                   gapless: true,
                   errorCorrectionLevel: QrErrorCorrectLevel.M,
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppTheme.qrSurface,
                   semanticsLabel: 'QR code e-ticket',
                 ),
               ),
@@ -94,10 +93,10 @@ class QrTicketDisplay extends StatelessWidget {
           Text(
             'KODE TIKET UNIK',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppTheme.fontSizeCaption,
               letterSpacing: 1.2,
-              fontWeight: FontWeight.bold,
-              color: Colors.grey.shade600,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.slateGray,
             ),
           ),
           const SizedBox(height: 4),
@@ -108,12 +107,12 @@ class QrTicketDisplay extends StatelessWidget {
                 Flexible(
                   child: Text(
                     ticketData,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeBodyLarge,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: 1.5,
                       fontFamily: 'monospace',
-                      color: Colors.black87,
+                      color: AppTheme.offBlack,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -129,9 +128,13 @@ class QrTicketDisplay extends StatelessWidget {
                       ),
                     );
                   },
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(4),
-                    child: Icon(Icons.copy, size: 16, color: AppTheme.primaryColor),
+                    child: Icon(
+                      Icons.copy,
+                      size: 16,
+                      color: AppTheme.primaryColor,
+                    ),
                   ),
                 ),
               ],
@@ -139,7 +142,10 @@ class QrTicketDisplay extends StatelessWidget {
           else
             Text(
               'Menunggu penerbitan',
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeLabel,
+                color: AppTheme.textMuted,
+              ),
             ),
           const SizedBox(height: 10),
 
@@ -147,13 +153,21 @@ class QrTicketDisplay extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.shield_outlined, size: 14, color: Colors.green.shade700),
+              Icon(
+                Icons.shield_outlined,
+                size: 14,
+                color: AppTheme.successColor,
+              ),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   'Terverifikasi & Aman (FR-36 compliant)',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: Colors.green.shade700, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.successColor,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],

@@ -4,20 +4,20 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../check_in/screens/check_in_history_screen.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ScanResultScreen extends StatelessWidget {
-  const ScanResultScreen({
-    super.key,
-    required this.result,
-  });
+  const ScanResultScreen({super.key, required this.result});
 
   final Map<String, dynamic> result;
 
   @override
   Widget build(BuildContext context) {
     final rawStatus = (result['status'] as String? ?? 'invalid').toLowerCase();
-    final isAlreadyUsed = rawStatus == 'already_checked_in' || rawStatus == 'already_used';
-    final isOffline = rawStatus == 'queued_offline' || result['is_offline'] == true;
+    final isAlreadyUsed =
+        rawStatus == 'already_checked_in' || rawStatus == 'already_used';
+    final isOffline =
+        rawStatus == 'queued_offline' || result['is_offline'] == true;
 
     Color headerColor;
     IconData headerIcon;
@@ -30,50 +30,64 @@ class ScanResultScreen extends StatelessWidget {
       statusTitle = 'CHECK-IN BERHASIL';
       statusSubtitle = 'Tiket valid dan kehadiran berhasil diverifikasi.';
     } else if (rawStatus == 'queued_offline') {
-      headerColor = const Color(0xFF1E1E1E);
+      headerColor = AppTheme.brandInk;
       headerIcon = Icons.cloud_queue;
       statusTitle = 'TERSINKRON OFFLINE';
-      statusSubtitle = 'Check-in disimpan secara lokal. Sinkronkan ketika online.';
+      statusSubtitle =
+          'Check-in disimpan secara lokal. Sinkronkan ketika online.';
     } else if (isAlreadyUsed) {
       headerColor = Colors.amber.shade800;
       headerIcon = Icons.warning_amber_rounded;
       statusTitle = 'TIKET SUDAH DIGUNAKAN';
-      statusSubtitle = 'Pencegahan Check-in Ganda: Tiket ini telah dipakai sebelumnya.';
+      statusSubtitle =
+          'Pencegahan Check-in Ganda: Tiket ini telah dipakai sebelumnya.';
     } else if (rawStatus == 'wrong_event') {
       headerColor = Colors.orange;
       headerIcon = Icons.wrong_location_outlined;
       statusTitle = 'EVENT TIDAK SESUAI';
-      statusSubtitle = result['message'] as String? ?? 'Tiket tidak berlaku untuk event ini.';
+      statusSubtitle =
+          result['message'] as String? ??
+          'Tiket tidak berlaku untuk event ini.';
     } else if (rawStatus == 'payment_required') {
       headerColor = Colors.deepOrange;
       headerIcon = Icons.payment_outlined;
       statusTitle = 'PEMBAYARAN BELUM LUNAS';
-      statusSubtitle = result['message'] as String? ?? 'Pembayaran belum terkonfirmasi. Tiket belum dapat check-in.';
+      statusSubtitle =
+          result['message'] as String? ??
+          'Pembayaran belum terkonfirmasi. Tiket belum dapat check-in.';
     } else if (rawStatus == 'cancelled') {
       headerColor = Colors.red;
       headerIcon = Icons.block;
       statusTitle = 'TIKET DIBATALKAN';
-      statusSubtitle = result['message'] as String? ?? 'Tiket ini telah dibatalkan.';
+      statusSubtitle =
+          result['message'] as String? ?? 'Tiket ini telah dibatalkan.';
     } else if (rawStatus == 'revoked') {
       headerColor = Colors.red;
       headerIcon = Icons.remove_circle_outline;
       statusTitle = 'TIKET DICABUT';
-      statusSubtitle = result['message'] as String? ?? 'Tiket telah dicabut oleh penyelenggara.';
+      statusSubtitle =
+          result['message'] as String? ??
+          'Tiket telah dicabut oleh penyelenggara.';
     } else {
       headerColor = Colors.red;
       headerIcon = Icons.cancel_outlined;
       statusTitle = 'TIKET TIDAK VALID';
-      statusSubtitle = result['message'] as String? ?? 'Barcode atau kode tiket tidak dikenali.';
+      statusSubtitle =
+          result['message'] as String? ??
+          'Barcode atau kode tiket tidak dikenali.';
     }
 
     final ticketData = (result['ticket'] as Map<String, dynamic>?) ?? {};
-    final attendeeName = ticketData['attendee_name'] as String? ?? 'Tidak diketahui';
+    final attendeeName =
+        ticketData['attendee_name'] as String? ?? 'Tidak diketahui';
     final attendeeEmail = ticketData['attendee_email'] as String? ?? '-';
-    final ticketCode = ticketData['ticket_code'] as String? ??
+    final ticketCode =
+        ticketData['ticket_code'] as String? ??
         ticketData['token'] as String? ??
         ticketData['id'] as String? ??
         '-';
-    final ticketType = ticketData['ticket_type'] as String? ??
+    final ticketType =
+        ticketData['ticket_type'] as String? ??
         ticketData['ticket_type_name'] as String? ??
         'General Admission';
     final eventTitle = _resolveEventTitle(result, ticketData);
@@ -107,8 +121,8 @@ class ScanResultScreen extends StatelessWidget {
                     statusTitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                      fontSize: AppTheme.fontSizePageTitle,
+                      fontWeight: FontWeight.w600,
                       color: headerColor,
                       letterSpacing: 0.5,
                     ),
@@ -118,8 +132,8 @@ class ScanResultScreen extends StatelessWidget {
                     statusSubtitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey.shade800,
+                      fontSize: AppTheme.fontSizeBody,
+                      color: AppTheme.neutralDeep,
                     ),
                   ),
                 ],
@@ -131,7 +145,9 @@ class ScanResultScreen extends StatelessWidget {
             // Ticket Details Card
             Card(
               elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(20.0),
                 child: Column(
@@ -139,9 +155,8 @@ class ScanResultScreen extends StatelessWidget {
                   children: [
                     Text(
                       'Informasi Tiket & Peserta',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const Divider(height: 24),
                     _buildDetailRow('Kode Tiket', ticketCode, isCode: true),
@@ -174,12 +189,17 @@ class ScanResultScreen extends StatelessWidget {
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
               icon: const Icon(Icons.qr_code_scanner),
               label: const Text(
                 'Pindai Tiket Berikutnya',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeButton,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               onPressed: () => Navigator.pop(context),
             ),
@@ -189,14 +209,18 @@ class ScanResultScreen extends StatelessWidget {
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               icon: const Icon(Icons.history),
               label: const Text('Buka Riwayat Check-in'),
               onPressed: () {
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (_) => const CheckInHistoryScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const CheckInHistoryScreen(),
+                  ),
                 );
               },
             ),
@@ -234,17 +258,20 @@ class ScanResultScreen extends StatelessWidget {
           width: 130,
           child: Text(
             label,
-            style: const TextStyle(color: Colors.grey, fontSize: 13),
+            style: TextStyle(
+              color: AppTheme.neutral,
+              fontSize: AppTheme.fontSizeLabel,
+            ),
           ),
         ),
         Expanded(
           child: Text(
             value,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: AppTheme.fontSizeBody,
               fontWeight: FontWeight.w600,
               fontFamily: isCode ? 'monospace' : null,
-              color: isCode ? const Color(0xFFC94426) : null,
+              color: isCode ? AppTheme.primaryColor : null,
             ),
           ),
         ),

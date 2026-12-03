@@ -7,6 +7,8 @@ import '../../../core/config/app_config.dart';
 import '../../../core/navigation/app_dialogs.dart';
 import '../../../core/network/api_client.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 
 class OrganizerOrderModel {
   final String id;
@@ -48,10 +50,9 @@ class OrganizerOrderModel {
       id: json['id']?.toString() ?? '',
       orderNumber: json['order_number']?.toString() ?? '-',
       status: (json['status'] ?? 'PENDING').toString().toUpperCase(),
-      paymentStatus:
-          (json['payment_status'] ?? json['status'] ?? 'PENDING')
-              .toString()
-              .toUpperCase(),
+      paymentStatus: (json['payment_status'] ?? json['status'] ?? 'PENDING')
+          .toString()
+          .toUpperCase(),
       paymentMethod:
           json['payment_method']?.toString() ?? 'SIMULATED_VIRTUAL_ACCOUNT',
       subtotal: (json['subtotal'] as num? ?? 0).toDouble(),
@@ -60,23 +61,18 @@ class OrganizerOrderModel {
       guestName: json['guest_name']?.toString(),
       guestEmail: json['guest_email']?.toString(),
       guestPhone: json['guest_phone']?.toString(),
-      createdAt:
-          json['created_at'] != null
-              ? (DateTime.tryParse(json['created_at'].toString()) ??
-                  DateTime.now())
-              : DateTime.now(),
-      paidAt:
-          json['paid_at'] != null
-              ? DateTime.tryParse(json['paid_at'].toString())
-              : null,
-      items:
-          (json['items'] as List<dynamic>? ?? [])
-              .map((i) => i as Map<String, dynamic>)
-              .toList(),
-      attendees:
-          (json['attendees'] as List<dynamic>? ?? [])
-              .map((a) => a as Map<String, dynamic>)
-              .toList(),
+      createdAt: json['created_at'] != null
+          ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
+          : DateTime.now(),
+      paidAt: json['paid_at'] != null
+          ? DateTime.tryParse(json['paid_at'].toString())
+          : null,
+      items: (json['items'] as List<dynamic>? ?? [])
+          .map((i) => i as Map<String, dynamic>)
+          .toList(),
+      attendees: (json['attendees'] as List<dynamic>? ?? [])
+          .map((a) => a as Map<String, dynamic>)
+          .toList(),
     );
   }
 }
@@ -155,13 +151,9 @@ class _OrganizerOrderListScreenState extends State<OrganizerOrderListScreen> {
       );
       final list = (res['orders'] as List<dynamic>? ?? []);
       setState(() {
-        _orders =
-            list
-                .map(
-                  (o) =>
-                      OrganizerOrderModel.fromJson(o as Map<String, dynamic>),
-                )
-                .toList();
+        _orders = list
+            .map((o) => OrganizerOrderModel.fromJson(o as Map<String, dynamic>))
+            .toList();
       });
     } catch (e) {
       setState(() => _errorMessage = e.toString());
@@ -185,67 +177,64 @@ class _OrganizerOrderListScreenState extends State<OrganizerOrderListScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder:
-          (ctx) => Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      order.orderNumber,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    _buildStatusBadge(order.paymentStatus),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 Text(
-                  'Pemesan: ${order.guestName ?? "-"} (${order.guestEmail ?? "-"})',
-                ),
-                Text('Metode: ${order.paymentMethod}'),
-                Text('Total: ${_formatCurrency(order.totalAmount)}'),
-                const Divider(height: 24),
-                const Text(
-                  'Item Tiket:',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                ...order.items.map(
-                  (it) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${it["quantity"]}x ${it["ticket_type_name"] ?? "-"}',
-                        ),
-                        Text(
-                          _formatCurrency(
-                            (it["unit_price"] as num? ?? 0).toDouble(),
-                          ),
-                        ),
-                      ],
-                    ),
+                  order.orderNumber,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeCardHeading,
                   ),
                 ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Tutup'),
-                  ),
-                ),
+                _buildStatusBadge(order.paymentStatus),
               ],
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(
+              'Pemesan: ${order.guestName ?? "-"} (${order.guestEmail ?? "-"})',
+            ),
+            Text('Metode: ${order.paymentMethod}'),
+            Text('Total: ${_formatCurrency(order.totalAmount)}'),
+            const Divider(height: 24),
+            const Text(
+              'Item Tiket:',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            ...order.items.map(
+              (it) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('${it["quantity"]}x ${it["ticket_type_name"] ?? "-"}'),
+                    Text(
+                      _formatCurrency(
+                        (it["unit_price"] as num? ?? 0).toDouble(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Tutup'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -274,7 +263,11 @@ class _OrganizerOrderListScreenState extends State<OrganizerOrderListScreen> {
       ),
       child: Text(
         status,
-        style: TextStyle(color: fg, fontWeight: FontWeight.bold, fontSize: 12),
+        style: TextStyle(
+          color: fg,
+          fontWeight: FontWeight.w600,
+          fontSize: AppTheme.fontSizeCaption,
+        ),
       ),
     );
   }
@@ -323,56 +316,79 @@ class _OrganizerOrderListScreenState extends State<OrganizerOrderListScreen> {
           ),
           const Divider(height: 1),
           Expanded(
-            child:
-                _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _errorMessage != null
-                    ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Gagal memuat pesanan: $_errorMessage'),
-                          const SizedBox(height: 8),
-                          FilledButton(
-                            onPressed: _loadOrders,
-                            child: const Text('Coba Lagi'),
-                          ),
-                        ],
-                      ),
-                    )
-                    : _orders.isEmpty
-                    ? const Center(
-                      child: Text('Belum ada pesanan untuk acara ini.'),
-                    )
-                    : RefreshIndicator(
-                      onRefresh: _loadOrders,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _orders.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final order = _orders[index];
-                          return Card(
-                            child: ListTile(
-                              title: Text(
-                                order.orderNumber,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              subtitle: Text(
-                                '${order.guestName ?? "Peserta"} • ${_formatCurrency(order.totalAmount)}',
-                              ),
-                              trailing: _buildStatusBadge(order.paymentStatus),
-                              onTap: () => _showOrderDetail(order),
-                            ),
-                          );
-                        },
-                      ),
+            child: _isLoading
+                ? const _OrganizerOrderListSkeleton()
+                : _errorMessage != null
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('Gagal memuat pesanan: $_errorMessage'),
+                        const SizedBox(height: 8),
+                        FilledButton(
+                          onPressed: _loadOrders,
+                          child: const Text('Coba Lagi'),
+                        ),
+                      ],
                     ),
+                  )
+                : _orders.isEmpty
+                ? const Center(
+                    child: Text('Belum ada pesanan untuk acara ini.'),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _loadOrders,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _orders.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final order = _orders[index];
+                        return Card(
+                          child: ListTile(
+                            title: Text(
+                              order.orderNumber,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${order.guestName ?? "Peserta"} • ${_formatCurrency(order.totalAmount)}',
+                            ),
+                            trailing: _buildStatusBadge(order.paymentStatus),
+                            onTap: () => _showOrderDetail(order),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
     );
   }
 }
+
+/// Kerangka daftar pesanan Organizer: kartu ringkasan pesanan dengan kode,
+/// status, nama pembeli, dan total — padding 16 dan jarak 10.
+class _OrganizerOrderListSkeleton extends StatelessWidget {
+  const _OrganizerOrderListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat pesanan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+          SkeletonOrderCard(margin: EdgeInsets.only(bottom: 10)),
+        ],
+      ),
+    );
+  }
+}
+

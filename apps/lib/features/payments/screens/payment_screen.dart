@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/order_provider.dart';
 import '../../../providers/payment_provider.dart';
 import '../../../providers/ticket_provider.dart';
@@ -158,16 +159,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         listenable: _paymentProvider,
         builder: (context, _) {
           if (_paymentProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memproses pembayaran...'),
-                ],
-              ),
-            );
+            return const _PaymentSkeleton();
           }
 
           final payment = _paymentProvider.payment;
@@ -269,8 +261,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               Text(
                                 statusTitle,
                                 style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTheme.fontSizeBodyLarge,
                                   color: statusColor,
                                 ),
                               ),
@@ -278,7 +270,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               Text(
                                 statusDescription,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontSizeCaption,
                                   color: statusColor,
                                 ),
                               ),
@@ -296,16 +288,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.pureWhite,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
+                            color: AppTheme.shadowBase.withValues(alpha: 0.04),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
                         ],
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: AppTheme.subtleGray),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,8 +313,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: AppTheme.fontSizeBodyLarge,
                                   ),
                                 ),
                               ),
@@ -336,12 +328,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                   color: AppTheme.softTerracottaBg,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'SIMULASI',
                                   style: TextStyle(
                                     color: AppTheme.primaryColor,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppTheme.fontSizeCaption,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
@@ -353,8 +345,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           Text(
                             'Nomor Virtual Account',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 12,
+                              color: AppTheme.slateGray,
+                              fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -365,8 +357,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               child: Text(
                                 vaNumber,
                                 style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: AppTheme.fontSizeSectionHeading,
+                                  fontWeight: FontWeight.w600,
                                   letterSpacing: 1.2,
                                 ),
                               ),
@@ -392,8 +384,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           Text(
                             'Total Pembayaran',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 12,
+                              color: AppTheme.slateGray,
+                              fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -403,9 +395,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 _formatCurrency(payment.amount),
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSizePageTitle,
+                                  fontWeight: FontWeight.w700,
                                   color: AppTheme.primaryColor,
                                 ),
                               ),
@@ -429,8 +421,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           Text(
                             'ID Pesanan: ${payment.orderId}',
                             style: TextStyle(
-                              color: Colors.grey.shade500,
-                              fontSize: 11,
+                              color: AppTheme.textMuted,
+                              fontSize: AppTheme.fontSizeCaption,
                             ),
                           ),
                         ],
@@ -442,8 +434,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     const Text(
                       'Petunjuk Pembayaran (Simulasi)',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeBodyLarge,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -460,9 +452,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             '4. Periksa nominal: ${_formatCurrency(payment.amount)}\n'
                             '5. Konfirmasi pembayaran dan simpan bukti transfer.',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTheme.fontSizeLabel,
                               height: 1.5,
-                              color: Colors.grey.shade800,
+                              color: AppTheme.neutralDeep,
                             ),
                           ),
                         ),
@@ -480,9 +472,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             '3. Masukkan nomor Virtual Account: $vaNumber\n'
                             '4. Tagihan akan otomatis lunas.',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTheme.fontSizeLabel,
                               height: 1.5,
-                              color: Colors.grey.shade800,
+                              color: AppTheme.neutralDeep,
                             ),
                           ),
                         ),
@@ -506,8 +498,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                               'Simulasikan Pembayaran Berhasil',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                fontSize: AppTheme.fontSizeButton,
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
@@ -598,3 +590,79 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 }
+
+/// Kerangka halaman pembayaran: kartu status, kartu nomor Virtual Account,
+/// instruksi pembayaran, dan tombol aksi — mengikuti padding 20 konten asli.
+class _PaymentSkeleton extends StatelessWidget {
+  const _PaymentSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat pembayaran',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: <Widget>[
+          SkeletonCard(
+            radius: 14,
+            child: Row(
+              children: <Widget>[
+                const SkeletonCircle(diameter: 34),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const <Widget>[
+                      SkeletonLine(height: 14, widthFactor: 0.5),
+                      SizedBox(height: 8),
+                      SkeletonLine(height: 11, widthFactor: 0.8),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SkeletonCard(
+            padding: EdgeInsets.all(20),
+            radius: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(child: SkeletonLine(width: 108, height: 16)),
+                    SkeletonPill(width: 74, height: 20),
+                  ],
+                ),
+                SizedBox(height: 20),
+                SkeletonLine(width: 120, height: 11),
+                SizedBox(height: 10),
+                SkeletonBox(height: 44, width: double.infinity, radius: 10),
+                SizedBox(height: 20),
+                SkeletonLine(width: 96, height: 11),
+                SizedBox(height: 10),
+                SkeletonLine(width: 148, height: 16),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 136, height: 16),
+                SizedBox(height: 16),
+                SkeletonText(lines: 4, lastLineFactor: 0.55),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SkeletonBox(height: 48, width: double.infinity, radius: 12),
+        ],
+      ),
+    );
+  }
+}
+

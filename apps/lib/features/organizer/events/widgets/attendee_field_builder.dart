@@ -119,7 +119,10 @@ class _AttendeeFieldBuilderState extends State<AttendeeFieldBuilder> {
             const Expanded(
               child: Text(
                 'Pertanyaan Pendaftaran Peserta',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBodyLarge,
+                ),
               ),
             ),
             TextButton.icon(
@@ -130,10 +133,13 @@ class _AttendeeFieldBuilderState extends State<AttendeeFieldBuilder> {
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Nama dan Email selalu wajib. Field lain dapat diberi tipe, '
           'ditandai wajib, dan diurutkan.',
-          style: TextStyle(fontSize: 12, color: Colors.black54),
+          style: TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            color: AppTheme.slateGray,
+          ),
         ),
         const SizedBox(height: 12),
         if (_fields.isEmpty)
@@ -193,7 +199,10 @@ class _AttendeeFieldBuilderState extends State<AttendeeFieldBuilder> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               error,
-              style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+              style: TextStyle(
+                color: Colors.red.shade700,
+                fontSize: AppTheme.fontSizeCaption,
+              ),
             ),
           ),
       ],
@@ -304,7 +313,7 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
             TextField(
               controller: _labelController,
               decoration: const InputDecoration(
-                labelText: 'Label pertanyaan',
+                labelText: 'Label pertanyaan *',
                 hintText: 'Contoh: Ukuran Kaos',
               ),
             ),
@@ -313,14 +322,14 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
               controller: _keyController,
               enabled: widget.existing == null,
               decoration: const InputDecoration(
-                labelText: 'Kunci field',
+                labelText: 'Kunci field *',
                 hintText: 'ukuran_kaos',
               ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Tipe field'),
+              decoration: const InputDecoration(labelText: 'Tipe field *'),
               items: _AttendeeFieldBuilderState.typeLabels.entries
                   .map(
                     (entry) => DropdownMenuItem<String>(
@@ -340,7 +349,7 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
               TextField(
                 controller: _optionsController,
                 decoration: const InputDecoration(
-                  labelText: 'Opsi (pisahkan dengan koma)',
+                  labelText: 'Opsi (pisahkan dengan koma) *',
                   hintText: 'S, M, L',
                 ),
               ),
@@ -391,7 +400,10 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
                 child: Text(
                   'Email tidak dapat dihapus atau dijadikan opsional karena '
                   'e-ticket PDF dikirim ke alamat ini.',
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.neutralStrong,
+                  ),
                 ),
               ),
             if (_error != null)
@@ -399,7 +411,10 @@ class _AttendeeFieldDialogState extends State<AttendeeFieldDialog> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   _error!,
-                  style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+                  style: TextStyle(
+                    color: Colors.red.shade700,
+                    fontSize: AppTheme.fontSizeCaption,
+                  ),
                 ),
               ),
           ],

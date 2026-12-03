@@ -12,6 +12,7 @@ import '../../features/reports/screens/report_form_screen.dart';
 import '../../features/staff/screens/staff_dashboard_screen.dart';
 import '../../features/tickets/screens/ticket_list_screen.dart';
 import '../theme/app_theme.dart';
+import 'theme_mode_toggle.dart';
 
 /// Navigation Drawer providing access to all 4 platform roles and core features.
 class AppDrawer extends StatelessWidget {
@@ -19,9 +20,7 @@ class AppDrawer extends StatelessWidget {
 
   void _navigateTo(BuildContext context, Widget screen) {
     Navigator.of(context).pop(); // close drawer
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
@@ -31,9 +30,9 @@ class AppDrawer extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          const DrawerHeader(
+          DrawerHeader(
             decoration: BoxDecoration(
-              color: AppTheme.secondaryColor,
+              color: AppTheme.offBlack,
               border: Border(
                 bottom: BorderSide(color: AppTheme.primaryColor, width: 3),
               ),
@@ -45,20 +44,27 @@ class AppDrawer extends StatelessWidget {
                 CircleAvatar(
                   radius: 22,
                   backgroundColor: AppTheme.primaryColor,
-                  child: Icon(Icons.qr_code_scanner, color: Colors.white, size: 24),
+                  child: Icon(
+                    Icons.qr_code_scanner,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 SizedBox(height: 10),
                 Text(
                   'E-Ticket QR Scanner',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
+                    fontSize: AppTheme.fontSizeCardHeading,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   'Platform Manajemen & Tiket Acara',
-                  style: TextStyle(color: AppTheme.ashGray, fontSize: 12.5),
+                  style: TextStyle(
+                    color: AppTheme.ashGray,
+                    fontSize: AppTheme.fontSizeLabel,
+                  ),
                 ),
               ],
             ),
@@ -67,7 +73,10 @@ class AppDrawer extends StatelessWidget {
           // PESERTA SECTION
           _buildSectionHeader('PESERTA / ATTENDEE'),
           ListTile(
-            leading: const Icon(Icons.home_outlined, color: AppTheme.primaryColor),
+            leading: Icon(
+              Icons.home_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Beranda'),
             onTap: () {
               Navigator.of(context).pop();
@@ -77,75 +86,111 @@ class AppDrawer extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.event_outlined, color: AppTheme.primaryColor),
+            leading: Icon(
+              Icons.event_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Jelajahi Event'),
             onTap: () => _navigateTo(context, const EventListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.confirmation_number_outlined, color: AppTheme.primaryColor),
+            leading: Icon(
+              Icons.confirmation_number_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Tiket Saya'),
             onTap: () => _navigateTo(context, const TicketListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.receipt_long_outlined, color: AppTheme.primaryColor),
+            leading: Icon(
+              Icons.receipt_long_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Riwayat Pesanan'),
             onTap: () => _navigateTo(context, const OrderListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.help_outline, color: AppTheme.primaryColor),
+            leading: Icon(
+              Icons.help_outline,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Lapor Kendala'),
             onTap: () => _navigateTo(context, const ReportFormScreen()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
 
           // PENYELENGGARA SECTION
           _buildSectionHeader('PENYELENGGARA / ORGANIZER'),
           ListTile(
-            leading: const Icon(Icons.business_center_outlined, color: AppTheme.primaryColor),
+            leading: Icon(
+              Icons.business_center_outlined,
+              color: AppTheme.primaryColor,
+            ),
             title: const Text('Portal Penyelenggara'),
             subtitle: const Text('Dashboard, Event, Peserta & Staf'),
             onTap: () => _navigateTo(context, const OrganizerTabController()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
 
           // STAF CHECK-IN SECTION
           _buildSectionHeader('STAF EVENT / CHECK-IN'),
           ListTile(
-            leading: const Icon(Icons.qr_code_scanner, color: AppTheme.successColor),
+            leading: Icon(
+              Icons.qr_code_scanner,
+              color: AppTheme.successColor,
+            ),
             title: const Text('Portal Staf & Scanner'),
             subtitle: const Text('Scan QR & Riwayat Check-In'),
             onTap: () => _navigateTo(context, const StaffDashboardScreen()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
 
           // ADMIN SECTION
           _buildSectionHeader('ADMINISTRATOR PLATFORM'),
           ListTile(
-            leading: const Icon(Icons.admin_panel_settings_outlined, color: AppTheme.secondaryColor),
+            leading: Icon(
+              Icons.admin_panel_settings_outlined,
+              color: AppTheme.offBlack,
+            ),
             title: const Text('Portal Admin'),
             subtitle: const Text('Moderasi Event & Laporan Kendala'),
             onTap: () => _navigateTo(context, const AdminTabController()),
           ),
 
-          const Divider(color: AppTheme.subtleGray),
+          Divider(color: AppTheme.subtleGray),
+
+          // TAMPILAN APLIKASI
+          _buildSectionHeader('TAMPILAN APLIKASI'),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: ThemeModeToggle(),
+          ),
+
+          Divider(color: AppTheme.subtleGray),
 
           // AKUN & NOTIFIKASI
           _buildSectionHeader('AKUN & NOTIFIKASI'),
           ListTile(
-            leading: const Icon(Icons.notifications_outlined, color: AppTheme.slateGray),
+            leading: Icon(
+              Icons.notifications_outlined,
+              color: AppTheme.slateGray,
+            ),
             title: const Text('Notifikasi'),
             onTap: () => _navigateTo(context, const NotificationListScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.login, color: AppTheme.slateGray),
+            leading: Icon(Icons.login, color: AppTheme.slateGray),
             title: const Text('Masuk (Login)'),
             onTap: () => _navigateTo(context, const LoginScreen()),
           ),
           ListTile(
-            leading: const Icon(Icons.person_add_outlined, color: AppTheme.slateGray),
+            leading: Icon(
+              Icons.person_add_outlined,
+              color: AppTheme.slateGray,
+            ),
             title: const Text('Daftar Akun Baru'),
             onTap: () => _navigateTo(context, const RegisterScreen()),
           ),
@@ -160,14 +205,13 @@ class AppDrawer extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Text(
         title,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: Colors.grey,
+        style: TextStyle(
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w500,
+          color: AppTheme.slateGray,
           letterSpacing: 0.8,
         ),
       ),
     );
   }
 }
-

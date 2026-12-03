@@ -1,20 +1,11 @@
 /// Admin platform settings service implementation (PRD Section 6.10, FR-102, FR-103).
 library;
 
-import 'package:flutter/widgets.dart';
-
 import '../../core/config/app_config.dart';
+import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
 import '../../models/admin/admin_settings_model.dart';
 import 'admin_audit_log_service.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 /// Nilai yang ditetapkan produk (C-01) bila `platform_settings` belum memuat
 /// key terkait. Dipakai hanya sebagai fallback tampilan, bukan data palsu.
@@ -230,7 +221,7 @@ class AdminSettingsService {
   /// Mode API membaca `settings` dan `history` dari `GET /api/admin/settings`.
   /// Nilai default C-01 hanya dipakai bila key belum ada di database.
   Future<PlatformSettingsModel> getSettings() async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final response = await ApiClient().get('/admin/settings');
       final settings = response['settings'];
       if (settings is! Map<String, dynamic>) {
@@ -255,7 +246,7 @@ class AdminSettingsService {
   ///
   /// Pada mode API riwayat berasal dari tabel `platform_setting_history`.
   Future<List<FeeChangeHistoryEntry>> getFeeHistory() async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       if (!_historyLoadedFromApi) {
         await getSettings();
       }
@@ -276,7 +267,7 @@ class AdminSettingsService {
     required String actorName,
     String? reason,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final updates = <String, Object?>{
         if (_settings.platformName != newSettings.platformName)
           'platform_name': newSettings.platformName,

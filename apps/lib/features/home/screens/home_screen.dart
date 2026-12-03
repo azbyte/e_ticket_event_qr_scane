@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/event_provider.dart';
 import '../../admin/tabs/admin_tab_controller.dart';
 import '../../auth/screens/login_screen.dart';
@@ -40,17 +41,23 @@ class _HomeScreenState extends State<HomeScreen> {
         foregroundColor: AppTheme.offBlack,
         elevation: 0,
         scrolledUnderElevation: 0,
-        bottom: const PreferredSize(
+        bottom: PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
         ),
-        title: const Text(
+        title: Text(
           'E-Ticket Event',
-          style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.offBlack),
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppTheme.offBlack,
+          ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: AppTheme.offBlack),
+            icon: Icon(
+              Icons.notifications_outlined,
+              color: AppTheme.offBlack,
+            ),
             tooltip: 'Notifikasi',
             onPressed: () {
               Navigator.of(context).push(
@@ -61,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.login, color: AppTheme.offBlack),
+            icon: Icon(Icons.login, color: AppTheme.offBlack),
             tooltip: 'Masuk',
             onPressed: () {
               Navigator.of(context)
@@ -88,29 +95,35 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: AppTheme.secondaryColor,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.45)),
+                  border: Border.all(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.45),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Selamat Datang!',
                       style: TextStyle(
-                        color: AppTheme.pureWhite,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
+                        color: AppTheme.onBrand,
+                        fontSize: AppTheme.fontSizeMetric,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Platform pengelolaan tiket acara dan pemindaian QR Code cerdas. Temukan event favorit Anda atau kelola acara dengan mudah.',
-                      style: TextStyle(color: AppTheme.ashGray, fontSize: 14, height: 1.4),
+                      style: TextStyle(
+                        color: AppTheme.ashGray,
+                        fontSize: AppTheme.fontSizeBody,
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: AppTheme.pureWhite,
+                        foregroundColor: AppTheme.onBrand,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 12,
@@ -129,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: const Icon(Icons.search),
                       label: const Text(
                         'Jelajahi Semua Event',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -139,19 +152,16 @@ class _HomeScreenState extends State<HomeScreen> {
               // -------------------------------------------------------------
               // 2. ROLE PORTALS (4 ROLES ACCESS)
               // -------------------------------------------------------------
-              const Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       'Pilih Mode Pengguna',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                         color: AppTheme.offBlack,
                       ),
                     ),
@@ -159,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       '4 Peran',
                       style: TextStyle(
                         color: AppTheme.slateGray,
-                        fontSize: 13,
+                        fontSize: AppTheme.fontSizeLabel,
                       ),
                     ),
                   ],
@@ -223,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: 'Admin Platform',
                       subtitle: 'Moderasi & Laporan',
                       icon: Icons.admin_panel_settings_outlined,
-                      color: AppTheme.secondaryColor,
+                      color: AppTheme.offBlack,
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -252,8 +262,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     const Text(
                       'Event Pilihan',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     TextButton(
@@ -274,12 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 listenable: _eventProvider,
                 builder: (context, _) {
                   if (_eventProvider.isLoading) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(32),
-                        child: CircularProgressIndicator(),
-                      ),
-                    );
+                    return const _FeaturedEventsSkeleton();
                   }
                   final events = _eventProvider.events;
                   if (events.isEmpty) {
@@ -288,10 +293,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.all(32.0),
                         child: Column(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.event_busy,
                               size: 48,
-                              color: Colors.grey,
+                              color: AppTheme.neutral,
                             ),
                             const SizedBox(height: 12),
                             const Text('Belum ada event yang tersedia.'),
@@ -337,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppTheme.subtleGray, width: 1),
+        side: BorderSide(color: AppTheme.subtleGray, width: 1),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -356,9 +361,9 @@ class _HomeScreenState extends State<HomeScreen> {
               const Spacer(),
               Text(
                 title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTheme.fontSizeBodyLarge,
                   color: AppTheme.offBlack,
                 ),
                 maxLines: 1,
@@ -367,13 +372,39 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(color: AppTheme.slateGray, fontSize: 11),
+                style: TextStyle(
+                  color: AppTheme.slateGray,
+                  fontSize: AppTheme.fontSizeCaption,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+}
+
+/// Kerangka bagian "Event Pilihan" saat daftar event sedang dimuat.
+///
+/// Menampilkan dua kerangka `EventCard` (banner 140 + isi kartu) sehingga
+/// tinggi blok hampir sama dengan dua kartu asli; konten yang muncul setelah
+/// data tersedia tidak menggeser bagian di bawahnya secara mendadak.
+class _FeaturedEventsSkeleton extends StatelessWidget {
+  const _FeaturedEventsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat event pilihan',
+      child: Column(
+        children: <Widget>[
+          for (var index = 0; index < 2; index++)
+            const SkeletonEventCard(),
+        ],
       ),
     );
   }

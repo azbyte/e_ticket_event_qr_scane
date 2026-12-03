@@ -7,11 +7,7 @@ import '../screens/event_detail_screen.dart';
 
 /// Event card widget displaying essential event summary.
 class EventCard extends StatelessWidget {
-  const EventCard({
-    super.key,
-    required this.event,
-    this.onTap,
-  });
+  const EventCard({super.key, required this.event, this.onTap});
 
   final EventModel event;
   final VoidCallback? onTap;
@@ -24,7 +20,8 @@ class EventCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
-        onTap: onTap ??
+        onTap:
+            onTap ??
             () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -41,7 +38,7 @@ class EventCard extends StatelessWidget {
                 Container(
                   height: 140,
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppTheme.warmLightGray,
                   ),
                   child: event.posterUrl != null && event.posterUrl!.isNotEmpty
@@ -58,7 +55,10 @@ class EventCard extends StatelessWidget {
                     top: 12,
                     left: 12,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.primaryColor.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(20),
@@ -67,7 +67,7 @@ class EventCard extends StatelessWidget {
                         event.category!,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 12,
+                          fontSize: AppTheme.fontSizeCaption,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -78,9 +78,12 @@ class EventCard extends StatelessWidget {
                   top: 12,
                   right: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.7),
+                      color: AppTheme.scrim.withValues(alpha: 0.7),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -90,8 +93,8 @@ class EventCard extends StatelessWidget {
                           event.eventType == 'online'
                               ? Icons.videocam_outlined
                               : event.eventType == 'hybrid'
-                                  ? Icons.cell_tower
-                                  : Icons.place_outlined,
+                              ? Icons.cell_tower
+                              : Icons.place_outlined,
                           size: 13,
                           color: Colors.white,
                         ),
@@ -100,7 +103,7 @@ class EventCard extends StatelessWidget {
                           event.eventType.toUpperCase(),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11,
+                            fontSize: AppTheme.fontSizeCaption,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -122,8 +125,8 @@ class EventCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                      fontSize: AppTheme.fontSizeCardHeading,
+                      fontWeight: FontWeight.w600,
                       height: 1.25,
                     ),
                   ),
@@ -131,13 +134,19 @@ class EventCard extends StatelessWidget {
                   // Date row
                   Row(
                     children: [
-                      const Icon(Icons.calendar_today_outlined, size: 15, color: AppTheme.primaryColor),
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: 15,
+                        color: AppTheme.primaryColor,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          app_date.DateUtils.formatDateTime(event.startDateTime),
-                          style: const TextStyle(
-                            fontSize: 13,
+                          app_date.DateUtils.formatDateTime(
+                            event.startDateTime,
+                          ),
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
                         ),
@@ -148,15 +157,22 @@ class EventCard extends StatelessWidget {
                   // Location row
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined, size: 16, color: AppTheme.primaryDarkColor),
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 16,
+                        color: AppTheme.primaryDarkColor,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          event.location ?? (event.eventType == 'online' ? 'Live Online Event' : 'Lokasi diumumkan'),
+                          event.location ??
+                              (event.eventType == 'online'
+                                  ? 'Live Online Event'
+                                  : 'Lokasi diumumkan'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeLabel,
                             color: AppTheme.slateGray,
                           ),
                         ),
@@ -171,7 +187,7 @@ class EventCard extends StatelessWidget {
                       Text(
                         'Tersedia',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontSizeCaption,
                           color: Colors.green.shade700,
                           fontWeight: FontWeight.w600,
                         ),
@@ -182,8 +198,8 @@ class EventCard extends StatelessWidget {
                           Text(
                             'Lihat Detail',
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              fontSize: AppTheme.fontSizeLabel,
+                              fontWeight: FontWeight.w600,
                               color: AppTheme.primaryColor,
                             ),
                           ),
@@ -208,15 +224,19 @@ class EventCard extends StatelessWidget {
 
   Widget _buildBannerFallback() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppTheme.secondaryColor, AppTheme.primaryColor],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Center(
-        child: Icon(Icons.confirmation_number_outlined, size: 48, color: Colors.white70),
+      child: Center(
+        child: Icon(
+          Icons.confirmation_number_outlined,
+          size: 48,
+          color: AppTheme.onBrand.withValues(alpha: 0.7),
+        ),
       ),
     );
   }

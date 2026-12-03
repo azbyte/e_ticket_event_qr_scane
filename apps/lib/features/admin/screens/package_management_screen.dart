@@ -1,4 +1,4 @@
-﻿/// Package management screen for Platform Admin (PRD Section 6.5, FR-74, FR-75, FR-76).
+/// Package management screen for Platform Admin (PRD Section 6.5, FR-74, FR-75, FR-76).
 library;
 
 import 'package:flutter/material.dart';
@@ -18,7 +18,8 @@ class PackageManagementScreen extends StatefulWidget {
   const PackageManagementScreen({super.key});
 
   @override
-  State<PackageManagementScreen> createState() => _PackageManagementScreenState();
+  State<PackageManagementScreen> createState() =>
+      _PackageManagementScreenState();
 }
 
 class _PackageManagementScreenState extends State<PackageManagementScreen> {
@@ -80,7 +81,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(existing == null ? 'Buat Paket Layanan Baru' : 'Edit Paket Layanan'),
+          title: Text(
+            existing == null ? 'Buat Paket Layanan Baru' : 'Edit Paket Layanan',
+          ),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -96,7 +99,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Nama wajib diisi'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -107,7 +112,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Deskripsi wajib diisi' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Deskripsi wajib diisi'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   SwitchListTile(
@@ -137,7 +144,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Wajib diisi'
+                                : null,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -150,14 +159,22 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Wajib diisi'
+                                : null,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                   ],
-                  const Text('Batasan Penggunaan:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    'Batasan Penggunaan:',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: AppTheme.fontSizeLabel,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -199,32 +216,42 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  const Text('Fitur Tambahan:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    'Fitur Tambahan:',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: AppTheme.fontSizeLabel,
+                    ),
+                  ),
                   CheckboxListTile(
                     title: const Text('Laporan Penjualan Lanjutan'),
                     value: hasReports,
-                    onChanged: (v) => setDialogState(() => hasReports = v ?? false),
+                    onChanged: (v) =>
+                        setDialogState(() => hasReports = v ?? false),
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                   ),
                   CheckboxListTile(
                     title: const Text('Ekspor Data Peserta (CSV/Excel)'),
                     value: hasExport,
-                    onChanged: (v) => setDialogState(() => hasExport = v ?? false),
+                    onChanged: (v) =>
+                        setDialogState(() => hasExport = v ?? false),
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                   ),
                   CheckboxListTile(
                     title: const Text('Kustomisasi Branding & Sertifikat'),
                     value: hasBranding,
-                    onChanged: (v) => setDialogState(() => hasBranding = v ?? false),
+                    onChanged: (v) =>
+                        setDialogState(() => hasBranding = v ?? false),
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                   ),
                   CheckboxListTile(
                     title: const Text('Analitik & Grafik Komprehensif'),
                     value: hasAnalytics,
-                    onChanged: (v) => setDialogState(() => hasAnalytics = v ?? false),
+                    onChanged: (v) =>
+                        setDialogState(() => hasAnalytics = v ?? false),
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -246,21 +273,29 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                   final actorName = auth.user?.name ?? 'Super Admin';
 
                   final pkg = AdminPackageModel(
-                    id: existing?.id ?? 'pkg-${DateTime.now().millisecondsSinceEpoch}',
+                    id:
+                        existing?.id ??
+                        'pkg-${DateTime.now().millisecondsSinceEpoch}',
                     name: nameCtrl.text.trim(),
                     description: descCtrl.text.trim(),
-                    priceMonthly: double.tryParse(priceMonthCtrl.text.trim()) ?? 0,
-                    priceYearly: double.tryParse(priceYearCtrl.text.trim()) ?? 0,
+                    priceMonthly:
+                        double.tryParse(priceMonthCtrl.text.trim()) ?? 0,
+                    priceYearly:
+                        double.tryParse(priceYearCtrl.text.trim()) ?? 0,
                     status: existing?.status ?? 'active',
                     isFree: isFree,
-                    maxActiveEvents: int.tryParse(maxEventsCtrl.text.trim()) ?? 2,
-                    maxTicketsPerEvent: int.tryParse(maxTicketsCtrl.text.trim()) ?? 100,
-                    maxStaffPerEvent: int.tryParse(maxStaffCtrl.text.trim()) ?? 2,
+                    maxActiveEvents:
+                        int.tryParse(maxEventsCtrl.text.trim()) ?? 2,
+                    maxTicketsPerEvent:
+                        int.tryParse(maxTicketsCtrl.text.trim()) ?? 100,
+                    maxStaffPerEvent:
+                        int.tryParse(maxStaffCtrl.text.trim()) ?? 2,
                     hasAdvancedReports: hasReports,
                     hasExportAttendees: hasExport,
                     hasCustomBranding: hasBranding,
                     hasAnalytics: hasAnalytics,
-                    activeSubscribersCount: existing?.activeSubscribersCount ?? 0,
+                    activeSubscribersCount:
+                        existing?.activeSubscribersCount ?? 0,
                     createdAt: existing?.createdAt ?? DateTime.now(),
                   );
 
@@ -272,7 +307,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                       actorName: actorName,
                     );
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Paket "${pkg.name}" berhasil dibuat.')),
+                      SnackBar(
+                        content: Text('Paket "${pkg.name}" berhasil dibuat.'),
+                      ),
                     );
                   } else {
                     await _packageService.updatePackage(
@@ -282,7 +319,11 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                       reason: 'Pembaruan data paket oleh admin.',
                     );
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Paket "${pkg.name}" berhasil diperbarui.')),
+                      SnackBar(
+                        content: Text(
+                          'Paket "${pkg.name}" berhasil diperbarui.',
+                        ),
+                      ),
                     );
                   }
                   _loadPackages();
@@ -308,7 +349,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
           children: [
             Text(
               'Apakah Anda yakin ingin mengarsipkan paket "${pkg.name}"? Paket yang diarsipkan tidak akan tampil bagi pendaftar baru tetapi data historis tetap aman.',
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -323,7 +364,10 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.brown),
             onPressed: () async {
@@ -340,7 +384,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                 reason: reason,
               );
               messenger.showSnackBar(
-                SnackBar(content: Text('Paket "${pkg.name}" telah diarsipkan.')),
+                SnackBar(
+                  content: Text('Paket "${pkg.name}" telah diarsipkan.'),
+                ),
               );
               _loadPackages();
             },
@@ -446,9 +492,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                           pkg.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeBodyLarge,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                             color: AppTheme.offBlack,
                           ),
@@ -461,8 +507,8 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                       pkg.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeLabel,
                         height: 1.35,
                         color: AppTheme.slateGray,
                       ),
@@ -522,7 +568,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                     ),
                   ),
                   if (!pkg.isArchived)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'archive',
                       child: Row(
                         children: <Widget>[
@@ -559,17 +605,17 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                     pkg.isFree
                         ? 'Gratis'
                         : 'Rp ${pkg.priceMonthly.toInt()} / bulan',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeBodyLarge,
+                      fontWeight: FontWeight.w600,
                       color: AppTheme.primaryColor,
                     ),
                   ),
                   if (!pkg.isFree)
                     Text(
                       '(Rp ${pkg.priceYearly.toInt()} / thn)',
-                      style: const TextStyle(
-                        fontSize: 11.5,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeCaption,
                         color: AppTheme.slateGray,
                       ),
                     ),
@@ -587,12 +633,18 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
             spacing: 12,
             runSpacing: 6,
             children: <Widget>[
-              _buildFeatureChip(Icons.event, 'Maks ${pkg.maxActiveEvents} Event'),
+              _buildFeatureChip(
+                Icons.event,
+                'Maks ${pkg.maxActiveEvents} Event',
+              ),
               _buildFeatureChip(
                 Icons.confirmation_number,
                 'Maks ${pkg.maxTicketsPerEvent} Tiket/Event',
               ),
-              _buildFeatureChip(Icons.badge, 'Maks ${pkg.maxStaffPerEvent} Staf'),
+              _buildFeatureChip(
+                Icons.badge,
+                'Maks ${pkg.maxStaffPerEvent} Staf',
+              ),
               if (pkg.hasAdvancedReports)
                 _buildFeatureChip(Icons.analytics, 'Laporan Lanjutan'),
               if (pkg.hasExportAttendees)
@@ -605,7 +657,6 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
       ),
     );
   }
-
 
   Widget _buildFilterChip(String label, String value) {
     return AdminFilterChip(
@@ -647,11 +698,13 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppTheme.offBlack),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeCaption,
+              color: AppTheme.offBlack,
+            ),
           ),
         ),
       ],
     );
   }
 }
-

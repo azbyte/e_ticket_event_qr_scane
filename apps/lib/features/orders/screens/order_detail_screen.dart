@@ -3,16 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/order_provider.dart';
 import '../../payments/screens/payment_screen.dart';
 import '../../tickets/screens/ticket_list_screen.dart';
 
 /// Order detail screen — PRD section 7.3 B.
 class OrderDetailScreen extends StatefulWidget {
-  const OrderDetailScreen({
-    super.key,
-    this.orderId,
-  });
+  const OrderDetailScreen({super.key, this.orderId});
 
   final String? orderId;
 
@@ -39,32 +37,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String _formatCurrency(double amount) {
     final str = amount.toInt().toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
     return 'Rp $str';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Pesanan'),
-      ),
+      appBar: AppBar(title: const Text('Detail Pesanan')),
       body: ListenableBuilder(
         listenable: _orderProvider,
         builder: (context, _) {
           if (_orderProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat detail pesanan...'),
-                ],
-              ),
-            );
+            return const _OrderDetailSkeleton();
           }
 
           final order = _orderProvider.selectedOrder;
@@ -75,12 +62,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline, size: 56, color: Colors.redAccent),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 56,
+                      color: Colors.redAccent,
+                    ),
                     const SizedBox(height: 16),
                     const Text('Pesanan tidak ditemukan.'),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: () => _orderProvider.loadOrder(_effectiveOrderId),
+                      onPressed: () =>
+                          _orderProvider.loadOrder(_effectiveOrderId),
                       child: const Text('Coba Lagi'),
                     ),
                   ],
@@ -90,7 +82,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           }
 
           final isPaid = order.status == AppConstants.orderStatusPaid;
-          final isPending = order.status == AppConstants.orderStatusPendingPayment;
+          final isPending =
+              order.status == AppConstants.orderStatusPendingPayment;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -105,15 +98,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     color: isPaid
                         ? Colors.green.shade50
                         : isPending
-                            ? Colors.amber.shade50
-                            : Colors.grey.shade100,
+                        ? Colors.amber.shade50
+                        : AppTheme.neutralSoft,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isPaid
                           ? Colors.green.shade200
                           : isPending
-                              ? Colors.amber.shade300
-                              : Colors.grey.shade300,
+                          ? Colors.amber.shade300
+                          : AppTheme.warmLightGray,
                     ),
                   ),
                   child: Row(
@@ -122,13 +115,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         isPaid
                             ? Icons.check_circle
                             : isPending
-                                ? Icons.access_time_filled
-                                : Icons.info,
+                            ? Icons.access_time_filled
+                            : Icons.info,
                         color: isPaid
                             ? Colors.green
                             : isPending
-                                ? Colors.amber.shade800
-                                : Colors.grey.shade700,
+                            ? Colors.amber.shade800
+                            : AppTheme.neutralStrong,
                         size: 30,
                       ),
                       const SizedBox(width: 14),
@@ -140,22 +133,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               isPaid
                                   ? 'Pesanan Lunas'
                                   : isPending
-                                      ? 'Menunggu Pembayaran'
-                                      : 'Status: ${order.status.toUpperCase()}',
+                                  ? 'Menunggu Pembayaran'
+                                  : 'Status: ${order.status.toUpperCase()}',
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                fontSize: AppTheme.fontSizeBodyLarge,
                                 color: isPaid
                                     ? Colors.green.shade900
                                     : isPending
-                                        ? Colors.amber.shade900
-                                        : Colors.grey.shade800,
+                                    ? Colors.amber.shade900
+                                    : AppTheme.neutralDeep,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Nomor Pesanan: ${order.id}',
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                              style: TextStyle(
+                                fontSize: AppTheme.fontSizeCaption,
+                                color: AppTheme.neutralStrong,
+                              ),
                             ),
                           ],
                         ),
@@ -166,31 +162,47 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 const SizedBox(height: 24),
 
                 // Event Info Section
-                const Text('Informasi Acara', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text(
+                  'Informasi Acara',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppTheme.warmLightGray),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         order.eventTitle,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          Icon(Icons.calendar_today, size: 14, color: Colors.grey.shade600),
+                          Icon(
+                            Icons.calendar_today,
+                            size: 14,
+                            color: AppTheme.slateGray,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             'Dibuat: ${app_date.DateUtils.formatDateTime(order.createdAt)}',
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeCaption,
+                              color: AppTheme.slateGray,
+                            ),
                           ),
                         ],
                       ),
@@ -200,15 +212,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 const SizedBox(height: 24),
 
                 // Purchased Items Breakdown
-                const Text('Rincian Tiket', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text(
+                  'Rincian Tiket',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTheme.fontSizeBodyLarge,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppTheme.warmLightGray),
                   ),
                   child: Column(
                     children: [
@@ -223,7 +241,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   color: AppTheme.softTerracottaBg,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(Icons.confirmation_number_outlined, color: AppTheme.primaryColor, size: 20),
+                                child: Icon(
+                                  Icons.confirmation_number_outlined,
+                                  color: AppTheme.primaryColor,
+                                  size: 20,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -232,33 +254,48 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   children: [
                                     Text(
                                       item.ticketTypeName,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: AppTheme.fontSizeBody,
+                                      ),
                                     ),
                                     Text(
                                       '${item.quantity} x ${_formatCurrency(item.unitPrice)}',
-                                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeCaption,
+                                        color: AppTheme.slateGray,
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
                               Text(
                                 _formatCurrency(item.subtotal),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTheme.fontSizeBody,
+                                ),
                               ),
                             ],
                           ),
                         );
                       }),
                       const Divider(height: 24),
-                      _buildSummaryRow('Subtotal Tiket', _formatCurrency(order.totalAmount)),
+                      _buildSummaryRow(
+                        'Subtotal Tiket',
+                        _formatCurrency(order.totalAmount),
+                      ),
                       const SizedBox(height: 6),
-                      _buildSummaryRow('Biaya Admin (10%)', _formatCurrency(order.serviceFee)),
+                      _buildSummaryRow(
+                        'Biaya Admin (10%)',
+                        _formatCurrency(order.serviceFee),
+                      ),
                       const Divider(height: 20),
                       _buildSummaryRow(
                         'Total Biaya',
                         _formatCurrency(order.grandTotal),
                         isBold: true,
-                        fontSize: 16,
+                        fontSize: AppTheme.fontSizeBodyLarge,
                         color: AppTheme.primaryColor,
                       ),
                     ],
@@ -282,11 +319,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       icon: const Icon(Icons.payment),
                       label: const Text(
                         'Lanjutkan ke Pembayaran',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.amber.shade700,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
@@ -297,16 +339,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const TicketListScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const TicketListScreen(),
+                          ),
                         );
                       },
                       icon: const Icon(Icons.qr_code_2),
                       label: const Text(
                         'Lihat E-Ticket & QR Code',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
@@ -320,20 +369,130 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isBold = false, double fontSize = 13, Color? color}) {
+  Widget _buildSummaryRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    double fontSize = 13,
+    Color? color,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: fontSize)),
+        Text(
+          label,
+          style: TextStyle(color: AppTheme.slateGray, fontSize: fontSize),
+        ),
         Text(
           value,
           style: TextStyle(
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.normal,
             fontSize: fontSize,
-            color: color ?? Colors.black87,
+            color: color ?? AppTheme.offBlack,
           ),
         ),
       ],
     );
   }
+
+}
+
+/// Kerangka detail pesanan: kotak status, rincian pesanan, daftar tiket, dan
+/// ringkasan pembayaran — mengikuti `SingleChildScrollView` berpading 20 pada
+/// konten asli.
+class _OrderDetailSkeleton extends StatelessWidget {
+  const _OrderDetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat detail pesanan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: <Widget>[
+          SkeletonCard(
+            radius: 14,
+            child: Row(
+              children: <Widget>[
+                const SkeletonCircle(diameter: 30),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const <Widget>[
+                      SkeletonLine(height: 14, widthFactor: 0.45),
+                      SizedBox(height: 8),
+                      SkeletonLine(height: 11, widthFactor: 0.8),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 132, height: 16),
+                SizedBox(height: 18),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 12),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 12),
+                _SkeletonKeyValueRow(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 104, height: 16),
+                SizedBox(height: 16),
+                SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+                SkeletonListTile(showTrailing: false, padding: EdgeInsets.zero),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SkeletonLine(width: 92, height: 16),
+                SizedBox(height: 18),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 12),
+                _SkeletonKeyValueRow(),
+                SizedBox(height: 14),
+                Divider(height: 1),
+                SizedBox(height: 14),
+                _SkeletonKeyValueRow(valueWidth: 96, bold: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Baris "label — nilai" pada ringkasan pesanan.
+class _SkeletonKeyValueRow extends StatelessWidget {
+  const _SkeletonKeyValueRow({this.valueWidth = 72, this.bold = false});
+
+  final double valueWidth;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: <Widget>[
+      const SkeletonLine(width: 96, height: 11),
+      SkeletonLine(width: valueWidth, height: bold ? 16 : 11),
+    ],
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/event/ticket_type_model.dart';
 import '../../../providers/event_provider.dart';
 import '../../registration/screens/registration_screen.dart';
@@ -66,16 +67,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
         return Scaffold(
           body: loading
-              ? const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Memuat detail event...'),
-                    ],
-                  ),
-                )
+              ? const _EventDetailSkeleton()
               : error != null || event == null
               ? Scaffold(
                   appBar: AppBar(title: const Text('Detail Event')),
@@ -112,7 +104,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       expandedHeight: 240,
                       pinned: true,
                       leading: CircleAvatar(
-                        backgroundColor: Colors.black45,
+                        backgroundColor: AppTheme.surfaceMuted,
                         child: IconButton(
                           icon: const Icon(
                             Icons.arrow_back,
@@ -135,10 +127,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               )
                             else
                               _buildHeaderFallback(),
-                            const DecoratedBox(
+                            DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [Colors.transparent, Colors.black87],
+                                  colors: [Colors.transparent, AppTheme.scrim],
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                 ),
@@ -175,8 +167,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                       event.category!,
                                       style: TextStyle(
                                         color: AppTheme.primaryColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: AppTheme.fontSizeCaption,
                                       ),
                                     ),
                                   ),
@@ -187,15 +179,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.grey.shade200,
+                                    color: AppTheme.warmLightGray,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
                                     event.eventType.toUpperCase(),
                                     style: TextStyle(
-                                      color: Colors.grey.shade800,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
+                                      color: AppTheme.neutralDeep,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: AppTheme.fontSizeCaption,
                                     ),
                                   ),
                                 ),
@@ -207,8 +199,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             Text(
                               event.title,
                               style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
+                                fontSize: AppTheme.fontSizePageTitle,
+                                fontWeight: FontWeight.w600,
                                 height: 1.3,
                               ),
                             ),
@@ -252,8 +244,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             const Text(
                               'Tentang Acara Ini',
                               style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                                fontSize: AppTheme.fontSizeCardHeading,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -261,9 +253,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               event.description ??
                                   'Belum ada deskripsi untuk acara ini.',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTheme.fontSizeBody,
                                 height: 1.6,
-                                color: Colors.grey.shade800,
+                                color: AppTheme.neutralDeep,
                               ),
                             ),
 
@@ -276,15 +268,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 const Text(
                                   'Kategori Tiket',
                                   style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppTheme.fontSizeCardHeading,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 Text(
                                   '${ticketTypes.length} Kategori',
                                   style: TextStyle(
-                                    color: Colors.grey.shade600,
-                                    fontSize: 13,
+                                    color: AppTheme.slateGray,
+                                    fontSize: AppTheme.fontSizeLabel,
                                   ),
                                 ),
                               ],
@@ -295,13 +287,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: Colors.grey.shade100,
+                                  color: AppTheme.neutralSoft,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: Text(
                                     'Belum ada kategori tiket untuk acara ini.',
-                                    style: TextStyle(color: Colors.grey),
+                                    style: TextStyle(color: AppTheme.neutral),
                                   ),
                                 ),
                               )
@@ -324,10 +316,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
+                        color: AppTheme.shadowBase.withValues(alpha: 0.06),
                         offset: const Offset(0, -3),
                         blurRadius: 10,
                       ),
@@ -344,8 +336,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               Text(
                                 'Mulai dari',
                                 style: TextStyle(
-                                  color: Colors.grey.shade600,
-                                  fontSize: 12,
+                                  color: AppTheme.slateGray,
+                                  fontSize: AppTheme.fontSizeCaption,
                                 ),
                               ),
                               Text(
@@ -356,9 +348,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                             .reduce((a, b) => a < b ? a : b),
                                       )
                                     : 'Gratis',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSizeCardHeading,
+                                  fontWeight: FontWeight.w600,
                                   color: AppTheme.primaryColor,
                                 ),
                               ),
@@ -389,8 +381,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           child: Text(
                             canRegister ? 'Daftar Sekarang' : 'Tidak tersedia',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              fontSize: AppTheme.fontSizeButton,
                             ),
                           ),
                         ),
@@ -413,9 +405,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: AppTheme.neutralSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.warmLightGray),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -433,8 +425,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.slateGray,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -442,7 +434,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppTheme.fontSizeLabel,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -460,11 +452,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isSoldOut ? Colors.grey.shade100 : Colors.white,
+        color: isSoldOut ? AppTheme.neutralSoft : AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isSoldOut
-              ? Colors.grey.shade300
+              ? AppTheme.warmLightGray
               : AppTheme.primaryColor.withValues(alpha: 0.3),
         ),
       ),
@@ -480,11 +472,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     Text(
                       ticketType.name,
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeBodyLarge,
+                        fontWeight: FontWeight.w600,
                         color: isSoldOut
-                            ? Colors.grey.shade600
-                            : Colors.black87,
+                            ? AppTheme.slateGray
+                            : AppTheme.offBlack,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -502,8 +494,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           'HABIS',
                           style: TextStyle(
                             color: Colors.red,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                            fontSize: AppTheme.fontSizeMicro,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -513,7 +505,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   const SizedBox(height: 4),
                   Text(
                     ticketType.description!,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.slateGray,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -522,8 +517,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ? 'Kuota telah habis terjual'
                       : 'Sisa kuota: ${ticketType.availableQuota} tiket',
                   style: TextStyle(
-                    fontSize: 11,
-                    color: isSoldOut ? Colors.grey : Colors.green.shade700,
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: isSoldOut ? AppTheme.neutral : Colors.green.shade700,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -534,9 +529,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           Text(
             _formatCurrency(ticketType.price),
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: isSoldOut ? Colors.grey : AppTheme.primaryColor,
+              fontSize: AppTheme.fontSizeBodyLarge,
+              fontWeight: FontWeight.w600,
+              color: isSoldOut ? AppTheme.neutral : AppTheme.primaryColor,
             ),
           ),
         ],
@@ -546,16 +541,110 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   Widget _buildHeaderFallback() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppTheme.secondaryColor, AppTheme.primaryColor],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Center(
-        child: Icon(Icons.confirmation_number, size: 72, color: Colors.white54),
+      child: Center(
+        child: Icon(Icons.confirmation_number, size: 72, color: AppTheme.onBrand.withValues(alpha: 0.54)),
       ),
     );
   }
+
+}
+
+/// Kerangka halaman detail event.
+///
+/// Mengikuti susunan konten asli: poster 240 dp, baris badge kategori/tipe,
+/// judul, tiga kartu informasi (waktu, lokasi, kontak), blok deskripsi, lalu
+/// daftar tipe tiket. Padding 20 dan radius 12 dipakai sama seperti konten
+/// asli agar tidak ada pergeseran tata letak saat data tiba.
+class _EventDetailSkeleton extends StatelessWidget {
+  const _EventDetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SkeletonBlock(
+        label: 'Memuat detail event',
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            const SkeletonBox(height: 240, width: double.infinity, radius: 0),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Row(
+                    children: <Widget>[
+                      SkeletonPill(width: 68, height: 20),
+                      SizedBox(width: 8),
+                      SkeletonPill(width: 86, height: 20),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const SkeletonLine(height: 22, widthFactor: 0.9),
+                  const SizedBox(height: 8),
+                  const SkeletonLine(height: 22, widthFactor: 0.55),
+                  const SizedBox(height: 18),
+                  const _SkeletonInfoTile(),
+                  const SizedBox(height: 12),
+                  const _SkeletonInfoTile(),
+                  const SizedBox(height: 12),
+                  const _SkeletonInfoTile(),
+                  const SizedBox(height: 36),
+                  const SkeletonLine(width: 168, height: 18),
+                  const SizedBox(height: 10),
+                  const SkeletonText(lines: 4, lastLineFactor: 0.45),
+                  const SizedBox(height: 36),
+                  const SkeletonLine(width: 120, height: 18),
+                  const SizedBox(height: 12),
+                  const SkeletonListCard(
+                    margin: EdgeInsets.symmetric(vertical: 4),
+                    showAvatar: false,
+                  ),
+                  const SkeletonListCard(
+                    margin: EdgeInsets.symmetric(vertical: 4),
+                    showAvatar: false,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kerangka satu kartu informasi (waktu/lokasi/kontak) pada detail event.
+class _SkeletonInfoTile extends StatelessWidget {
+  const _SkeletonInfoTile();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonCard(
+    padding: EdgeInsets.all(12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SkeletonCircle(diameter: 36),
+        SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SkeletonLine(width: 104, height: 10),
+              SizedBox(height: 8),
+              SkeletonLine(height: 12, widthFactor: 0.85),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

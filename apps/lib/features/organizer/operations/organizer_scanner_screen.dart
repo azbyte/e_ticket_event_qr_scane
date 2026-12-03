@@ -56,7 +56,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
   Future<void> _handleScan(String code) async {
     if (!widget.contextScope.hasPermission(OrganizerPermission.scanTicket)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Akses Ditolak: Anda tidak memiliki izin SCAN_TICKET.'),
           backgroundColor: AppTheme.softRedBg,
         ),
@@ -191,19 +191,19 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEAEAEA),
+                      color: AppTheme.warmLightGray,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E2E2)),
+                      border: Border.all(color: AppTheme.subtleGray),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.event, color: Color(0xFFC94426)),
+                        Icon(Icons.event, color: AppTheme.primaryColor),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'Lokasi Scan: ${widget.eventName}\nOperator: ${widget.contextScope.userName} (${widget.contextScope.role.toUpperCase()})',
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontSizeCaption,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -217,7 +217,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                   Container(
                     height: 200,
                     decoration: BoxDecoration(
-                      color: Colors.black87,
+                      color: AppTheme.scrim,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Stack(
@@ -249,14 +249,14 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black54,
+                              color: AppTheme.surfaceMuted,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: const Text(
                               'Arahkan QR Code Tiket ke Kotak',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSizeCaption,
                               ),
                             ),
                           ),
@@ -318,7 +318,10 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                   // Quick test presets
                   const Text(
                     'Simulasi Pengujian Cepat (FR-50–59):',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: AppTheme.fontSizeLabel,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -328,7 +331,9 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                       return ActionChip(
                         label: Text(
                           '${p['label']} (${p['code']})',
-                          style: const TextStyle(fontSize: 11),
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                          ),
                         ),
                         onPressed: () => _handleScan(p['code']!),
                       );
@@ -339,7 +344,7 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                     const Divider(height: 32),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey.shade800,
+                        backgroundColor: AppTheme.subtleGray,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () => _showHistoryModal(context),
@@ -364,13 +369,16 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
             const SizedBox(height: 16),
             const Text(
               'Akses Ditolak',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCardHeading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               'Akun Anda tidak memiliki izin "${OrganizerPermission.scanTicket.code}". Hubungi Penyelenggara untuk meminta hak akses ini.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: TextStyle(color: AppTheme.slateGray),
             ),
           ],
         ),
@@ -392,8 +400,8 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
         break;
       case 'ALREADY_USED':
       case 'ALREADY_CHECKED_IN':
-        cardColor = const Color(0xFFFDF3F1);
-        iconColor = const Color(0xFFC94426);
+        cardColor = AppTheme.softTerracottaBg;
+        iconColor = AppTheme.primaryColor;
         icon = Icons.warning_amber_rounded;
         break;
       case 'WRONG_EVENT':
@@ -450,15 +458,17 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                             ? 'PEMBAYARAN DIPERLUKAN'
                             : 'CHECK-IN DITOLAK',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: iconColor,
-                          fontSize: 15,
+                          fontSize: AppTheme.fontSizeBodyLarge,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         result['message'] as String? ?? '',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                        ),
                       ),
                     ],
                   ),
@@ -470,15 +480,18 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Peserta:',
-                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                    style: TextStyle(
+                      color: AppTheme.neutral,
+                      fontSize: AppTheme.fontSizeCaption,
+                    ),
                   ),
                   Text(
                     attendeeName,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      fontSize: AppTheme.fontSizeLabel,
                     ),
                   ),
                 ],
@@ -488,15 +501,18 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Kategori:',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: AppTheme.neutral,
+                        fontSize: AppTheme.fontSizeCaption,
+                      ),
                     ),
                     Text(
                       ticketType,
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeLabel,
                       ),
                     ),
                   ],
@@ -507,15 +523,18 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Kode Tiket:',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: AppTheme.neutral,
+                        fontSize: AppTheme.fontSizeCaption,
+                      ),
                     ),
                     Text(
                       ticketCode,
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppTheme.fontSizeLabel,
                       ),
                     ),
                   ],
@@ -558,8 +577,8 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                       Text(
                         'Riwayat Check-in (${checkIns.length} Peserta)',
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       IconButton(
@@ -597,18 +616,20 @@ class _OrganizerScannerScreenState extends State<OrganizerScannerScreen> {
                             title: Text(
                               'Tiket: $ticketCode',
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             subtitle: Text(
                               'Petugas: $staff • $checkedAt',
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeCaption,
+                              ),
                             ),
                             trailing: const Chip(
                               label: Text(
                                 'Tersinkron',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: AppTheme.fontSizeMicro,
                                   color: Colors.green,
                                 ),
                               ),

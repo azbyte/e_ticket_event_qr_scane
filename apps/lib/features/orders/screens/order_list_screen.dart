@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../providers/order_provider.dart';
 import '../../events/screens/event_list_screen.dart';
 import '../../payments/screens/payment_screen.dart';
@@ -29,9 +30,9 @@ class _OrderListScreenState extends State<OrderListScreen> {
 
   String _formatCurrency(double amount) {
     final str = amount.toInt().toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
     return 'Rp $str';
   }
 
@@ -58,8 +59,8 @@ class _OrderListScreenState extends State<OrderListScreen> {
         break;
       case AppConstants.orderStatusCancelled:
       default:
-        bg = Colors.grey.shade100;
-        fg = Colors.grey.shade700;
+        bg = AppTheme.subtleGray;
+        fg = AppTheme.neutralStrong;
         label = 'DIBATALKAN';
     }
 
@@ -74,8 +75,8 @@ class _OrderListScreenState extends State<OrderListScreen> {
         label,
         style: TextStyle(
           color: fg,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -84,23 +85,12 @@ class _OrderListScreenState extends State<OrderListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Riwayat Pesanan'),
-      ),
+      appBar: AppBar(title: const Text('Riwayat Pesanan')),
       body: ListenableBuilder(
         listenable: _orderProvider,
         builder: (context, _) {
           if (_orderProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat riwayat pesanan...'),
-                ],
-              ),
-            );
+            return const _OrderListSkeleton();
           }
 
           if (_orderProvider.error != null) {
@@ -110,12 +100,13 @@ class _OrderListScreenState extends State<OrderListScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline, size: 56, color: Colors.redAccent),
-                    const SizedBox(height: 16),
-                    Text(
-                      _orderProvider.error!,
-                      textAlign: TextAlign.center,
+                    const Icon(
+                      Icons.error_outline,
+                      size: 56,
+                      color: Colors.redAccent,
                     ),
+                    const SizedBox(height: 16),
+                    Text(_orderProvider.error!, textAlign: TextAlign.center),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () => _orderProvider.loadOrders(),
@@ -134,22 +125,34 @@ class _OrderListScreenState extends State<OrderListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.receipt_long, size: 72, color: Colors.grey.shade400),
+                  Icon(
+                    Icons.receipt_long,
+                    size: 72,
+                    color: AppTheme.textMuted,
+                  ),
                   const SizedBox(height: 16),
                   const Text(
                     'Belum Ada Pesanan',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCardHeading,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Anda belum memiliki riwayat pembelian tiket.',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                    style: TextStyle(
+                      color: AppTheme.slateGray,
+                      fontSize: AppTheme.fontSizeLabel,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   ElevatedButton(
                     onPressed: () {
                       Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (_) => const EventListScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const EventListScreen(),
+                        ),
                       );
                     },
                     child: const Text('Jelajahi Event Sekarang'),
@@ -167,11 +170,14 @@ class _OrderListScreenState extends State<OrderListScreen> {
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final order = orders[index];
-                final isPending = order.status == AppConstants.orderStatusPendingPayment;
+                final isPending =
+                    order.status == AppConstants.orderStatusPendingPayment;
 
                 return Card(
                   elevation: 1.5,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
                     onTap: () {
@@ -191,9 +197,9 @@ class _OrderListScreenState extends State<OrderListScreen> {
                             children: [
                               Text(
                                 order.id,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: AppTheme.fontSizeLabel,
                                   color: AppTheme.primaryColor,
                                 ),
                               ),
@@ -204,26 +210,35 @@ class _OrderListScreenState extends State<OrderListScreen> {
                           Text(
                             order.eventTitle,
                             style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                              fontSize: AppTheme.fontSizeBodyLarge,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              Icon(Icons.access_time, size: 14, color: Colors.grey.shade600),
+                              Icon(
+                                Icons.access_time,
+                                size: 14,
+                                color: AppTheme.slateGray,
+                              ),
                               const SizedBox(width: 4),
                               Text(
-                                app_date.DateUtils.formatDateTime(order.createdAt),
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                app_date.DateUtils.formatDateTime(
+                                  order.createdAt,
+                                ),
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSizeCaption,
+                                  color: AppTheme.slateGray,
+                                ),
                               ),
                               const Spacer(),
                               Text(
                                 '${order.items.fold(0, (sum, i) => sum + i.quantity)} Tiket',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontSizeCaption,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.grey.shade700,
+                                  color: AppTheme.neutralStrong,
                                 ),
                               ),
                             ],
@@ -235,13 +250,19 @@ class _OrderListScreenState extends State<OrderListScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Total Biaya', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                                  Text(
+                                    'Total Biaya',
+                                    style: TextStyle(
+                                      fontSize: AppTheme.fontSizeCaption,
+                                      color: AppTheme.slateGray,
+                                    ),
+                                  ),
                                   Text(
                                     _formatCurrency(order.grandTotal),
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black87,
+                                    style: TextStyle(
+                                      fontSize: AppTheme.fontSizeBodyLarge,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.offBlack,
                                     ),
                                   ),
                                 ],
@@ -251,21 +272,37 @@ class _OrderListScreenState extends State<OrderListScreen> {
                                   onPressed: () {
                                     Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (_) => PaymentScreen(orderId: order.id),
+                                        builder: (_) =>
+                                            PaymentScreen(orderId: order.id),
                                       ),
                                     );
                                   },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.amber.shade700,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
                                   ),
-                                  child: const Text('Bayar Sekarang', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                  child: const Text(
+                                    'Bayar Sekarang',
+                                    style: TextStyle(
+                                      fontSize: AppTheme.fontSizeButton,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 )
                               else
                                 const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text('Lihat Detail', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    Text(
+                                      'Lihat Detail',
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeButton,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                     Icon(Icons.chevron_right, size: 18),
                                   ],
                                 ),
@@ -280,6 +317,28 @@ class _OrderListScreenState extends State<OrderListScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+}
+
+/// Kerangka riwayat pesanan: tiga kartu pesanan pada daftar berpading 16.
+class _OrderListSkeleton extends StatelessWidget {
+  const _OrderListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat riwayat pesanan',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonOrderCard(),
+          SkeletonOrderCard(),
+          SkeletonOrderCard(),
+        ],
       ),
     );
   }

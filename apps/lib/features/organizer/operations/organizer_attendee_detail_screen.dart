@@ -64,9 +64,9 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                         attendee.name.isNotEmpty
                             ? attendee.name[0].toUpperCase()
                             : 'P',
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeMetric,
+                          fontWeight: FontWeight.w600,
                           color: AppTheme.primaryColor,
                         ),
                       ),
@@ -79,23 +79,23 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                           Text(
                             attendee.name,
                             style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                              fontSize: AppTheme.fontSizeCardHeading,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             attendee.maskedEmail,
                             style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
+                              color: AppTheme.slateGray,
+                              fontSize: AppTheme.fontSizeLabel,
                             ),
                           ),
                           Text(
                             attendee.maskedPhone,
                             style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
+                              color: AppTheme.slateGray,
+                              fontSize: AppTheme.fontSizeLabel,
                             ),
                           ),
                         ],
@@ -110,7 +110,10 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
             // Ticket & Status Section
             const Text(
               'Status Tiket & Check-in',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeBodyLarge,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Card(
@@ -129,17 +132,17 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                       'Status Tiket',
                       attendee.ticketStatus.toUpperCase(),
                       valueColor: attendee.ticketStatus == 'valid'
-                          ? const Color(0xFF2E8B57)
+                          ? AppTheme.successColor
                           : attendee.ticketStatus == 'checked_in'
-                          ? const Color(0xFFC94426)
-                          : const Color(0xFFE03E3E),
+                          ? AppTheme.primaryColor
+                          : AppTheme.errorColor,
                     ),
                     const Divider(),
                     _buildRow(
                       'Status Check-in',
                       attendee.checkedIn ? 'SUDAH CHECK-IN' : 'BELUM CHECK-IN',
                       valueColor: attendee.checkedIn
-                          ? const Color(0xFF2E8B57)
+                          ? AppTheme.successColor
                           : Colors.orange,
                     ),
                     if (attendee.checkedIn) ...[
@@ -163,7 +166,10 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
             // Order & Method Section
             const Text(
               'Informasi Pesanan & Registrasi',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeBodyLarge,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Card(
@@ -174,10 +180,7 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _buildRow(
-                      'Nomor Registrasi',
-                      attendee.registrationNumber,
-                    ),
+                    _buildRow('Nomor Registrasi', attendee.registrationNumber),
                     const Divider(),
                     _buildRow(
                       'Nomor Pesanan',
@@ -192,8 +195,8 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
                           ? 'DIBANTU PANITIA (ASSISTED)'
                           : 'MANDIRI (SELF-SERVICE)',
                       valueColor: attendee.registrationMethod == 'ASSISTED'
-                          ? const Color(0xFFA8351C)
-                          : const Color(0xFFC94426),
+                          ? AppTheme.primaryDarkColor
+                          : AppTheme.primaryColor,
                     ),
                     if (attendee.assistedBy != null) ...[
                       const Divider(),
@@ -217,7 +220,10 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
               const SizedBox(height: 20),
               const Text(
                 'Data Kustom Formulir',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeBodyLarge,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 8),
               Card(
@@ -244,7 +250,10 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
               child: Text(
                 'Data email dan nomor telepon disamarkan (masked) sesuai prinsip kepatuhan privasi PRD section 4.9.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
+                style: TextStyle(
+                  color: AppTheme.textMuted,
+                  fontSize: AppTheme.fontSizeCaption,
+                ),
               ),
             ),
           ],
@@ -259,13 +268,19 @@ class OrganizerAttendeeDetailScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppTheme.neutral,
+              fontSize: AppTheme.fontSizeLabel,
+            ),
+          ),
           Text(
             value,
             style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              color: valueColor ?? Colors.black87,
+              fontWeight: FontWeight.w600,
+              fontSize: AppTheme.fontSizeLabel,
+              color: valueColor ?? AppTheme.offBlack,
             ),
           ),
         ],

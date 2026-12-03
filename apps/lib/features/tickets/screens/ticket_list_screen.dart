@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/payment/email_delivery_model.dart';
 import '../../../providers/ticket_provider.dart';
 import '../../events/screens/event_list_screen.dart';
@@ -70,7 +71,11 @@ class _TicketListScreenState extends State<TicketListScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          color: fg,
+          fontSize: AppTheme.fontSizeCaption,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -109,7 +114,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
             child: Text(
               delivery.message,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontSizeLabel,
                 height: 1.4,
                 color: accent.shade800,
               ),
@@ -128,16 +133,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
         listenable: _ticketProvider,
         builder: (context, _) {
           if (_ticketProvider.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Memuat e-ticket...'),
-                ],
-              ),
-            );
+            return const _TicketListSkeleton();
           }
 
           if (_ticketProvider.error != null) {
@@ -178,14 +174,14 @@ class _TicketListScreenState extends State<TicketListScreen> {
                     Icon(
                       Icons.confirmation_number_outlined,
                       size: 76,
-                      color: Colors.grey.shade400,
+                      color: AppTheme.textMuted,
                     ),
                     const SizedBox(height: 16),
                     const Text(
                       'Belum Ada Tiket',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontSize: AppTheme.fontSizeCardHeading,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -193,8 +189,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
                       'Setelah Anda mendaftar atau menyelesaikan pembayaran event, tiket elektronik Anda akan otomatis muncul di sini.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 13,
+                        color: AppTheme.slateGray,
+                        fontSize: AppTheme.fontSizeLabel,
                         height: 1.4,
                       ),
                     ),
@@ -253,7 +249,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                           width: double.infinity,
                           color: ticket.isValid
                               ? AppTheme.primaryColor
-                              : Colors.grey,
+                              : AppTheme.surfaceMuted,
                         ),
                         Padding(
                           padding: const EdgeInsets.all(16),
@@ -266,7 +262,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.qr_code_2,
                                         color: AppTheme.primaryColor,
                                         size: 20,
@@ -275,8 +271,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                       Text(
                                         ticket.token,
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: AppTheme.fontSizeLabel,
                                           fontFamily: 'monospace',
                                           letterSpacing: 0.8,
                                         ),
@@ -291,16 +287,16 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 ticket.displayEventTitle,
                                 key: Key('ticket-list-event-${ticket.id}'),
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: AppTheme.fontSizeBodyLarge,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Kategori: ${ticket.displayTicketType}',
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade700,
+                                  fontSize: AppTheme.fontSizeCaption,
+                                  color: AppTheme.neutralStrong,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -308,15 +304,15 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 'Peserta: ${ticket.attendeeName}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                                  fontSize: AppTheme.fontSizeLabel,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 'ID Pesanan: ${ticket.orderId}',
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
+                                  fontSize: AppTheme.fontSizeCaption,
+                                  color: AppTheme.slateGray,
                                 ),
                               ),
                               if (ticket.issuedAt != null) ...[
@@ -324,8 +320,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                 Text(
                                   'Diterbitkan: ${app_date.DateUtils.formatDateTime(ticket.issuedAt)}',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
+                                    fontSize: AppTheme.fontSizeCaption,
+                                    color: AppTheme.slateGray,
                                   ),
                                 ),
                               ],
@@ -339,10 +335,10 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                         ? 'Tunjukkan saat check-in'
                                         : 'Telah digunakan',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppTheme.fontSizeCaption,
                                       color: ticket.isValid
                                           ? Colors.green.shade700
-                                          : Colors.grey,
+                                          : AppTheme.neutral,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -352,13 +348,13 @@ class _TicketListScreenState extends State<TicketListScreen> {
                                       Text(
                                         'Tampilkan QR',
                                         style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
+                                          fontSize: AppTheme.fontSizeLabel,
+                                          fontWeight: FontWeight.w600,
                                           color: AppTheme.primaryColor,
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      const Icon(
+                                      Icon(
                                         Icons.chevron_right,
                                         size: 18,
                                         color: AppTheme.primaryColor,
@@ -378,6 +374,29 @@ class _TicketListScreenState extends State<TicketListScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+}
+
+/// Kerangka daftar e-ticket: tiga kartu tiket dengan padding 16 dan jarak 14 —
+/// sama seperti `ListView.separated` pada daftar asli.
+class _TicketListSkeleton extends StatelessWidget {
+  const _TicketListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonBlock(
+      label: 'Memuat e-ticket',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const <Widget>[
+          SkeletonTicketCard(),
+          SkeletonTicketCard(),
+          SkeletonTicketCard(),
+        ],
       ),
     );
   }

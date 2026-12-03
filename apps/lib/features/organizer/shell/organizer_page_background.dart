@@ -13,6 +13,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_page_background.dart';
 
 class OrganizerPageBackground extends StatelessWidget {
@@ -20,8 +21,12 @@ class OrganizerPageBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.expand(
-      child: CustomPaint(painter: OrganizerPageBackgroundPainter()),
+    return SizedBox.expand(
+      child: CustomPaint(
+        painter: OrganizerPageBackgroundPainter(
+          palette: AppTheme.activePalette,
+        ),
+      ),
     );
   }
 }
@@ -34,5 +39,5 @@ class OrganizerPageBackground extends StatelessWidget {
 /// dan dua lingkaran samar). Kelas ini dipertahankan sebagai tipe khusus halaman
 /// Organizer dan tidak mengubah hasil gambar apa pun.
 class OrganizerPageBackgroundPainter extends AppPageBackgroundPainter {
-  const OrganizerPageBackgroundPainter();
+  const OrganizerPageBackgroundPainter({required super.palette});
 }
