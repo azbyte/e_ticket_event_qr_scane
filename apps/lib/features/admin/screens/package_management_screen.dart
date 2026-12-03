@@ -13,6 +13,7 @@ import '../shell/admin_content_frame.dart';
 import '../shell/admin_shell.dart';
 import '../shell/admin_surface.dart';
 import '../shell/admin_widgets.dart';
+import 'package_form_screen.dart';
 
 class PackageManagementScreen extends StatefulWidget {
   const PackageManagementScreen({super.key});
@@ -51,290 +52,38 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
     }
   }
 
-  void _showPackageFormDialog([AdminPackageModel? existing]) {
-    final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    final descCtrl = TextEditingController(text: existing?.description ?? '');
-    final priceMonthCtrl = TextEditingController(
-      text: existing != null ? existing.priceMonthly.toInt().toString() : '0',
+  /// Membuka halaman form pembuatan paket (halaman penuh, bukan dialog).
+  Future<void> _openCreatePackage() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const PackageFormScreen()),
     );
-    final priceYearCtrl = TextEditingController(
-      text: existing != null ? existing.priceYearly.toInt().toString() : '0',
-    );
-    final maxEventsCtrl = TextEditingController(
-      text: existing != null ? existing.maxActiveEvents.toString() : '5',
-    );
-    final maxTicketsCtrl = TextEditingController(
-      text: existing != null ? existing.maxTicketsPerEvent.toString() : '500',
-    );
-    final maxStaffCtrl = TextEditingController(
-      text: existing != null ? existing.maxStaffPerEvent.toString() : '5',
-    );
-
-    bool isFree = existing?.isFree ?? false;
-    bool hasReports = existing?.hasAdvancedReports ?? false;
-    bool hasExport = existing?.hasExportAttendees ?? false;
-    bool hasBranding = existing?.hasCustomBranding ?? false;
-    bool hasAnalytics = existing?.hasAnalytics ?? false;
-
-    showAppDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(
-            existing == null ? 'Buat Paket Layanan Baru' : 'Edit Paket Layanan',
-          ),
-          content: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextFormField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama Paket *',
-                      hintText: 'Contoh: Professional Plus',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Nama wajib diisi'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: descCtrl,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Deskripsi Paket *',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Deskripsi wajib diisi'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    title: const Text('Paket Gratis (Free)'),
-                    subtitle: const Text('Centang jika paket tidak berbayar.'),
-                    value: isFree,
-                    onChanged: (val) {
-                      setDialogState(() {
-                        isFree = val;
-                        if (isFree) {
-                          priceMonthCtrl.text = '0';
-                          priceYearCtrl.text = '0';
-                        }
-                      });
-                    },
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  if (!isFree) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: priceMonthCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Harga / Bulan (Rp) *',
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Wajib diisi'
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextFormField(
-                            controller: priceYearCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Harga / Tahun (Rp) *',
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Wajib diisi'
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  const Text(
-                    'Batasan Penggunaan:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: AppTheme.fontSizeLabel,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: maxEventsCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Maks Event Aktif',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextFormField(
-                          controller: maxTicketsCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Maks Tiket/Event',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextFormField(
-                          controller: maxStaffCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Maks Staf',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Fitur Tambahan:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: AppTheme.fontSizeLabel,
-                    ),
-                  ),
-                  CheckboxListTile(
-                    title: const Text('Laporan Penjualan Lanjutan'),
-                    value: hasReports,
-                    onChanged: (v) =>
-                        setDialogState(() => hasReports = v ?? false),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  CheckboxListTile(
-                    title: const Text('Ekspor Data Peserta (CSV/Excel)'),
-                    value: hasExport,
-                    onChanged: (v) =>
-                        setDialogState(() => hasExport = v ?? false),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  CheckboxListTile(
-                    title: const Text('Kustomisasi Branding & Sertifikat'),
-                    value: hasBranding,
-                    onChanged: (v) =>
-                        setDialogState(() => hasBranding = v ?? false),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  CheckboxListTile(
-                    title: const Text('Analitik & Grafik Komprehensif'),
-                    value: hasAnalytics,
-                    onChanged: (v) =>
-                        setDialogState(() => hasAnalytics = v ?? false),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                if (formKey.currentState!.validate()) {
-                  final messenger = ScaffoldMessenger.of(context);
-                  final auth = context.read<AuthProvider>();
-                  final actorId = auth.user?.id ?? 'usr-admin-01';
-                  final actorName = auth.user?.name ?? 'Super Admin';
-
-                  final pkg = AdminPackageModel(
-                    id:
-                        existing?.id ??
-                        'pkg-${DateTime.now().millisecondsSinceEpoch}',
-                    name: nameCtrl.text.trim(),
-                    description: descCtrl.text.trim(),
-                    priceMonthly:
-                        double.tryParse(priceMonthCtrl.text.trim()) ?? 0,
-                    priceYearly:
-                        double.tryParse(priceYearCtrl.text.trim()) ?? 0,
-                    status: existing?.status ?? 'active',
-                    isFree: isFree,
-                    maxActiveEvents:
-                        int.tryParse(maxEventsCtrl.text.trim()) ?? 2,
-                    maxTicketsPerEvent:
-                        int.tryParse(maxTicketsCtrl.text.trim()) ?? 100,
-                    maxStaffPerEvent:
-                        int.tryParse(maxStaffCtrl.text.trim()) ?? 2,
-                    hasAdvancedReports: hasReports,
-                    hasExportAttendees: hasExport,
-                    hasCustomBranding: hasBranding,
-                    hasAnalytics: hasAnalytics,
-                    activeSubscribersCount:
-                        existing?.activeSubscribersCount ?? 0,
-                    createdAt: existing?.createdAt ?? DateTime.now(),
-                  );
-
-                  Navigator.pop(ctx);
-                  if (existing == null) {
-                    await _packageService.createPackage(
-                      pkg,
-                      actorId: actorId,
-                      actorName: actorName,
-                    );
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text('Paket "${pkg.name}" berhasil dibuat.'),
-                      ),
-                    );
-                  } else {
-                    await _packageService.updatePackage(
-                      pkg,
-                      actorId: actorId,
-                      actorName: actorName,
-                      reason: 'Pembaruan data paket oleh admin.',
-                    );
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Paket "${pkg.name}" berhasil diperbarui.',
-                        ),
-                      ),
-                    );
-                  }
-                  _loadPackages();
-                }
-              },
-              child: Text(existing == null ? 'Simpan Paket' : 'Perbarui'),
-            ),
-          ],
+    if (created == true && mounted) {
+      await _loadPackages();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Paket layanan baru berhasil dibuat.'),
         ),
+      );
+    }
+  }
+
+  /// Membuka halaman form perubahan paket (halaman penuh, bukan dialog).
+  Future<void> _openEditPackage(AdminPackageModel pkg) async {
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => PackageFormScreen(initial: pkg),
       ),
     );
+    if (updated == true && mounted) {
+      await _loadPackages();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Paket "${pkg.name}" berhasil diperbarui.'),
+        ),
+      );
+    }
   }
 
   void _showArchiveConfirmDialog(AdminPackageModel pkg) {
@@ -424,7 +173,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                         style: FilledButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                         ),
-                        onPressed: () => _showPackageFormDialog(),
+                        onPressed: _openCreatePackage,
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text('Buat Paket'),
                       ),
@@ -520,7 +269,7 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                 icon: const Icon(Icons.more_vert, size: 20),
                 onSelected: (val) async {
                   if (val == 'edit') {
-                    _showPackageFormDialog(pkg);
+                    await _openEditPackage(pkg);
                   } else if (val == 'toggle') {
                     final messenger = ScaffoldMessenger.of(context);
                     final auth = context.read<AuthProvider>();
