@@ -5,6 +5,7 @@ import '../../core/config/app_config.dart';
 import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
 import '../../models/admin/admin_package_model.dart';
+import '../mock/admin_demo_fixtures.dart';
 import 'admin_audit_log_service.dart';
 
 int _toInt(Object? value, [int fallback = 0]) {
@@ -46,77 +47,10 @@ class AdminPackageService {
     );
   }
 
-  final List<AdminPackageModel> _packages = [
-    AdminPackageModel(
-      id: 'pkg-starter',
-      name: 'Starter (Gratis)',
-      description: 'Paket dasar gratis untuk penyelenggara komunitas pemula.',
-      price: 0,
-      status: 'active',
-      isFree: true,
-      maxActiveEvents: 2,
-      maxTicketsPerEvent: 100,
-      maxStaffPerEvent: 2,
-      hasAdvancedReports: false,
-      hasExportAttendees: false,
-      hasCustomBranding: false,
-      hasAnalytics: false,
-      activeSubscribersCount: 24,
-      createdAt: DateTime.now().subtract(const Duration(days: 90)),
-    ),
-    AdminPackageModel(
-      id: 'pkg-pro',
-      name: 'Professional',
-      description: 'Paket menengah untuk event seminar, pameran, dan workshop profesional.',
-      price: 299000,
-      status: 'active',
-      isFree: false,
-      maxActiveEvents: 10,
-      maxTicketsPerEvent: 2000,
-      maxStaffPerEvent: 15,
-      hasAdvancedReports: true,
-      hasExportAttendees: true,
-      hasCustomBranding: true,
-      hasAnalytics: true,
-      activeSubscribersCount: 12,
-      createdAt: DateTime.now().subtract(const Duration(days: 90)),
-    ),
-    AdminPackageModel(
-      id: 'pkg-enterprise',
-      name: 'Enterprise Event',
-      description: 'Solusi lengkap festival skala besar dengan multi-gate check-in tanpa batas.',
-      price: 999000,
-      status: 'active',
-      isFree: false,
-      maxActiveEvents: 999,
-      maxTicketsPerEvent: 999999,
-      maxStaffPerEvent: 999,
-      hasAdvancedReports: true,
-      hasExportAttendees: true,
-      hasCustomBranding: true,
-      hasAnalytics: true,
-      activeSubscribersCount: 3,
-      createdAt: DateTime.now().subtract(const Duration(days: 90)),
-    ),
-    AdminPackageModel(
-      id: 'pkg-legacy',
-      name: 'Early Bird Community (Arsip)',
-      description: 'Paket lama khusus promosi rilis versi awal.',
-      price: 99000,
-      durationUnit: 'year',
-      status: 'archived',
-      isFree: false,
-      maxActiveEvents: 3,
-      maxTicketsPerEvent: 300,
-      maxStaffPerEvent: 5,
-      hasAdvancedReports: false,
-      hasExportAttendees: true,
-      hasCustomBranding: false,
-      hasAnalytics: false,
-      activeSubscribersCount: 0,
-      createdAt: DateTime.now().subtract(const Duration(days: 180)),
-    ),
-  ];
+  late final List<AdminPackageModel> _packages =
+      AppEnvironment.compileDemoFixtures
+          ? AdminDemoFixtures.seedPackages()
+          : <AdminPackageModel>[];
 
   /// Lists all packages with optional status filter.
   Future<List<AdminPackageModel>> getPackages({String? statusFilter}) async {

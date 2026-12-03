@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
 import '../../../core/widgets/brand_wordmark.dart';
@@ -8,7 +9,6 @@ import '../../../models/user/user_role.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/event_provider.dart';
 import '../../../routes/app_routes.dart';
-import '../../auth/screens/login_screen.dart';
 import '../../events/screens/event_list_screen.dart';
 import '../../events/widgets/event_card.dart';
 import '../../notifications/screens/notification_list_screen.dart';
@@ -35,6 +35,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthProvider.maybeOf(context);
+    final isAuthenticated = auth?.isAuthenticated ?? false;
+    final accountRoute = isAuthenticated
+        ? AppRouter.homeRouteForRole(auth?.user?.role.name)
+        : AppRoutes.login;
     return Scaffold(
       backgroundColor: AppTheme.surfaceColor,
       appBar: AppBar(
@@ -60,11 +65,13 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           IconButton(
-            icon: Icon(Icons.login, color: AppTheme.offBlack),
-            tooltip: 'Masuk',
+            icon: Icon(
+              isAuthenticated ? Icons.account_circle_outlined : Icons.login,
+              color: AppTheme.offBlack,
+            ),
+            tooltip: isAuthenticated ? 'Portal Akun' : 'Masuk',
             onPressed: () {
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+              Navigator.of(context).pushNamed(accountRoute);
             },
           ),
         ],
@@ -177,6 +184,67 @@ class _HomeScreenState extends State<HomeScreen> {
                   final auth = AuthProvider.maybeOf(context);
                   final role = auth?.user?.role;
                   final isAuthenticated = auth?.isAuthenticated ?? false;
+                  final roleCards = <Widget>[
+                    _buildRoleCard(
+                      context: context,
+                      title: 'Peserta',
+                      subtitle: 'Beli & Lihat Tiket QR',
+                      icon: Icons.confirmation_number_outlined,
+                      color: AppTheme.primaryColor,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const EventListScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    if (role == UserRole.organizer)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Penyelenggara',
+                        subtitle: 'Kelola Event & Staf',
+                        icon: Icons.business_center_outlined,
+                        color: AppTheme.primaryDarkColor,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.organizerDashboard,
+                        ),
+                      ),
+                    if (role == UserRole.staff || role == UserRole.organizer)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Staf Check-in',
+                        subtitle: 'Pemindai QR Tiket',
+                        icon: Icons.qr_code_scanner,
+                        color: AppTheme.successColor,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.staffDashboard,
+                        ),
+                      ),
+                    if (role == UserRole.admin)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Admin Platform',
+                        subtitle: 'Moderasi & Laporan',
+                        icon: Icons.admin_panel_settings_outlined,
+                        color: AppTheme.offBlack,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.adminDashboard,
+                        ),
+                      ),
+                    if (!isAuthenticated)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Masuk Akun',
+                        subtitle: 'Login Penyelenggara & Staf',
+                        icon: Icons.login,
+                        color: AppTheme.offBlack,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.login,
+                        ),
+                      ),
+                  ];
+
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: GridView(
@@ -192,6 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             // memendek dan teks terpotong pada lebar 320 dp.
                             mainAxisExtent: 112,
                           ),
+                      children: roleCards,
                       children: [
                         _buildRoleCard(
                           context: context,

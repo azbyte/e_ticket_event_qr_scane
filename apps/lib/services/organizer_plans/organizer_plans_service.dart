@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/config/app_config.dart';
 import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
+import '../mock/organizer_plan_demo_fixtures.dart';
 
 double _toDouble(Object? value, [double fallback = 0.0]) {
   if (value is num) return value.toDouble();
@@ -452,106 +453,35 @@ class OrganizerPlansService {
 
   ApiClient get _client => _apiClient ?? ApiClient.instance;
 
-  static final List<OrganizerPlanModel> _availablePlans = [
-    const OrganizerPlanModel(
-      id: 'plan-free',
-      name: 'Starter (Gratis)',
-      badge: 'Dasar',
-      description: 'Paket dasar gratis untuk penyelenggara komunitas pemula.',
-      price: 0,
-      features: [
-        'Maksimal 2 event aktif sekaligus',
-        'Hingga 100 tiket per event',
-      ],
-      maxActiveEvents: 2,
-      maxTicketsPerEvent: 100,
-      maxStaffPerEvent: 2,
-      allowExport: false,
-      allowCustomBranding: false,
-    ),
-    const OrganizerPlanModel(
-      id: 'plan-pro',
-      name: 'Professional',
-      badge: 'Populer',
-      description: 'Paket menengah untuk event profesional.',
-      price: 299000,
-      features: [
-        'Hingga 10 event aktif sekaligus',
-        'Hingga 2.000 tiket per event',
-        'Laporan lanjutan',
-        'Ekspor data peserta',
-        'Kustomisasi branding',
-        'Analitik dan grafik',
-      ],
-      maxActiveEvents: 10,
-      maxTicketsPerEvent: 2000,
-      maxStaffPerEvent: 15,
-      allowExport: true,
-      allowCustomBranding: true,
-      isCurrent: true,
-    ),
-    const OrganizerPlanModel(
-      id: 'plan-enterprise',
-      name: 'Enterprise Event',
-      badge: 'Skala Besar',
-      description: 'Paket untuk event skala besar.',
-      price: 999000,
-      features: [
-        'Event aktif tanpa batas',
-        'Kuota tiket tanpa batas',
-        'Laporan lanjutan',
-        'Ekspor data peserta',
-        'Kustomisasi branding',
-        'Analitik dan grafik',
-      ],
-      maxActiveEvents: 999,
-      maxTicketsPerEvent: 999999,
-      maxStaffPerEvent: 999,
-      allowExport: true,
-      allowCustomBranding: true,
-    ),
-  ];
-
-  static OrganizerSubscriptionModel _currentSubscription =
-      OrganizerSubscriptionModel(
-        id: 'sub-2026-001',
-        organizerId: 'org-001',
-        planId: 'plan-pro',
-        planName: 'Professional',
-        status: 'active',
-        startDate: DateTime.now().subtract(const Duration(days: 15)),
-        endDate: DateTime.now().add(const Duration(days: 45)),
-        autoRenew: true,
-      );
-
-  static final List<PlanTransactionModel> _mockTransactions = [
-    PlanTransactionModel(
-      id: 'trx-001',
-      subscriptionId: 'sub-2026-001',
-      invoiceNumber: 'INV-PLAN-2026-001',
-      planName: 'Professional',
-      amount: 299000,
-      paymentMethod: 'Virtual Account (Simulasi)',
-      status: 'paid',
-      transactionDate: DateTime.now().subtract(const Duration(days: 15)),
-      virtualAccountNumber: '8800123456789001',
-      vaBank: 'Simulasi Virtual Account',
-    ),
-    PlanTransactionModel(
-      id: 'trx-002',
-      subscriptionId: 'sub-2026-000',
-      invoiceNumber: 'INV-PLAN-2026-002',
-      planName: 'Professional',
-      amount: 299000,
-      paymentMethod: 'Virtual Account (Simulasi)',
-      status: 'paid',
-      transactionDate: DateTime.now().subtract(const Duration(days: 45)),
-      virtualAccountNumber: '8800123456789002',
-      vaBank: 'Simulasi Virtual Account',
-    ),
-  ];
-
+  static OrganizerSubscriptionModel? _mockCurrentSubscriptionState;
+  static List<PlanTransactionModel>? _mockTransactionsState;
   static final Map<String, String> _mockPendingPlanIds = <String, String>{};
+
+  static List<OrganizerPlanModel> get _availablePlans =>
+      AppEnvironment.compileDemoFixtures
+          ? OrganizerPlanDemoFixtures.seedAvailablePlans()
+          : const <OrganizerPlanModel>[];
+
+  static OrganizerSubscriptionModel get _currentSubscription {
+    if (!AppEnvironment.compileDemoFixtures) {
+      throw StateError('Mode demo nonaktif pada build rilis.');
+    }
+    return _mockCurrentSubscriptionState ??=
+        OrganizerPlanDemoFixtures.seedCurrentSubscription();
+  }
+
+  static set _currentSubscription(OrganizerSubscriptionModel value) {
+    if (!AppEnvironment.compileDemoFixtures) return;
+    _mockCurrentSubscriptionState = value;
+  }
+
+  static List<PlanTransactionModel> get _mockTransactions {
+    if (!AppEnvironment.compileDemoFixtures) {
+      return const <PlanTransactionModel>[];
+    }
+    return _mockTransactionsState ??=
+        OrganizerPlanDemoFixtures.seedTransactions();
+  }
 
   DateTime _mockEndDate(DateTime start, OrganizerPlanModel plan) {
     final unit = plan.durationUnit.toLowerCase();
@@ -613,6 +543,7 @@ class OrganizerPlansService {
     }
 
     await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (!AppEnvironment.compileDemoFixtures) return null;
     return _currentSubscription;
   }
 
@@ -644,6 +575,9 @@ class OrganizerPlansService {
     }
 
     await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!AppEnvironment.compileDemoFixtures) {
+      throw StateError('Mode demo nonaktif pada build rilis.');
+    }
     final selectedIndex = _availablePlans.indexWhere(
       (plan) => plan.id == newPlanId,
     );

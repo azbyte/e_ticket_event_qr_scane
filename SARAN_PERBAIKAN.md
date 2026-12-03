@@ -57,11 +57,11 @@ response juga cocok. Ketidakcocokan yang ditemukan terbatas pada modul
 | 3 | Organizer → Paket & Langganan | Pembelian paket berbayar | Selesai diperbaiki | **High** | Ditambahkan `GET /api/subscriptions/payments/:id`, `POST /api/subscriptions/payments/simulate`, dan layar simulasi VA `SubscriptionPaymentScreen` |
 | 4 | Organizer → Paket & Langganan | Kartu status langganan aktif | Selesai diperbaiki | **Medium** | `OrganizerSubscriptionModel.fromJson` memetakan `plan.name`, `ends_at`, `organizer_id`, dan `pending_payment`, tanpa fallback ke data mock saat `null` |
 | 5 | Admin → Langganan | Daftar langganan organizer | Selesai diperbaiki | **Medium** | `listAdminSubscriptions` mengirim `last_payment_amount`/`last_payment_date` dan `AdminSubscriptionModel.fromJson` memetakan `starts_at`/`ends_at`/`last_payment_amount` |
-| 6 | Navigasi (Drawer peserta) | Menu portal peran lain | Selesai diperbaiki | **Medium** | `AppDrawer` & `HomeScreen` menyaring portal sesuai `UserRole` dan menuju named route; `AdminTabController`/`OrganizerTabController`/`AppRouter` menampilkan `AccessDeniedScreen` untuk peran tidak sah |
+| 6 | Navigasi (Drawer peserta) | Menu portal peran lain | Selesai diperbaiki | **Medium** | `AppDrawer` & `HomeScreen` (termasuk tombol AppBar Masuk/Portal Akun) menyaring portal sesuai `UserRole` dan menuju named route; `AdminTabController`/`OrganizerTabController`/`StaffDashboardScreen`/`AppRouter` menampilkan `AccessDeniedScreen` untuk peran tidak sah |
 | 7 | Pengujian | Test suite Flutter | Selesai diperbaiki | **Medium** | Sticky bottom bar + `SafeArea` pada `PublicRegistrationScreen` membuat tombol submit selalu terjangkau di `320×640`; seluruh test `public_registration_flow_test.dart` lulus |
-| 8 | Admin → Langganan | Modal riwayat perubahan & pembayaran | Selesai diperbaiki | **Low** | `listAdminSubscriptions` menyertakan `change_history` & `payment_history`, dipetakan `AdminSubscriptionModel.fromJson`, dan modal menampilkan status & nominal terformat |
+| 8 | Admin → Langganan | Modal riwayat perubahan & pembayaran | Selesai diperbaiki | **Low** | `listAdminSubscriptions` menyertakan `change_history` & `payment_history`, dipetakan `AdminSubscriptionModel.fromJson`, mode demo mencatat `changeHistory` saat `suspend`/`activate`/`extend`, dan modal menampilkan status & nominal terformat |
 | 9 | Organizer → Riwayat Transaksi | Nama paket & metode bayar | Selesai diperbaiki | **Low** | `listMyPayments` melakukan JOIN `plans` untuk `plan_name` dan menserialisasikan `payment_method` (`Virtual Account (Simulasi)` / `Gratis`) ke klien |
-| 10 | Build rilis (Flutter) | Data demo pada service admin/organizer | Perlu optimalisasi | **Low** | Ratusan baris data contoh tetap dibundel ke build rilis walau hanya dipakai `MOCK_MODE`/test |
+| 10 | Build rilis (Flutter) | Data demo pada service admin/organizer | Selesai diperbaiki | **Low** | Data demo dipindahkan ke `admin_demo_fixtures.dart` & `organizer_plan_demo_fixtures.dart` di balik konstanta compile-time `AppEnvironment.compileDemoFixtures` agar tidak ikut terbundel ke build rilis non-demo |
 | 11 | Core | Deteksi lingkungan test | Selesai diperbaiki | **Low** | Diganti flag eksplisit `AppEnvironment` (environment proses `FLUTTER_TEST`), tidak lagi membaca nama kelas framework |
 
 ## 3. Detail Setiap Temuan
@@ -671,8 +671,7 @@ rilis yang sama, dan `true` di dalam test runner.
 ### Tahap 3 — Low (kualitas & efisiensi)
 
 7. ~~**Temuan 8** dan **Temuan 9** — lengkapi data riwayat langganan pada DTO backend dan tampilkan empty state yang informatif.~~ **Selesai**.
-8. **Temuan 10** — pisahkan data demo ke fixture agar tidak terbundel di build
-   rilis.
+8. ~~**Temuan 10** — pisahkan data demo ke fixture agar tidak terbundel di build rilis.~~ **Selesai** (`AdminDemoFixtures` dan `OrganizerPlanDemoFixtures` dipisahkan di balik `AppEnvironment.compileDemoFixtures`).
 9. ~~**Temuan 11** — ganti heuristik deteksi test dengan flag eksplisit.~~
    **Selesai** — lihat detail pada Temuan 11.
 
