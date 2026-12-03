@@ -43,6 +43,8 @@ adminRouter.get('/settings', listPlatformSettings);
 adminRouter.put('/settings/:key', updatePlatformSetting);
 adminRouter.get('/overview', getAdminOverview);
 adminRouter.get('/subscriptions', subscriptionController.listAdminSubscriptions);
+adminRouter.put('/subscriptions/:id/status', subscriptionController.updateAdminSubscriptionStatus);
+adminRouter.post('/subscriptions/:id/extend', subscriptionController.extendAdminSubscription);
 
 // Kirim ulang email tiket yang tertunda. Sebelumnya didaftarkan langsung di
 // `app.js`; sekarang berada di domainnya sendiri dengan gate Admin yang sama.
@@ -80,6 +82,8 @@ subscriptionRouter.get('/me', subscriptionController.getMySubscription);
 subscriptionRouter.post('/', subscriptionController.subscribe);
 subscriptionRouter.post('/cancel', subscriptionController.cancelSubscription);
 subscriptionRouter.get('/payments', subscriptionController.listMyPayments);
+subscriptionRouter.get('/payments/:id', subscriptionController.getMySubscriptionPayment);
+subscriptionRouter.post('/payments/simulate', subscriptionController.simulateMySubscriptionPayment);
 
 // --- Pendapatan -------------------------------------------------------------
 const revenueRouter = express.Router();

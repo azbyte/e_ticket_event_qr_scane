@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/admin/admin_subscription_model.dart';
 import '../../../providers/auth_provider.dart';
@@ -15,7 +16,9 @@ import '../shell/admin_surface.dart';
 import '../shell/admin_widgets.dart';
 
 class SubscriptionManagementScreen extends StatefulWidget {
-  const SubscriptionManagementScreen({super.key});
+  const SubscriptionManagementScreen({super.key, this.service});
+
+  final AdminSubscriptionService? service;
 
   @override
   State<SubscriptionManagementScreen> createState() =>
@@ -24,9 +27,10 @@ class SubscriptionManagementScreen extends StatefulWidget {
 
 class _SubscriptionManagementScreenState
     extends State<SubscriptionManagementScreen> {
-  final AdminSubscriptionService _service = AdminSubscriptionService.instance;
+  late final AdminSubscriptionService _service;
   List<AdminSubscriptionModel> _subscriptions = [];
   bool _isLoading = true;
+  String? _loadError;
   String _statusFilter = 'ALL';
   String _planFilter = 'ALL';
   final TextEditingController _searchCtrl = TextEditingController();
@@ -34,6 +38,7 @@ class _SubscriptionManagementScreenState
   @override
   void initState() {
     super.initState();
+    _service = widget.service ?? AdminSubscriptionService.instance;
     _loadSubscriptions();
   }
 
@@ -43,8 +48,18 @@ class _SubscriptionManagementScreenState
     super.dispose();
   }
 
+  String _errorMessage(Object error) {
+    if (error is AppException) return error.message;
+    if (error is FormatException) return error.message;
+    if (error is UnsupportedError) return error.message ?? error.toString();
+    return error.toString();
+  }
+
   Future<void> _loadSubscriptions() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
     try {
       final list = await _service.getSubscriptions(
         statusFilter: _statusFilter == 'ALL' ? null : _statusFilter,
@@ -57,36 +72,85 @@ class _SubscriptionManagementScreenState
           _isLoading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _loadError = _errorMessage(error);
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _runMutation({
+    required Future<bool> Function(String actorId, String actorName) action,
+    required String successMessage,
+    required String failurePrefix,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final auth = context.read<AuthProvider>();
+    final actorId = auth.user?.id ?? 'usr-admin-01';
+    final actorName = auth.user?.name ?? 'Super Admin';
+    try {
+      final success = await action(actorId, actorName);
+      if (!mounted) return;
+      if (!success) {
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text('$failurePrefix: operasi tidak dapat diproses.')),
+          );
+        return;
+      }
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(successMessage)));
+      await _loadSubscriptions();
+    } catch (error) {
+      if (!mounted) return;
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text('$failurePrefix: ${_errorMessage(error)}')),
+        );
     }
   }
 
   void _showSuspendDialog(AdminSubscriptionModel sub) {
     final reasonCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Tangguhkan Langganan Organizer'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Tangguhkan akses langganan paket "${sub.planName}" milik "${sub.organizerName}"?',
-              style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: reasonCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Alasan Penangguhan *',
-                hintText: 'Misal: Menunggu konfirmasi pembayaran rekening',
-                border: OutlineInputBorder(),
-                isDense: true,
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tangguhkan akses langganan paket "${sub.planName}" milik "${sub.organizerName}"?',
+                style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Alasan Penangguhan *',
+                  hintText: 'Misal: Menunggu konfirmasi pembayaran rekening',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Alasan penangguhan wajib diisi.';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -96,24 +160,20 @@ class _SubscriptionManagementScreenState
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
               final reason = reasonCtrl.text.trim();
-              if (reason.isEmpty) return;
-              final messenger = ScaffoldMessenger.of(context);
-              final auth = context.read<AuthProvider>();
               Navigator.pop(ctx);
 
-              await _service.suspendSubscription(
-                sub.id,
-                reason: reason,
-                actorId: auth.user?.id ?? 'usr-admin-01',
-                actorName: auth.user?.name ?? 'Super Admin',
-              );
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text('Langganan ${sub.organizerName} ditangguhkan.'),
+              await _runMutation(
+                action: (actorId, actorName) => _service.suspendSubscription(
+                  sub.id,
+                  reason: reason,
+                  actorId: actorId,
+                  actorName: actorName,
                 ),
+                successMessage: 'Langganan ${sub.organizerName} ditangguhkan.',
+                failurePrefix: 'Gagal menangguhkan langganan',
               );
-              _loadSubscriptions();
             },
             child: const Text('Tangguhkan'),
           ),
@@ -125,39 +185,56 @@ class _SubscriptionManagementScreenState
   void _showExtendDialog(AdminSubscriptionModel sub) {
     final daysCtrl = TextEditingController(text: '7');
     final reasonCtrl = TextEditingController(text: 'Kompensasi administratif');
+    final formKey = GlobalKey<FormState>();
 
     showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Perpanjang Masa Aktif Langganan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Tambah masa aktif untuk "${sub.organizerName}" (${sub.planName}).',
-              style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: daysCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Jumlah Hari Tambahan *',
-                border: OutlineInputBorder(),
-                isDense: true,
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tambah masa aktif untuk "${sub.organizerName}" (${sub.planName}).',
+                style: const TextStyle(fontSize: AppTheme.fontSizeLabel),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: reasonCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Alasan Penambahan *',
-                border: OutlineInputBorder(),
-                isDense: true,
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: daysCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Jumlah Hari Tambahan *',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                validator: (value) {
+                  final days = int.tryParse((value ?? '').trim());
+                  if (days == null || days < 1 || days > 3650) {
+                    return 'Masukkan jumlah hari antara 1 - 3650.';
+                  }
+                  return null;
+                },
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Alasan Penambahan *',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Alasan perpanjangan wajib diisi.';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -166,27 +243,22 @@ class _SubscriptionManagementScreenState
           ),
           FilledButton(
             onPressed: () async {
-              final days = int.tryParse(daysCtrl.text.trim()) ?? 0;
+              if (!formKey.currentState!.validate()) return;
+              final days = int.parse(daysCtrl.text.trim());
               final reason = reasonCtrl.text.trim();
-              if (days <= 0 || reason.isEmpty) return;
-
-              final messenger = ScaffoldMessenger.of(context);
-              final auth = context.read<AuthProvider>();
               Navigator.pop(ctx);
 
-              await _service.extendSubscription(
-                sub.id,
-                days,
-                reason: reason,
-                actorId: auth.user?.id ?? 'usr-admin-01',
-                actorName: auth.user?.name ?? 'Super Admin',
-              );
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text('Masa aktif berhasil diperpanjang $days hari.'),
+              await _runMutation(
+                action: (actorId, actorName) => _service.extendSubscription(
+                  sub.id,
+                  days,
+                  reason: reason,
+                  actorId: actorId,
+                  actorName: actorName,
                 ),
+                successMessage: 'Masa aktif berhasil diperpanjang $days hari.',
+                failurePrefix: 'Gagal memperpanjang langganan',
               );
-              _loadSubscriptions();
             },
             child: const Text('Perpanjang'),
           ),
@@ -375,6 +447,20 @@ class _SubscriptionManagementScreenState
 
   String _formatDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}';
 
+  String _formatCurrency(double amount) {
+    final str = amount.toInt().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
+    return 'Rp $str';
+  }
+
+  String _remainingDaysLabel(int days) {
+    if (days > 0) return '$days hari lagi';
+    if (days == 0) return 'berakhir hari ini';
+    return 'lewat ${days.abs()} hari';
+  }
+
   @override
   Widget build(BuildContext context) {
     final content = LayoutBuilder(
@@ -498,6 +584,12 @@ class _SubscriptionManagementScreenState
                     ? const AdminLoadingView(
                         message: 'Memuat langganan organizer...',
                       )
+                    : _loadError != null
+                    ? AdminErrorView(
+                        title: 'Gagal memuat langganan',
+                        message: _loadError!,
+                        onRetry: _loadSubscriptions,
+                      )
                     : _subscriptions.isEmpty
                     ? const AdminEmptyView(
                         icon: Icons.card_membership_outlined,
@@ -585,10 +677,20 @@ class _SubscriptionManagementScreenState
               AdminStatusChip(label: sub.planName, tone: AdminTone.brand),
               Text(
                 'Berakhir: ${_formatDate(sub.endDate)} '
-                '(${sub.remainingDays} hari lagi)',
+                '(${_remainingDaysLabel(sub.remainingDays)})',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
                   color: AppTheme.slateGray,
+                ),
+              ),
+              Text(
+                sub.lastPaymentAmount > 0
+                    ? 'Pembayaran terakhir: ${_formatCurrency(sub.lastPaymentAmount)}'
+                    : 'Pembayaran terakhir: Gratis',
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -622,31 +724,25 @@ class _SubscriptionManagementScreenState
                   style: FilledButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final auth = context.read<AuthProvider>();
-                    await _service.activateSubscription(
-                      sub.id,
-                      actorId: auth.user?.id ?? 'usr-admin-01',
-                      actorName: auth.user?.name ?? 'Super Admin',
-                    );
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Langganan ${sub.organizerName} telah diaktifkan '
-                          'kembali.',
+                  onPressed: () => _runMutation(
+                    action: (actorId, actorName) =>
+                        _service.activateSubscription(
+                          sub.id,
+                          actorId: actorId,
+                          actorName: actorName,
                         ),
-                      ),
-                    );
-                    _loadSubscriptions();
-                  },
+                    successMessage:
+                        'Langganan ${sub.organizerName} telah diaktifkan kembali.',
+                    failurePrefix: 'Gagal mengaktifkan langganan',
+                  ),
                   child: const Text('Aktifkan'),
                 ),
-              IconButton(
-                tooltip: 'Perpanjang Masa Aktif',
-                icon: const Icon(Icons.more_time),
-                onPressed: () => _showExtendDialog(sub),
-              ),
+              if (sub.isActive || sub.isExpired)
+                IconButton(
+                  tooltip: 'Perpanjang Masa Aktif',
+                  icon: const Icon(Icons.more_time),
+                  onPressed: () => _showExtendDialog(sub),
+                ),
             ],
           ),
         ],
@@ -658,7 +754,7 @@ class _SubscriptionManagementScreenState
     final AdminTone tone;
     if (status == 'SUSPENDED') {
       tone = AdminTone.danger;
-    } else if (status == 'EXPIRED') {
+    } else if (status == 'EXPIRED' || status == 'CANCELLED') {
       tone = AdminTone.neutral;
     } else if (status == 'PENDING_PAYMENT') {
       tone = AdminTone.warning;
