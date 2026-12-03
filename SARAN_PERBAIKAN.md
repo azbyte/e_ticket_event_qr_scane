@@ -52,11 +52,11 @@ response juga cocok. Ketidakcocokan yang ditemukan terbatas pada modul
 
 | No. | Halaman/Modul | Nama Fitur | Status | Tingkat Prioritas | Keterangan |
 |---|---|---|---|---|---|
-| 1 | Pembayaran / Pengaturan Admin | Biaya layanan order & komisi | Perlu perbaikan | **High** | Order menagih 10% hardcoded; PRD/README menyebut Rp5.000 + 5%; nilai di Pengaturan Platform tidak dipakai perhitungan |
-| 2 | Admin → Langganan | Tangguhkan / Perpanjang langganan | Tidak berfungsi | **High** | Service melempar `UnsupportedError` pada mode API; dialog tidak menangkap error sehingga tombol tampak tidak bereaksi |
-| 3 | Organizer → Paket & Langganan | Pembelian paket berbayar | Tidak berfungsi | **High** | Invoice `PENDING_PAYMENT` dibuat backend, tetapi tidak ada jalur pembayaran langganan; UI menyatakan "Tidak ada penagihan" |
-| 4 | Organizer → Paket & Langganan | Kartu status langganan aktif | Bermasalah | **Medium** | Nama paket tampil "Paket" dan sisa masa aktif selalu 30 hari karena kunci response tidak cocok |
-| 5 | Admin → Langganan | Daftar langganan organizer | Bermasalah | **Medium** | Tanggal mulai/berakhir & nominal pembayaran terakhir salah (fallback `now`/`now+30d`/`0`) |
+| 1 | Pembayaran / Pengaturan Admin | Biaya layanan order & komisi | Selesai diperbaiki | **High** | Biaya admin ditetapkan sistem 10% (`orderController` & klien); konfigurasi komisi tiket/biaya layanan tetap dihapus dari Pengaturan Admin; README/PRD/ARCHITECTURE diselaraskan |
+| 2 | Admin → Langganan | Tangguhkan / Perpanjang langganan | Selesai diperbaiki | **High** | Ditambahkan endpoint `PUT /api/admin/subscriptions/:id/status` dan `POST /api/admin/subscriptions/:id/extend` teraudit + penanganan error `try/catch` pada UI |
+| 3 | Organizer → Paket & Langganan | Pembelian paket berbayar | Selesai diperbaiki | **High** | Ditambahkan `GET /api/subscriptions/payments/:id`, `POST /api/subscriptions/payments/simulate`, dan layar simulasi VA `SubscriptionPaymentScreen` |
+| 4 | Organizer → Paket & Langganan | Kartu status langganan aktif | Selesai diperbaiki | **Medium** | `OrganizerSubscriptionModel.fromJson` memetakan `plan.name`, `ends_at`, `organizer_id`, dan `pending_payment`, tanpa fallback ke data mock saat `null` |
+| 5 | Admin → Langganan | Daftar langganan organizer | Selesai diperbaiki | **Medium** | `listAdminSubscriptions` mengirim `last_payment_amount`/`last_payment_date` dan `AdminSubscriptionModel.fromJson` memetakan `starts_at`/`ends_at`/`last_payment_amount` |
 | 6 | Navigasi (Drawer peserta) | Menu portal peran lain | Perlu perbaikan | **Medium** | Drawer menampilkan Portal Admin/Organizer/Staf ke semua peran tanpa guard UI; pengguna non-admin berakhir di layar error 403 |
 | 7 | Pengujian | Test suite Flutter | Bermasalah | **Medium** | 1 test gagal (320×640) sehingga gate kualitas tidak hijau; kegagalan sudah ada sebelum audit |
 | 8 | Admin → Langganan | Modal riwayat perubahan & pembayaran | Perlu perbaikan | **Low** | Selalu kosong karena model mengisi `const []` |

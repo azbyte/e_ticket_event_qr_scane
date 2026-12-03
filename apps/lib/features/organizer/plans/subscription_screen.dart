@@ -6,18 +6,21 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/errors/app_exception.dart';
+import '../../../core/navigation/app_dialogs.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/organizer_plans/organizer_plans_service.dart';
 import '../events/widgets/organizer_feedback_view.dart';
 import '../shell/organizer_shell.dart';
-import '../../../core/navigation/app_dialogs.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/skeleton/skeleton.dart';
+import 'subscription_payment_screen.dart';
 
 class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key, this.initialTab = 0});
+  const SubscriptionScreen({super.key, this.initialTab = 0, this.service});
 
   final int initialTab;
+  final OrganizerPlansService? service;
 
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
@@ -26,7 +29,7 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-  final OrganizerPlansService _service = OrganizerPlansService.instance;
+  late final OrganizerPlansService _service;
 
   OrganizerSubscriptionModel? _subscription;
   List<OrganizerPlanModel> _plans = [];
@@ -38,12 +41,27 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   @override
   void initState() {
     super.initState();
+    _service = widget.service ?? OrganizerPlansService.instance;
     _tabController = TabController(
       length: 2,
       vsync: this,
       initialIndex: widget.initialTab,
     );
     _loadData();
+  }
+
+  String _errorMessage(Object error) {
+    if (error is AppException) return error.message;
+    if (error is FormatException) return error.message;
+    return error.toString();
+  }
+
+  String _formatCurrency(double amount) {
+    final str = amount.toInt().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
+    return 'Rp $str';
   }
 
   @override
@@ -67,14 +85,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         _plans = plans;
         _transactions = trxs;
       });
-    } on Exception catch (error) {
-      if (mounted) setState(() => _loadError = error.toString());
+    } catch (error) {
+      if (mounted) setState(() => _loadError = _errorMessage(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  Future<void> _openPaymentScreen(
+    String paymentId, {
+    SubscriptionPaymentModel? initialPayment,
+  }) async {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => SubscriptionPaymentScreen(
+          paymentId: paymentId,
+          initialPayment: initialPayment,
+          service: _service,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _loadData();
+  }
+
   void _showUpgradeDialog(OrganizerPlanModel plan) {
+    final isPaidPlan = plan.priceMonthly > 0;
     showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -82,44 +119,48 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           children: [
             Icon(Icons.upgrade, color: AppTheme.primaryColor),
             const SizedBox(width: 8),
-            Text('Pilih Paket ${plan.name}'),
+            Expanded(child: Text('Pilih Paket ${plan.name}')),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Biaya: ${plan.priceDescription}'),
-            const SizedBox(height: 12),
-            Text(
-              'Catatan: Ini adalah alur simulasi UI prototype (Tahap 0). Tidak ada penagihan uang nyata.',
-              style: TextStyle(
-                fontSize: AppTheme.fontSizeCaption,
-                color: AppTheme.neutral,
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text('Keuntungan paket:'),
-            ...plan.features.map(
-              (f) => Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(
-                  children: [
-                    const Icon(Icons.check, size: 14, color: Colors.green),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        f,
-                        style: const TextStyle(
-                          fontSize: AppTheme.fontSizeCaption,
-                        ),
-                      ),
-                    ),
-                  ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Biaya: ${plan.priceDescription}'),
+              const SizedBox(height: 12),
+              Text(
+                isPaidPlan
+                    ? 'Invoice pembayaran Virtual Account (simulasi) sebesar ${_formatCurrency(plan.priceMonthly)} akan dibuat. Paket aktif setelah simulasi pembayaran berhasil.'
+                    : 'Paket gratis ini akan langsung aktif tanpa biaya penagihan.',
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.neutralStrong,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              const Text('Keuntungan paket:'),
+              ...plan.features.map(
+                (f) => Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check, size: 14, color: Colors.green),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          f,
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -132,38 +173,45 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 : () async {
                     setState(() => _isChangingPlan = true);
                     Navigator.pop(ctx);
+                    final messenger = ScaffoldMessenger.of(context);
                     try {
-                      final changed = await _service.changePlan(plan.id);
+                      final result = await _service.subscribePlan(plan.id);
                       if (!mounted) return;
-                      if (!changed) {
-                        // Paket belum tersedia: arahkan pengguna dengan jujur.
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Paket tidak ditemukan.'),
-                          ),
+                      if (result.requiresPayment && result.payment != null) {
+                        await _openPaymentScreen(
+                          result.payment!.id,
+                          initialPayment: result.payment,
                         );
                         return;
                       }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Paket dialihkan ke ${plan.name}. Tidak ada penagihan.',
+                      messenger
+                        ..clearSnackBars()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('Paket ${plan.name} berhasil diaktifkan.'),
+                            backgroundColor: Colors.green.shade800,
                           ),
-                          backgroundColor: Colors.green.shade800,
-                        ),
-                      );
-                      await _loadData();
-                    } on Exception catch (error) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Paket gagal diubah: $error')),
                         );
+                      await _loadData();
+                    } catch (error) {
+                      if (mounted) {
+                        messenger
+                          ..clearSnackBars()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Paket gagal diproses: ${_errorMessage(error)}',
+                              ),
+                            ),
+                          );
                       }
                     } finally {
                       if (mounted) setState(() => _isChangingPlan = false);
                     }
                   },
-            child: const Text('Konfirmasi Pilihan'),
+            child: Text(
+              isPaidPlan ? 'Lanjut ke Pembayaran' : 'Aktifkan Paket Gratis',
+            ),
           ),
         ],
       ),
@@ -215,70 +263,26 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Current Subscription Banner
-          if (_subscription != null)
+          if (_subscription != null) ...[
+            _buildSubscriptionStatusCard(_subscription!),
+            if (_subscription!.pendingPayment != null &&
+                (_subscription!.pendingPayment!.status == 'pending' ||
+                    _subscription!.pendingPayment!.status == 'failed')) ...[
+              const SizedBox(height: 12),
+              _buildPendingPaymentCard(_subscription!.pendingPayment!),
+            ],
+          ] else
             Card(
-              color: AppTheme.softTerracottaBg,
+              color: AppTheme.neutralSoft,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
                 side: BorderSide(color: AppTheme.subtleGray),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppTheme.primaryColor,
-                      child: Icon(Icons.verified, color: Colors.white),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Paket Aktif: ${_subscription!.planName}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: AppTheme.fontSizeBodyLarge,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'AKTIF',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: AppTheme.fontSizeMicro,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Sisa masa aktif: ${_subscription!.remainingDays} hari (hingga ${_subscription!.endDate.day}/${_subscription!.endDate.month}/${_subscription!.endDate.year})',
-                            style: TextStyle(
-                              fontSize: AppTheme.fontSizeCaption,
-                              color: AppTheme.neutralStrong,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              child: const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Anda belum memiliki paket langganan aktif. Pilih paket di bawah untuk memulai.',
                 ),
               ),
             ),
@@ -293,7 +297,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
           // Plan comparison cards
           ..._plans.map((p) {
-            final isCurrent = _subscription?.planId == p.id;
+            final isCurrent =
+                _subscription?.status == 'active' &&
+                _subscription?.planId == p.id;
             return Card(
               margin: const EdgeInsets.only(bottom: 14),
               elevation: 0,
@@ -313,16 +319,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          p.name,
-                          style: TextStyle(
-                            fontSize: AppTheme.fontSizeCardHeading,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.offBlack,
+                        Expanded(
+                          child: Text(
+                            p.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeCardHeading,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.offBlack,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -421,59 +432,259 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final trx = _transactions[index];
+        final isPaid = trx.status == 'paid' || trx.status == 'success';
+        final isPending = trx.status == 'pending';
+        final badgeBg = isPaid
+            ? Colors.green.shade50
+            : isPending
+            ? Colors.amber.shade50
+            : Colors.red.shade50;
+        final badgeFg = isPaid
+            ? Colors.green.shade800
+            : isPending
+            ? Colors.amber.shade900
+            : Colors.red.shade800;
+
         return Card(
           elevation: 1,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Colors.teal,
-              child: Icon(Icons.receipt, color: Colors.white),
-            ),
-            title: Text(
-              trx.planName,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              '${trx.invoiceNumber}\n${trx.paymentMethod} • ${trx.transactionDate.day}/${trx.transactionDate.month}/${trx.transactionDate.year}',
-            ),
-            isThreeLine: true,
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Rp ${trx.amount.toInt()}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppTheme.fontSizeBody,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: Colors.teal,
+                      child: Icon(Icons.receipt, color: Colors.white),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            trx.planName,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${trx.invoiceNumber}\n${trx.paymentMethod} • ${trx.transactionDate.day}/${trx.transactionDate.month}/${trx.transactionDate.year}',
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeCaption,
+                              color: AppTheme.slateGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          _formatCurrency(trx.amount),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: AppTheme.fontSizeBody,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            trx.status.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeMicro,
+                              color: badgeFg,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    trx.status.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: AppTheme.fontSizeMicro,
-                      color: Colors.green.shade800,
-                      fontWeight: FontWeight.w600,
+                if (trx.isPayable) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => _openPaymentScreen(
+                        trx.id,
+                        initialPayment: SubscriptionPaymentModel(
+                          id: trx.id,
+                          subscriptionId: trx.subscriptionId,
+                          invoiceNumber: trx.invoiceNumber,
+                          planName: trx.planName,
+                          amount: trx.amount,
+                          paymentMethod: trx.paymentMethod,
+                          status: trx.status,
+                          virtualAccountNumber: trx.virtualAccountNumber,
+                          vaBank: trx.vaBank,
+                          expiresAt: trx.expiresAt,
+                          createdAt: trx.transactionDate,
+                        ),
+                      ),
+                      icon: const Icon(Icons.payment, size: 16),
+                      label: Text(
+                        isPending ? 'Bayar Sekarang' : 'Coba Bayar Lagi',
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSubscriptionStatusCard(OrganizerSubscriptionModel sub) {
+    final (badgeLabel, badgeColor, prefixLabel) = switch (sub.status) {
+      'active' => ('AKTIF', Colors.green, 'Paket Aktif'),
+      'pending_payment' => (
+        'MENUNGGU BAYAR',
+        Colors.amber.shade800,
+        'Paket Dipilih',
+      ),
+      'suspended' => ('DITANGGUHKAN', Colors.red.shade700, 'Status Paket'),
+      'expired' => ('KEDALUWARSA', Colors.grey.shade700, 'Status Paket'),
+      _ => (sub.status.toUpperCase(), Colors.grey.shade700, 'Status Paket'),
+    };
+    final remaining = sub.remainingDays;
+    final remainingText = sub.status == 'pending_payment'
+        ? 'Menunggu konfirmasi pembayaran simulasi'
+        : remaining >= 0
+        ? 'Sisa masa aktif: $remaining hari (hingga ${sub.endDate.day}/${sub.endDate.month}/${sub.endDate.year})'
+        : 'Masa aktif berakhir pada ${sub.endDate.day}/${sub.endDate.month}/${sub.endDate.year}';
+
+    return Card(
+      color: AppTheme.softTerracottaBg,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: AppTheme.subtleGray),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: AppTheme.primaryColor,
+              child: const Icon(Icons.verified, color: Colors.white),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '$prefixLabel: ${sub.planName}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTheme.fontSizeBodyLarge,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeColor,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          badgeLabel,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: AppTheme.fontSizeMicro,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    remainingText,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeCaption,
+                      color: AppTheme.neutralStrong,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPendingPaymentCard(SubscriptionPaymentModel pending) {
+    final isFailed = pending.status == 'failed';
+    return Card(
+      color: isFailed ? AppTheme.softRedBg : AppTheme.softAmberBg,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: (isFailed ? AppTheme.errorColor : Colors.amber.shade700)
+              .withValues(alpha: 0.4),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isFailed
+                  ? 'Pembayaran Upgrade Sebelumnya Gagal'
+                  : 'Menunggu Pembayaran Paket ${pending.planName}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Invoice ${pending.invoiceNumber} • ${_formatCurrency(pending.amount)}',
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.neutralStrong,
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const Key('subscription-continue-payment'),
+              onPressed: () => _openPaymentScreen(
+                pending.id,
+                initialPayment: pending,
+              ),
+              icon: const Icon(Icons.payment, size: 16),
+              label: Text(isFailed ? 'Coba Bayar Lagi' : 'Lanjutkan Pembayaran'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

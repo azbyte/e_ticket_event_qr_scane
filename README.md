@@ -99,9 +99,9 @@ peserta & export CSV, order per event, revenue Organizer, serta konsol Admin
 (akun, audit, settings, overview, paket, langganan, transaksi, moderasi,
 laporan).
 
-Order memakai biaya layanan Rp5.000 dan snapshot komisi platform 5%; hasil
-simulasi pembayaran hanya dapat diaktifkan eksplisit di backend non-produksi
-melalui `SIMULATED_PAYMENTS_ENABLED=true`.
+Order memakai biaya admin sistem sebesar 10% dari subtotal untuk tiket berbayar
+(Rp 0 untuk tiket gratis); hasil simulasi pembayaran hanya dapat diaktifkan
+eksplisit di backend non-produksi melalui `SIMULATED_PAYMENTS_ENABLED=true`.
 
 ### Demo web
 
