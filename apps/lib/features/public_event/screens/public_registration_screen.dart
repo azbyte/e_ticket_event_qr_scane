@@ -240,7 +240,10 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Pendaftaran Peserta')),
-      body: _buildBody(),
+      body: SafeArea(child: _buildBody()),
+      bottomNavigationBar: _status == _RegistrationStatus.ready
+          ? _buildSubmitBar()
+          : null,
     );
   }
 
@@ -316,177 +319,223 @@ class _PublicRegistrationScreenState extends State<PublicRegistrationScreen> {
     return ResponsivePage(
       child: Form(
         key: _formKey,
-        child: ListView(
-          padding: ResponsiveLayout.pagePadding(context, bottom: 32 + keyboard),
-          children: <Widget>[
-            _eventHeader(event),
-            const SizedBox(height: 20),
-            _sectionTitle('1. Pilih kategori tiket'),
-            const SizedBox(height: 6),
-            Text(
-              'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
-              style: TextStyle(
-                fontSize: AppTheme.fontSizeCaption,
-                color: AppTheme.slateGray,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (data.ticketTypes.isEmpty)
-              Container(
-                key: const Key('public-registration-empty-tickets'),
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppTheme.neutralSoft,
-                  borderRadius: BorderRadius.circular(12),
+        child: SingleChildScrollView(
+          padding: ResponsiveLayout.pagePadding(context, bottom: 24 + keyboard),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _eventHeader(event),
+              const SizedBox(height: 20),
+              _sectionTitle('1. Pilih kategori tiket'),
+              const SizedBox(height: 6),
+              Text(
+                'Satu pendaftaran hanya untuk satu tiket dan satu peserta.',
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
                 ),
-                child: Text(
-                  'Belum ada kategori tiket yang dapat dipesan.',
-                  style: TextStyle(color: AppTheme.neutral),
-                ),
-              )
-            else
-              ...data.ticketTypes.map((type) => _ticketOption(type, now)),
-            const SizedBox(height: 20),
-            _sectionTitle('2. Data peserta'),
-            const SizedBox(height: 6),
-            Text(
-              'Tidak perlu akun. E-ticket dikirim ke email yang diisi.',
-              style: TextStyle(
-                fontSize: AppTheme.fontSizeCaption,
-                color: AppTheme.slateGray,
               ),
-            ),
-            const SizedBox(height: 14),
-            ...event.resolvedAttendeeFields.map(_buildField),
-            const SizedBox(height: 20),
-            _sectionTitle('3. Ringkasan biaya'),
-            const SizedBox(height: 10),
-            Builder(
-              builder: (context) {
-                final ticketPrice = selected?.price ?? 0.0;
-                final hasSelection = selected != null;
-                final serviceFee = hasSelection
-                    ? AppConstants.serviceFeeForSubtotal(ticketPrice)
-                    : 0.0;
-                final grandTotal = hasSelection
-                    ? AppConstants.grandTotalForSubtotal(ticketPrice)
-                    : 0.0;
-                return Container(
-                  padding: const EdgeInsets.all(16),
+              const SizedBox(height: 12),
+              if (data.ticketTypes.isEmpty)
+                Container(
+                  key: const Key('public-registration-empty-tickets'),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: AppTheme.neutralSoft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.warmLightGray),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          // Nama kategori dibiarkan menyusut agar harga tidak
-                          // terdorong keluar layar pada ponsel sempit.
-                          Expanded(
-                            child: Text(
-                              selected?.name ?? 'Belum memilih tiket',
-                              style: TextStyle(color: AppTheme.neutralStrong),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            hasSelection ? _priceLabel(ticketPrice) : 'Rp 0',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              'Biaya admin (10%)',
-                              style: TextStyle(color: AppTheme.neutralStrong),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            !hasSelection
-                                ? 'Rp 0'
-                                : serviceFee > 0
-                                ? OrganizerFormatters.rupiah(serviceFee)
-                                : 'Gratis',
-                            key: const Key('public-registration-service-fee'),
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 18),
-                      Row(
-                        children: <Widget>[
-                          const Expanded(
-                            child: Text(
-                              'Total pembayaran',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            hasSelection ? _priceLabel(grandTotal) : 'Rp 0',
-                            key: const Key('public-registration-grand-total'),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        !hasSelection
-                            ? 'Pilih kategori tiket untuk melihat biaya admin 10% dan total.'
-                            : ticketPrice > 0
-                            ? 'Termasuk biaya admin 10% (${OrganizerFormatters.rupiah(serviceFee)}) untuk Virtual Account.'
-                            : 'Tiket gratis tidak dikenakan biaya admin.',
-                        style: TextStyle(
-                          fontSize: AppTheme.fontSizeCaption,
-                          color: AppTheme.slateGray,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'Belum ada kategori tiket yang dapat dipesan.',
+                    style: TextStyle(color: AppTheme.neutral),
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-            ResponsiveActions(
-              children: <Widget>[
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    key: const Key('public-registration-submit'),
-                    onPressed: _isSubmitting ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                )
+              else
+                ...data.ticketTypes.map((type) => _ticketOption(type, now)),
+              const SizedBox(height: 20),
+              _sectionTitle('2. Data peserta'),
+              const SizedBox(height: 6),
+              Text(
+                'Tidak perlu akun. E-ticket dikirim ke email yang diisi.',
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.slateGray,
+                ),
+              ),
+              const SizedBox(height: 14),
+              ...event.resolvedAttendeeFields.map(_buildField),
+              const SizedBox(height: 20),
+              _sectionTitle('3. Ringkasan biaya'),
+              const SizedBox(height: 10),
+              Builder(
+                builder: (context) {
+                  final ticketPrice = selected?.price ?? 0.0;
+                  final hasSelection = selected != null;
+                  final serviceFee = hasSelection
+                      ? AppConstants.serviceFeeForSubtotal(ticketPrice)
+                      : 0.0;
+                  final grandTotal = hasSelection
+                      ? AppConstants.grandTotalForSubtotal(ticketPrice)
+                      : 0.0;
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppTheme.neutralSoft,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.warmLightGray),
                     ),
-                    // Tidak ada indikator berputar di sini: tombol hanya membuka
-                    // halaman konfirmasi (tanpa menunggu jaringan), sedangkan
-                    // proses pesanan berjalan di halaman konfirmasi.
-                    child: Text(
-                      selected != null && selected.price <= 0
-                          ? 'Daftar Sekarang (Gratis)'
-                          : 'Lanjut ke Konfirmasi Data',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: AppTheme.fontSizeButton,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            // Nama kategori dibiarkan menyusut agar harga tidak
+                            // terdorong keluar layar pada ponsel sempit.
+                            Expanded(
+                              child: Text(
+                                selected?.name ?? 'Belum memilih tiket',
+                                style: TextStyle(color: AppTheme.neutralStrong),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              hasSelection ? _priceLabel(ticketPrice) : 'Rp 0',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                'Biaya admin (10%)',
+                                style: TextStyle(color: AppTheme.neutralStrong),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              !hasSelection
+                                  ? 'Rp 0'
+                                  : serviceFee > 0
+                                  ? OrganizerFormatters.rupiah(serviceFee)
+                                  : 'Gratis',
+                              key: const Key('public-registration-service-fee'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 18),
+                        Row(
+                          children: <Widget>[
+                            const Expanded(
+                              child: Text(
+                                'Total pembayaran',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              hasSelection ? _priceLabel(grandTotal) : 'Rp 0',
+                              key: const Key('public-registration-grand-total'),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          !hasSelection
+                              ? 'Pilih kategori tiket untuk melihat biaya admin 10% dan total.'
+                              : ticketPrice > 0
+                              ? 'Termasuk biaya admin 10% (${OrganizerFormatters.rupiah(serviceFee)}) untuk Virtual Account.'
+                              : 'Tiket gratis tidak dikenakan biaya admin.',
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSizeCaption,
+                            color: AppTheme.slateGray,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Bilah aksi lengket di bagian bawah agar tombol konfirmasi tetap mudah
+  /// dijangkau pada perangkat berlayar sempit/pendek (termasuk 320×640).
+  Widget _buildSubmitBar() {
+    final selected = _selectedTicketType;
+    final compact = ResponsiveLayout.isCompact(context);
+    final horizontal = compact ? 16.0 : 24.0;
+    final label = selected != null && selected.price <= 0
+        ? 'Daftar Sekarang (Gratis)'
+        : 'Lanjut ke Konfirmasi Data';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        border: Border(top: BorderSide(color: AppTheme.subtleGray)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppTheme.shadowBase.withValues(alpha: 0.08),
+            offset: const Offset(0, -4),
+            blurRadius: 16,
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: compact
+                  ? ResponsiveLayout.maxContentWidth
+                  : ResponsiveLayout.actionMaxWidth,
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontal,
+                vertical: 12,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  key: const Key('public-registration-submit'),
+                  onPressed: _isSubmitting ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  // Tidak ada indikator berputar di sini: tombol hanya membuka
+                  // halaman konfirmasi (tanpa menunggu jaringan), sedangkan
+                  // proses pesanan berjalan di halaman konfirmasi.
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: AppTheme.fontSizeButton,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );

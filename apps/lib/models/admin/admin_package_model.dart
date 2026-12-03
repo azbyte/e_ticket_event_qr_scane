@@ -5,8 +5,9 @@ class AdminPackageModel {
   final String id;
   final String name;
   final String description;
-  final double priceMonthly;
-  final double priceYearly;
+  final double price;
+  final int durationValue;
+  final String durationUnit;
   final String status; // 'active', 'inactive', 'archived'
   final bool isFree;
   final int maxActiveEvents;
@@ -24,8 +25,9 @@ class AdminPackageModel {
     required this.id,
     required this.name,
     required this.description,
-    required this.priceMonthly,
-    required this.priceYearly,
+    required this.price,
+    this.durationValue = 1,
+    this.durationUnit = 'month',
     required this.status,
     required this.isFree,
     required this.maxActiveEvents,
@@ -43,12 +45,22 @@ class AdminPackageModel {
   bool get isActive => status == 'active';
   bool get isInactive => status == 'inactive';
   bool get isArchived => status == 'archived';
+  String get durationLabel {
+    final unit = switch (durationUnit.toLowerCase()) {
+      'day' => 'hari',
+      'week' => 'minggu',
+      'year' => 'tahun',
+      _ => 'bulan',
+    };
+    return '$durationValue $unit';
+  }
 
   AdminPackageModel copyWith({
     String? name,
     String? description,
-    double? priceMonthly,
-    double? priceYearly,
+    double? price,
+    int? durationValue,
+    String? durationUnit,
     String? status,
     bool? isFree,
     int? maxActiveEvents,
@@ -65,8 +77,9 @@ class AdminPackageModel {
       id: id,
       name: name ?? this.name,
       description: description ?? this.description,
-      priceMonthly: priceMonthly ?? this.priceMonthly,
-      priceYearly: priceYearly ?? this.priceYearly,
+      price: price ?? this.price,
+      durationValue: durationValue ?? this.durationValue,
+      durationUnit: durationUnit ?? this.durationUnit,
       status: status ?? this.status,
       isFree: isFree ?? this.isFree,
       maxActiveEvents: maxActiveEvents ?? this.maxActiveEvents,

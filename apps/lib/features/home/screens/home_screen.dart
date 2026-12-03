@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../../app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../../../core/widgets/brand_wordmark.dart';
 import '../../../core/widgets/skeleton/skeleton.dart';
+import '../../../models/user/user_role.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/event_provider.dart';
-import '../../admin/tabs/admin_tab_controller.dart';
-import '../../auth/screens/login_screen.dart';
+import '../../../routes/app_routes.dart';
 import '../../events/screens/event_list_screen.dart';
 import '../../events/widgets/event_card.dart';
 import '../../notifications/screens/notification_list_screen.dart';
-import '../../organizer/tabs/organizer_tab_controller.dart';
-import '../../staff/screens/staff_dashboard_screen.dart';
 
 /// Home screen — public landing page (PRD sections 7.2 A).
 ///
@@ -34,6 +35,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthProvider.maybeOf(context);
+    final isAuthenticated = auth?.isAuthenticated ?? false;
+    final accountRoute = isAuthenticated
+        ? AppRouter.homeRouteForRole(auth?.user?.role.name)
+        : AppRoutes.login;
     return Scaffold(
       backgroundColor: AppTheme.surfaceColor,
       appBar: AppBar(
@@ -45,19 +51,10 @@ class _HomeScreenState extends State<HomeScreen> {
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
         ),
-        title: Text(
-          'E-Ticket Event',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: AppTheme.offBlack,
-          ),
-        ),
+        title: const BrandWordmark(fontSize: 20),
         actions: [
           IconButton(
-            icon: Icon(
-              Icons.notifications_outlined,
-              color: AppTheme.offBlack,
-            ),
+            icon: Icon(Icons.notifications_outlined, color: AppTheme.offBlack),
             tooltip: 'Notifikasi',
             onPressed: () {
               Navigator.of(context).push(
@@ -68,11 +65,13 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           IconButton(
-            icon: Icon(Icons.login, color: AppTheme.offBlack),
-            tooltip: 'Masuk',
+            icon: Icon(
+              isAuthenticated ? Icons.account_circle_outlined : Icons.login,
+              color: AppTheme.offBlack,
+            ),
+            tooltip: isAuthenticated ? 'Portal Akun' : 'Masuk',
             onPressed: () {
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+              Navigator.of(context).pushNamed(accountRoute);
             },
           ),
         ],
@@ -153,20 +152,24 @@ class _HomeScreenState extends State<HomeScreen> {
               // 2. ROLE PORTALS (4 ROLES ACCESS)
               // -------------------------------------------------------------
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Pilih Mode Pengguna',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeCardHeading,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.offBlack,
+                    Expanded(
+                      child: Text(
+                        'Akses Portal',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCardHeading,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.offBlack,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Text(
-                      '4 Peran',
+                      'Sesuai Peran',
                       style: TextStyle(
                         color: AppTheme.slateGray,
                         fontSize: AppTheme.fontSizeLabel,
@@ -176,16 +179,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  childAspectRatio: 1.45,
-                  children: [
+              Builder(
+                builder: (context) {
+                  final auth = AuthProvider.maybeOf(context);
+                  final role = auth?.user?.role;
+                  final isAuthenticated = auth?.isAuthenticated ?? false;
+                  final roleCards = <Widget>[
                     _buildRoleCard(
                       context: context,
                       title: 'Peserta',
@@ -200,50 +199,71 @@ class _HomeScreenState extends State<HomeScreen> {
                         );
                       },
                     ),
-                    _buildRoleCard(
-                      context: context,
-                      title: 'Penyelenggara',
-                      subtitle: 'Kelola Event & Staf',
-                      icon: Icons.business_center_outlined,
-                      color: AppTheme.primaryDarkColor,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const OrganizerTabController(),
+                    if (role == UserRole.organizer)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Penyelenggara',
+                        subtitle: 'Kelola Event & Staf',
+                        icon: Icons.business_center_outlined,
+                        color: AppTheme.primaryDarkColor,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.organizerDashboard,
+                        ),
+                      ),
+                    if (role == UserRole.staff || role == UserRole.organizer)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Staf Check-in',
+                        subtitle: 'Pemindai QR Tiket',
+                        icon: Icons.qr_code_scanner,
+                        color: AppTheme.successColor,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.staffDashboard,
+                        ),
+                      ),
+                    if (role == UserRole.admin)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Admin Platform',
+                        subtitle: 'Moderasi & Laporan',
+                        icon: Icons.admin_panel_settings_outlined,
+                        color: AppTheme.offBlack,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.adminDashboard,
+                        ),
+                      ),
+                    if (!isAuthenticated)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Masuk Akun',
+                        subtitle: 'Login Penyelenggara & Staf',
+                        icon: Icons.login,
+                        color: AppTheme.offBlack,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.login,
+                        ),
+                      ),
+                  ];
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GridView(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            // Tinggi kartu tetap agar isi (avatar, judul, keterangan)
+                            // selalu muat di layar sempit; rasio aspek membuat kartu
+                            // memendek dan teks terpotong pada lebar 320 dp.
+                            mainAxisExtent: 112,
                           ),
-                        );
-                      },
+                      children: roleCards,
                     ),
-                    _buildRoleCard(
-                      context: context,
-                      title: 'Staf Check-in',
-                      subtitle: 'Pemindai QR Tiket',
-                      icon: Icons.qr_code_scanner,
-                      color: AppTheme.successColor,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const StaffDashboardScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildRoleCard(
-                      context: context,
-                      title: 'Admin Platform',
-                      subtitle: 'Moderasi & Laporan',
-                      icon: Icons.admin_panel_settings_outlined,
-                      color: AppTheme.offBlack,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AdminTabController(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
 
               const SizedBox(height: 16),
@@ -257,15 +277,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   vertical: 8,
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Event Pilihan',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeCardHeading,
-                        fontWeight: FontWeight.w600,
+                    const Expanded(
+                      child: Text(
+                        'Event Pilihan',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCardHeading,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).push(
@@ -385,7 +409,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
 }
 
 /// Kerangka bagian "Event Pilihan" saat daftar event sedang dimuat.
@@ -402,8 +425,7 @@ class _FeaturedEventsSkeleton extends StatelessWidget {
       label: 'Memuat event pilihan',
       child: Column(
         children: <Widget>[
-          for (var index = 0; index < 2; index++)
-            const SkeletonEventCard(),
+          for (var index = 0; index < 2; index++) const SkeletonEventCard(),
         ],
       ),
     );

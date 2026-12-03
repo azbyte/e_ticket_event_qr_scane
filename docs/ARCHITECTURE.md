@@ -615,9 +615,9 @@ yang terlihat benar di editor juga benar di PDF.
 
 **Keputusan produk yang ditegakkan**
 
-- C-01: komisi 5% dan fixed fee Rp 5.000 read-only bagi Admin (audit dicatat).
+- C-01: biaya admin order ditentukan otomatis oleh sistem sebesar 10% dari subtotal tiket berbayar (Rp 0 untuk tiket gratis); konfigurasi komisi tiket dan biaya layanan tetap dihapus dari Pengaturan Admin.
 - C-02: publikasi event otomatis saat valid; tidak ada approval manual Admin.
-- C-03: pengelolaan langganan Admin bersifat read-only.
+- C-03: katalog paket menyimpan harga, durasi fleksibel, benefit, dan batas tiket dari Admin; aktivasi memakai durasi paket, sedangkan limit gratis 100 dan limit berbayar diberlakukan backend pada konfigurasi kategori serta order. Pembelian berbayar Organizer tetap memakai simulasi Virtual Account melalui `GET /api/subscriptions/payments/:id` dan `POST /api/subscriptions/payments/simulate`; perubahan konfigurasi tidak menulis ulang periode langganan aktif. Mutasi administratif (tangguhkan, aktifkan kembali, perpanjang) tetap melalui API dengan audit log. Paywall/entitlement Organizer di luar batas tiket per event masih terbuka.
 
 
 ## Alur kerja

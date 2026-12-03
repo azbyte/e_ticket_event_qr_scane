@@ -2,17 +2,20 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
+import '../../../app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../core/widgets/theme_mode_toggle.dart';
+import '../../../models/user/user_role.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/check_in_provider.dart';
+import '../../../routes/app_routes.dart';
 import '../../../services/organizer_membership/organizer_membership_service.dart';
 import '../../../services/organizer_operations/organizer_permission.dart';
 import '../../check_in/screens/check_in_history_screen.dart';
 import '../../check_in/screens/check_in_screen.dart';
+import '../../organizer/shell/access_denied_screen.dart';
 import '../../reports/screens/report_list_screen.dart';
 import '../../scanner/screens/scanner_screen.dart';
 
@@ -67,14 +70,32 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
     }
   }
 
+  bool _isUnauthorizedSession(AuthProvider? auth) {
+    if (widget.assignedEvents != null) return false;
+    if (auth == null || auth.isRestoringSession) return false;
+    final role = auth.user?.role;
+    return !auth.isAuthenticated ||
+        (role != UserRole.staff && role != UserRole.organizer);
+  }
+
   Future<void> _loadStaffAssignments() async {
+    final auth = AuthProvider.maybeOf(context, listen: false);
+    if (_isUnauthorizedSession(auth)) {
+      if (mounted) {
+        setState(() {
+          _assignedEvents = const [];
+          _selectedAssignment = null;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      final auth = context.read<AuthProvider>();
-      final user = auth.user;
+      final user = auth?.user;
       final assignments = user == null
           ? <EventMemberModel>[]
           : await _membershipService.getAssignedActiveEvents(
@@ -113,8 +134,20 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.read<AuthProvider>();
-    final displayName = auth.user?.name ?? widget.staffName ?? 'Staf Event';
+    final auth = AuthProvider.maybeOf(context);
+    if (_isUnauthorizedSession(auth)) {
+      final isAuthenticated = auth?.isAuthenticated ?? false;
+      return AccessDeniedScreen(
+        reason: isAuthenticated
+            ? 'Halaman ini khusus untuk Staf Check-In atau Penyelenggara Event.'
+            : 'Silakan masuk sebagai Staf Event untuk mengakses portal ini.',
+        returnRoute: isAuthenticated
+            ? AppRouter.homeRouteForRole(auth?.user?.role.name)
+            : AppRoutes.login,
+      );
+    }
+
+    final displayName = auth?.user?.name ?? widget.staffName ?? 'Staf Event';
 
     return Scaffold(
       backgroundColor: AppTheme.surfaceColor,

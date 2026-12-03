@@ -1,4 +1,4 @@
-﻿# PRODUCT REQUIREMENTS DOCUMENT (PRD)
+# PRODUCT REQUIREMENTS DOCUMENT (PRD)
 # E-Ticket Event Platform
 
 - **Versi:** 2.2 — Rekonsiliasi keputusan produk
@@ -8,7 +8,7 @@
 - **Backend/database target:** Node.js + Express; PostgreSQL
 - **Role:** Admin, Organizer, Staff (membership event), Participant (guest)
 - **Pembayaran MVP:** Simulasi Virtual Account; ini satu-satunya proses bisnis yang disimulasikan.
-- **Model bisnis disahkan:** biaya layanan Rp5.000 dan komisi 5%; dasar perhitungan/penanggung belum ditetapkan.
+- **Model bisnis biaya admin:** biaya admin order ditetapkan otomatis oleh sistem sebesar 10% dari subtotal untuk tiket berbayar (Rp 0 untuk tiket gratis) dan ditambahkan ke tagihan peserta.
 
 ## 0. Sumber kebenaran dan status
 
@@ -105,11 +105,13 @@ Setelah payment sukses PAID, backend memicu penerbitan satu ticket dan QR yang t
 
 ### 8.1 Biaya layanan/komisi
 
-**CONFIRMED:** nominal biaya layanan Rp5.000 dan rate komisi 5% berlaku sebagai nilai model bisnis transaksi tiket. Ini belum menetapkan formula maupun pemikul biaya.
+**CONFIRMED:** biaya admin order ditetapkan otomatis oleh sistem sebesar **10% dari subtotal** tiket berbayar dan ditambahkan ke total pembayaran peserta (`grand_total = subtotal + service_fee`). Tiket gratis tidak dikenai biaya admin (`service_fee = 0`, `grand_total = 0`) dan langsung diterbitkan setelah validasi. Pengaturan Admin tidak menyediakan input konfigurasi komisi tiket maupun biaya layanan tetap.
 
-**OPEN DECISION C-01:** dasar pengenaan Rp5.000 dan 5%, pihak penanggung, apakah biaya ditambahkan ke tagihan atau dipotong dari payout, hubungan paket, aturan rounding, dan perlakuan terhadap pembatalan. Tiket gratis tidak dikenai pembayaran tiket; perlakuan fee/komisi untuk order gratis tetap menunggu keputusan, tanpa mengubah aturan tiket gratis langsung diterbitkan. Jangan menurunkan formula dari migration/source atau menentukan `grand_total`/net payout sebelum keputusan. Implementasi existing yang menyimpan snapshot bukan pengganti keputusan produk.
+**Catatan C-01 tersisa:** pembagian komisi/payout internal dan perlakuan akuntansi pembatalan tetap mengikuti aturan implementasi saat ini kecuali ditetapkan berbeda di fase berikutnya.
 
-Admin mengelola katalog paket; Organizer dapat menggunakan paket sesuai aturan yang akan ditetapkan. **OPEN DECISION C-03:** apakah subscription/plan gate wajib di MVP, harga, periode, batas fitur/kuota, entitlement, status masa tenggang dan hubungan paket dengan fee. Jangan mengarang nominal/batas/hak akses. Selama keputusan ini terbuka, jangan mengimplementasikan paywall/entitlement baru; fungsi paket yang tidak bergantung pada keputusan dapat diaudit/dikerjakan sesuai task dan kontrak yang sudah disahkan.
+Admin mengelola katalog paket dengan satu harga dan durasi terkonfigurasi (jumlah positif dalam hari, minggu, bulan, atau tahun), benefit pada `plan_features`, dan batas tiket per event. Paket gratis dibatasi 100 tiket per event; paket berbayar memakai batas yang ditetapkan Admin. Backend memvalidasi total kuota kategori ketika kategori dibuat/ditambah dan total tiket terjual/tertahan saat order dibuat. Batas dan benefit mengikuti konfigurasi paket aktif; perubahan harga hanya berlaku untuk pembelian berikutnya, sedangkan masa aktif langganan yang sudah aktif tetap mengikuti `starts_at`/`ends_at` yang tercatat. Pembelian berbayar memakai invoice `PENDING_PAYMENT` dan simulasi Virtual Account (`GET /api/subscriptions/payments/:id`, `POST /api/subscriptions/payments/simulate`); paket gratis langsung berstatus `ACTIVE`.
+
+**OPEN DECISION C-03 yang tersisa:** kewajiban paywall/plan gate umum di MVP, entitlement fitur selain batas tiket per event, status masa tenggang, dan hubungan paket dengan fee. Jangan menerapkan paywall atau entitlement lain di luar batas tiket yang telah ditetapkan di atas.
 
 ### 8.2 Guest payment authorization
 
@@ -187,7 +189,7 @@ Schema Prisma aktual memiliki `OrderItem.quantity`, assisted fields/permission s
 8. QR check-in wajib online, validasi backend, event scope dan permission; satu ticket tidak dapat check-in berulang.
 9. Staff hanya event invitation/membership-nya dan permission yang diberikan.
 10. Validasi event otomatis; jika lolos auto-publish tanpa Admin approval.
-11. Biaya layanan Rp5.000 dan komisi 5% adalah nominal/rate CONFIRMED; formula/penanggung terkait OPEN DECISION C-01.
+11. Biaya admin order ditetapkan sistem sebesar 10% dari subtotal tiket berbayar (ditambahkan ke tagihan peserta) dan Rp 0 untuk tiket gratis.
 12. Mock/hardcoded data tidak menjadi aturan bisnis atau bukti MVP.
 
 ## 14. MVP dan Post-MVP
@@ -217,9 +219,9 @@ Schema Prisma aktual memiliki `OrderItem.quantity`, assisted fields/permission s
 
 | ID | Hal | Dampak |
 |---|---|---|
-| C-01 | Formula dasar untuk Rp5.000 dan komisi 5%; pihak penanggung; biaya ditambahkan atau dipotong; perlakuan fee/komisi terhadap order gratis; rounding; pengaruh paket; perlakuan uang pada pembatalan. Refund uang sebenarnya bukan fitur MVP. | Total/net payout dan formula accounting belum bisa menjadi kontrak. Nilai Rp5.000 dan 5% CONFIRMED; tiket gratis langsung diterbitkan tetap CONFIRMED. |
+| C-01 | Biaya admin transaksi ditetapkan sistem sebesar 10% dari subtotal (ditambahkan ke tagihan peserta; Rp 0 untuk tiket gratis) dan konfigurasi komisi/biaya layanan dihapus dari Pengaturan Admin. Pembagian komisi/payout internal & perlakuan pembatalan masih dapat difinalkan bila diperlukan. | Total pembayaran peserta (`grand_total`) mengikuti formula `subtotal + 10%` secara seragam di backend dan klien. |
 | C-02 | Apakah guest order access token cukup sebagai otorisasi untuk membaca status dan meminta simulasi pembayaran tanpa JWT, atau memerlukan mekanisme lain. | Payment authorization guest belum final. Participant tetap guest tanpa akun; token harus order-scoped dan terlindungi. |
-| C-03 | Apakah subscription/plan gate wajib di MVP; harga, periode, batas fitur/kuota dan entitlement. | Scope billing/entitlement belum final. Jangan mengarang angka atau memblokir pekerjaan non-paket yang tidak bergantung pada keputusan ini. |
+| C-03 | Kebijakan subscription/plan gate umum di MVP; entitlement fitur selain batas tiket per event, status masa tenggang, dan hubungan paket dengan fee. Pembelian paket berbayar memakai simulasi Virtual Account (`PENDING_PAYMENT` -> `ACTIVE` setelah simulasi berhasil) dan kontrol administratif Admin (tangguhkan/aktifkan/perpanjang) sudah tersedia. | Harga, durasi, benefit katalog dan batas tiket per event mengikuti konfigurasi Admin; paket gratis dibatasi 100 tiket per event. Paywall/entitlement lain tetap belum final dan tidak boleh dikarang. |
 
 Keputusan operasional tambahan yang masih terbuka: durasi expiry pembayaran/order; kebijakan pembatalan order dan transisi statusnya; refund uang sebenarnya tidak tersedia di MVP. Jangan menyamakan simulasi payment status, cancel, expiry, dan refund.
 
