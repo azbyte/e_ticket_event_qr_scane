@@ -1,0 +1,193 @@
+import 'package:e_ticket_event_qr_scane/core/network/api_client.dart';
+import 'package:e_ticket_event_qr_scane/services/organizer_plans/organizer_plans_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _RecordingApiClient implements ApiClient {
+  final List<({String method, String path, dynamic body})> calls =
+      <({String method, String path, dynamic body})>[];
+  Map<String, dynamic> nextResponse = <String, dynamic>{'success': true};
+
+  @override
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) async {
+    calls.add((method: 'GET', path: path, body: null));
+    return nextResponse;
+  }
+
+  @override
+  Future<Map<String, dynamic>> post(
+    String path, {
+    dynamic body,
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) async {
+    calls.add((method: 'POST', path: path, body: body));
+    return nextResponse;
+  }
+
+  @override
+  Future<Map<String, dynamic>> put(String path, {dynamic body}) async {
+    calls.add((method: 'PUT', path: path, body: body));
+    return nextResponse;
+  }
+
+  @override
+  Future<Map<String, dynamic>> delete(String path) async {
+    calls.add((method: 'DELETE', path: path, body: null));
+    return nextResponse;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  test(
+    'getCurrentSubscription memetakan plan.name, ends_at, organizer_id, dan mengembalikan null saat subscription null',
+    () async {
+      final api = _RecordingApiClient();
+      final service = OrganizerPlansService.forTesting(apiClient: api);
+
+      api.nextResponse = <String, dynamic>{
+        'success': true,
+        'subscription': <String, dynamic>{
+          'id': 'sub-10',
+          'organizer_id': 'org-99',
+          'plan_id': 'plan-pro',
+          'status': 'active',
+          'starts_at': '2026-11-15T00:00:00.000Z',
+          'ends_at': '2027-02-20T00:00:00.000Z',
+          'auto_renew': false,
+          'plan': <String, dynamic>{'id': 'plan-pro', 'name': 'Professional'},
+          'pending_payment': <String, dynamic>{
+            'id': 'pay-pend-1',
+            'subscription_id': 'sub-pending-2',
+            'invoice_number': 'INV-SUB-900',
+            'plan_name': 'Enterprise Event',
+            'amount': 999000,
+            'status': 'pending',
+            'virtual_account_number': '8800112233445566',
+          },
+        },
+      };
+
+      final sub = await service.getCurrentSubscription();
+      expect(sub, isNotNull);
+      expect(sub!.organizerId, 'org-99');
+      expect(sub.planName, 'Professional');
+      expect(sub.startDate.year, 2026);
+      expect(sub.startDate.month, 11);
+      expect(sub.endDate.year, 2027);
+      expect(sub.endDate.month, 2);
+      expect(sub.endDate.day, 20);
+      expect(sub.pendingPayment?.id, 'pay-pend-1');
+      expect(sub.pendingPayment?.virtualAccountNumber, '8800112233445566');
+
+      api.nextResponse = <String, dynamic>{
+        'success': true,
+        'subscription': null,
+      };
+      final emptySub = await service.getCurrentSubscription();
+      expect(emptySub, isNull);
+    },
+  );
+
+  test(
+    'subscribePlan dan simulateSubscriptionPayment memanggil endpoint checkout dan simulasi pembayaran langganan',
+    () async {
+      final api = _RecordingApiClient();
+      final service = OrganizerPlansService.forTesting(apiClient: api);
+
+      api.nextResponse = <String, dynamic>{
+        'success': true,
+        'payment_status': 'pending_payment',
+        'payment': <String, dynamic>{
+          'id': 'pay-sub-1',
+          'subscription_id': 'sub-pro',
+          'invoice_number': 'INV-SUB-1',
+          'plan_name': 'Professional',
+          'amount': 299000,
+          'status': 'pending',
+          'virtual_account_number': '8800123456789012',
+          'va_bank': 'Simulasi Virtual Account',
+        },
+        'subscription': <String, dynamic>{
+          'id': 'sub-pro',
+          'organizer_id': 'org-1',
+          'plan_id': 'plan-pro',
+          'status': 'pending_payment',
+          'starts_at': '2026-12-03T00:00:00.000Z',
+          'ends_at': '2027-01-03T00:00:00.000Z',
+          'plan': <String, dynamic>{'id': 'plan-pro', 'name': 'Professional'},
+        },
+      };
+
+      final checkout = await service.subscribePlan('plan-pro');
+      expect(checkout.requiresPayment, isTrue);
+      expect(checkout.payment?.id, 'pay-sub-1');
+      expect(checkout.payment?.virtualAccountNumber, '8800123456789012');
+      expect(api.calls.last.path, '/subscriptions');
+
+      api.nextResponse = <String, dynamic>{
+        'success': true,
+        'payment': <String, dynamic>{
+          'id': 'pay-sub-1',
+          'subscription_id': 'sub-pro',
+          'invoice_number': 'INV-SUB-1',
+          'plan_name': 'Professional',
+          'amount': 299000,
+          'status': 'paid',
+          'virtual_account_number': '8800123456789012',
+        },
+        'subscription': <String, dynamic>{
+          'id': 'sub-pro',
+          'organizer_id': 'org-1',
+          'plan_id': 'plan-pro',
+          'status': 'active',
+          'starts_at': '2026-12-03T00:00:00.000Z',
+          'ends_at': '2027-01-03T00:00:00.000Z',
+          'plan': <String, dynamic>{'id': 'plan-pro', 'name': 'Professional'},
+        },
+      };
+
+      final sim = await service.simulateSubscriptionPayment(
+        paymentId: 'pay-sub-1',
+        simulateSuccess: true,
+      );
+      expect(sim.payment.status, 'paid');
+      expect(sim.subscription?.status, 'active');
+      expect(sim.subscription?.planName, 'Professional');
+      expect(api.calls.last.method, 'POST');
+      expect(api.calls.last.path, '/subscriptions/payments/simulate');
+      expect(api.calls.last.body, <String, dynamic>{
+        'payment_id': 'pay-sub-1',
+        'simulate_success': true,
+      });
+
+      api.nextResponse = <String, dynamic>{
+        'success': true,
+        'payments': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 'pay-sub-1',
+            'subscription_id': 'sub-pro',
+            'invoice_number': 'INV-SUB-1',
+            'plan_name': 'Professional',
+            'amount': '299000.00',
+            'payment_method': 'Virtual Account (Simulasi)',
+            'status': 'paid',
+            'created_at': '2026-12-03T10:00:00.000Z',
+          },
+        ],
+      };
+
+      final history = await service.getTransactionHistory();
+      expect(history, hasLength(1));
+      expect(history.single.planName, 'Professional');
+      expect(history.single.amount, 299000);
+      expect(history.single.status, 'paid');
+    },
+  );
+}

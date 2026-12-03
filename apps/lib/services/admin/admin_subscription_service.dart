@@ -1,6 +1,8 @@
 /// Admin subscription management service (PRD Section 6.6, FR-79).
 library;
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/config/app_config.dart';
 import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
@@ -8,12 +10,28 @@ import '../../models/admin/admin_subscription_model.dart';
 import 'admin_audit_log_service.dart';
 
 class AdminSubscriptionService {
-  AdminSubscriptionService._internal();
+  AdminSubscriptionService._internal()
+    : _apiClient = null,
+      _forceApiForTesting = false;
+
+  @visibleForTesting
+  AdminSubscriptionService.forTesting({ApiClient? apiClient})
+    : _apiClient = apiClient,
+      _forceApiForTesting = apiClient != null;
+
   static final AdminSubscriptionService instance =
       AdminSubscriptionService._internal();
   factory AdminSubscriptionService() => instance;
 
   final AdminAuditLogService _auditLogService = AdminAuditLogService.instance;
+  final ApiClient? _apiClient;
+  final bool _forceApiForTesting;
+
+  bool get _useApi =>
+      _forceApiForTesting ||
+      (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment);
+
+  ApiClient get _client => _apiClient ?? ApiClient();
 
   final List<AdminSubscriptionModel> _subscriptions = [
     AdminSubscriptionModel(
@@ -150,29 +168,29 @@ class AdminSubscriptionService {
     String? statusFilter,
     String? searchQuery,
   }) async {
-    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
-      try {
-        final queryParams = <String, dynamic>{};
-        if (statusFilter != null && statusFilter.isNotEmpty && statusFilter != 'ALL') {
-          queryParams['status'] = statusFilter;
-        }
-        if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-          queryParams['search'] = searchQuery.trim();
-        }
-        final response = await ApiClient().get(
-          '/admin/subscriptions',
-          query: queryParams.isEmpty ? null : queryParams,
-        );
-        final list = (response['subscriptions'] ?? response['data']) as List<dynamic>?;
-        if (list != null) {
-          return list
-              .whereType<Map<String, dynamic>>()
-              .map(AdminSubscriptionModel.fromJson)
-              .toList(growable: false);
-        }
-      } catch (e) {
-        rethrow;
+    if (_useApi) {
+      final queryParams = <String, dynamic>{};
+      if (planFilter != null && planFilter.isNotEmpty && planFilter != 'ALL') {
+        queryParams['plan_id'] = planFilter;
       }
+      if (statusFilter != null && statusFilter.isNotEmpty && statusFilter != 'ALL') {
+        queryParams['status'] = statusFilter;
+      }
+      if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+        queryParams['search'] = searchQuery.trim();
+      }
+      final response = await _client.get(
+        '/admin/subscriptions',
+        query: queryParams.isEmpty ? null : queryParams,
+      );
+      final list = (response['subscriptions'] ?? response['data']) as List<dynamic>?;
+      if (list != null) {
+        return list
+            .whereType<Map<String, dynamic>>()
+            .map(AdminSubscriptionModel.fromJson)
+            .toList(growable: false);
+      }
+      return const <AdminSubscriptionModel>[];
     }
     await Future<void>.delayed(const Duration(milliseconds: 150));
     List<AdminSubscriptionModel> result = List.from(_subscriptions);
@@ -205,10 +223,12 @@ class AdminSubscriptionService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
-      throw UnsupportedError(
-        'Mutasi administrasi langganan berstatus read-only (Keputusan Produk C-03).',
+    if (_useApi) {
+      final response = await _client.put(
+        '/admin/subscriptions/$subscriptionId/status',
+        body: <String, dynamic>{'status': 'SUSPENDED', 'reason': reason},
       );
+      return response['success'] != false;
     }
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final index = _subscriptions.indexWhere((s) => s.id == subscriptionId);
@@ -237,10 +257,15 @@ class AdminSubscriptionService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
-      throw UnsupportedError(
-        'Mutasi administrasi langganan berstatus read-only (Keputusan Produk C-03).',
+    if (_useApi) {
+      final response = await _client.put(
+        '/admin/subscriptions/$subscriptionId/status',
+        body: const <String, dynamic>{
+          'status': 'ACTIVE',
+          'reason': 'Diaktifkan kembali oleh admin',
+        },
       );
+      return response['success'] != false;
     }
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final index = _subscriptions.indexWhere((s) => s.id == subscriptionId);
@@ -270,10 +295,12 @@ class AdminSubscriptionService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
-      throw UnsupportedError(
-        'Mutasi administrasi langganan berstatus read-only (Keputusan Produk C-03).',
+    if (_useApi) {
+      final response = await _client.post(
+        '/admin/subscriptions/$subscriptionId/extend',
+        body: <String, dynamic>{'days': additionalDays, 'reason': reason},
       );
+      return response['success'] != false;
     }
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final index = _subscriptions.indexWhere((s) => s.id == subscriptionId);

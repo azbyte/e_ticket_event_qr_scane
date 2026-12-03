@@ -617,7 +617,7 @@ yang terlihat benar di editor juga benar di PDF.
 
 - C-01: biaya admin order ditentukan otomatis oleh sistem sebesar 10% dari subtotal tiket berbayar (Rp 0 untuk tiket gratis); konfigurasi komisi tiket dan biaya layanan tetap dihapus dari Pengaturan Admin.
 - C-02: publikasi event otomatis saat valid; tidak ada approval manual Admin.
-- C-03: pengelolaan langganan Admin bersifat read-only.
+- C-03: mutasi administratif langganan oleh Admin (tangguhkan, aktifkan, perpanjang masa aktif) diaktifkan melalui `PUT /api/admin/subscriptions/:id/status` dan `POST /api/admin/subscriptions/:id/extend` dengan audit log, serta pembelian paket berbayar Organizer menggunakan simulasi Virtual Account melalui `GET /api/subscriptions/payments/:id` dan `POST /api/subscriptions/payments/simulate` (mengaktifkan langganan dan mencatat `platform_transactions`); kebijakan paywall/entitlement Organizer tetap terbuka.
 
 
 ## Alur kerja

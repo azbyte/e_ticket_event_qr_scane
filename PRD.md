@@ -109,7 +109,7 @@ Setelah payment sukses PAID, backend memicu penerbitan satu ticket dan QR yang t
 
 **Catatan C-01 tersisa:** pembagian komisi/payout internal dan perlakuan akuntansi pembatalan tetap mengikuti aturan implementasi saat ini kecuali ditetapkan berbeda di fase berikutnya.
 
-Admin mengelola katalog paket; Organizer dapat menggunakan paket sesuai aturan yang akan ditetapkan. **OPEN DECISION C-03:** apakah subscription/plan gate wajib di MVP, harga, periode, batas fitur/kuota, entitlement, status masa tenggang dan hubungan paket dengan fee. Jangan mengarang nominal/batas/hak akses. Selama keputusan ini terbuka, jangan mengimplementasikan paywall/entitlement baru; fungsi paket yang tidak bergantung pada keputusan dapat diaudit/dikerjakan sesuai task dan kontrak yang sudah disahkan.
+Admin mengelola katalog paket serta dapat melakukan tindakan administratif terhadap langganan (tangguhkan, aktifkan kembali, dan perpanjang masa aktif dengan audit log). Pembelian paket langganan berbayar oleh Organizer memakai invoice `PENDING_PAYMENT` dan simulasi Virtual Account (`GET /api/subscriptions/payments/:id`, `POST /api/subscriptions/payments/simulate`), sedangkan paket gratis langsung berstatus `ACTIVE`. **OPEN DECISION C-03:** apakah subscription/plan gate wajib di MVP, batas fitur/kuota, entitlement, status masa tenggang dan hubungan paket dengan fee. Jangan mengarang nominal/batas/hak akses. Selama keputusan paywall/entitlement ini terbuka, jangan mengimplementasikan paywall baru; fungsi administrasi paket, langganan, dan simulasi pembayaran langganan dapat dijalankan sesuai kontrak yang disahkan.
 
 ### 8.2 Guest payment authorization
 
@@ -219,7 +219,7 @@ Schema Prisma aktual memiliki `OrderItem.quantity`, assisted fields/permission s
 |---|---|---|
 | C-01 | Biaya admin transaksi ditetapkan sistem sebesar 10% dari subtotal (ditambahkan ke tagihan peserta; Rp 0 untuk tiket gratis) dan konfigurasi komisi/biaya layanan dihapus dari Pengaturan Admin. Pembagian komisi/payout internal & perlakuan pembatalan masih dapat difinalkan bila diperlukan. | Total pembayaran peserta (`grand_total`) mengikuti formula `subtotal + 10%` secara seragam di backend dan klien. |
 | C-02 | Apakah guest order access token cukup sebagai otorisasi untuk membaca status dan meminta simulasi pembayaran tanpa JWT, atau memerlukan mekanisme lain. | Payment authorization guest belum final. Participant tetap guest tanpa akun; token harus order-scoped dan terlindungi. |
-| C-03 | Apakah subscription/plan gate wajib di MVP; harga, periode, batas fitur/kuota dan entitlement. | Scope billing/entitlement belum final. Jangan mengarang angka atau memblokir pekerjaan non-paket yang tidak bergantung pada keputusan ini. |
+| C-03 | Kebijakan subscription/plan gate di MVP; batas fitur/kuota dan entitlement. Pembelian paket berbayar memakai simulasi Virtual Account (`PENDING_PAYMENT` -> `ACTIVE` setelah simulasi berhasil) dan kontrol administratif Admin (tangguhkan/aktifkan/perpanjang) sudah tersedia. | Scope paywall/entitlement Organizer belum final. Jangan mengarang aturan kuota baru. |
 
 Keputusan operasional tambahan yang masih terbuka: durasi expiry pembayaran/order; kebijakan pembatalan order dan transisi statusnya; refund uang sebenarnya tidak tersedia di MVP. Jangan menyamakan simulasi payment status, cancel, expiry, dan refund.
 
