@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'app_config.dart';
+
 /// Deteksi eksplisit apakah kode sedang berjalan di lingkungan test.
 ///
 /// Sebelumnya setiap service dan layar menebak lingkungan test dengan
@@ -38,6 +40,11 @@ class AppEnvironment {
   ///
   /// Hanya berpengaruh pada build non-rilis.
   static const bool forceTestMode = bool.fromEnvironment('FORCE_TEST_MODE');
+
+  /// Bernilai `false` secara konstan pada build rilis tanpa `MOCK_MODE` maupun
+  /// `FORCE_TEST_MODE`, sehingga fixture demo tereliminasi saat tree-shaking.
+  static const bool compileDemoFixtures =
+      AppConfig.mockMode || forceTestMode || !kReleaseMode;
 
   /// `true` bila proses ini dijalankan oleh test runner Flutter
   /// (`flutter test` / `flutter drive`).

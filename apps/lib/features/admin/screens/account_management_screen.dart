@@ -14,112 +14,15 @@ import '../../../core/theme/app_theme.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/admin/admin_audit_log_service.dart';
 import '../../../core/navigation/app_dialogs.dart';
+import '../../../models/admin/admin_account_model.dart';
+import '../../../services/mock/admin_demo_fixtures.dart';
 import '../shell/admin_content_frame.dart';
 import '../shell/admin_shell.dart';
 import '../shell/admin_surface.dart';
 import '../shell/admin_widgets.dart';
 
-/// Model internal akun platform untuk prototipe UI Admin.
-class PlatformAccountItem {
-  final String id;
-  final String name;
-  final String email;
-  final String role; // 'admin' | 'organizer' | 'attendee'
-  final String? organizationName;
-  final String? activePlan;
-  final int eventCount;
-  final int orderCount;
-  final DateTime joinedAt;
-  final bool isDisabled;
-  final String? suspensionReason;
-
-  const PlatformAccountItem({
-    required this.id,
-    required this.name,
-    required this.email,
-    required this.role,
-    this.organizationName,
-    this.activePlan,
-    this.eventCount = 0,
-    this.orderCount = 0,
-    required this.joinedAt,
-    this.isDisabled = false,
-    this.suspensionReason,
-  });
-
-  factory PlatformAccountItem.fromJson(Map<String, dynamic> json) {
-    return PlatformAccountItem(
-      id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ?? 'Pengguna',
-      email: json['email']?.toString() ?? '',
-      role: json['role']?.toString().toLowerCase() ?? 'attendee',
-      organizationName:
-          json['organizationName']?.toString() ??
-          json['organization_name']?.toString(),
-      activePlan:
-          json['activePlan']?.toString() ?? json['active_plan']?.toString(),
-      eventCount: (json['eventCount'] ?? json['event_count'] ?? 0) is int
-          ? (json['eventCount'] ?? json['event_count'] ?? 0) as int
-          : int.tryParse(
-                  json['eventCount']?.toString() ??
-                      json['event_count']?.toString() ??
-                      '0',
-                ) ??
-                0,
-      orderCount: (json['orderCount'] ?? json['order_count'] ?? 0) is int
-          ? (json['orderCount'] ?? json['order_count'] ?? 0) as int
-          : int.tryParse(
-                  json['orderCount']?.toString() ??
-                      json['order_count']?.toString() ??
-                      '0',
-                ) ??
-                0,
-      joinedAt:
-          DateTime.tryParse(
-            json['createdAt']?.toString() ??
-                json['created_at']?.toString() ??
-                '',
-          ) ??
-          DateTime.now(),
-      isDisabled:
-          !(json['isActive'] as bool? ?? json['is_active'] as bool? ?? true),
-      suspensionReason:
-          json['suspensionReason']?.toString() ??
-          json['suspension_reason']?.toString(),
-    );
-  }
-
-  PlatformAccountItem copyWith({
-    String? id,
-    String? name,
-    String? email,
-    String? role,
-    String? organizationName,
-    String? activePlan,
-    int? eventCount,
-    int? orderCount,
-    DateTime? joinedAt,
-    bool? isDisabled,
-    String? suspensionReason,
-    bool clearSuspensionReason = false,
-  }) {
-    return PlatformAccountItem(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      email: email ?? this.email,
-      role: role ?? this.role,
-      organizationName: organizationName ?? this.organizationName,
-      activePlan: activePlan ?? this.activePlan,
-      eventCount: eventCount ?? this.eventCount,
-      orderCount: orderCount ?? this.orderCount,
-      joinedAt: joinedAt ?? this.joinedAt,
-      isDisabled: isDisabled ?? this.isDisabled,
-      suspensionReason: clearSuspensionReason
-          ? null
-          : (suspensionReason ?? this.suspensionReason),
-    );
-  }
-}
+export '../../../models/admin/admin_account_model.dart'
+    show PlatformAccountItem;
 
 class AccountManagementScreen extends StatefulWidget {
   const AccountManagementScreen({super.key, this.embedded = false});
@@ -139,79 +42,11 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
   List<PlatformAccountItem> _accounts = [];
   bool _isLoading = false;
 
-  // In-memory mock database of accounts
-  static final List<PlatformAccountItem> _mockAccounts = [
-    PlatformAccountItem(
-      id: 'usr-admin',
-      name: 'Super Administrator',
-      email: 'admin@event.com',
-      role: 'admin',
-      joinedAt: DateTime(2025, 1, 1),
-      isDisabled: false,
-    ),
-    PlatformAccountItem(
-      id: 'usr-org-001',
-      name: 'Organizer Event Nusantara',
-      email: 'organizer@event.com',
-      role: 'organizer',
-      organizationName: 'PT Event Kreasi Nusantara',
-      activePlan: 'Pro',
-      eventCount: 4,
-      joinedAt: DateTime(2025, 2, 10),
-      isDisabled: false,
-    ),
-    PlatformAccountItem(
-      id: 'usr-org-002',
-      name: 'Komunitas Flutter Indonesia',
-      email: 'flutter@community.id',
-      role: 'organizer',
-      organizationName: 'Flutter Developer Community',
-      activePlan: 'Basic',
-      eventCount: 2,
-      joinedAt: DateTime(2025, 5, 18),
-      isDisabled: false,
-    ),
-    PlatformAccountItem(
-      id: 'usr-org-003',
-      name: 'Event Organizer Nakal',
-      email: 'nakal@event.id',
-      role: 'organizer',
-      organizationName: 'CV Tiket Gelap Fiktif',
-      activePlan: 'Basic',
-      eventCount: 1,
-      joinedAt: DateTime(2025, 6, 1),
-      isDisabled: true,
-      suspensionReason:
-          'Terindikasi pelanggaran: duplikasi penjualan tiket fiktif.',
-    ),
-    PlatformAccountItem(
-      id: 'usr-part-001',
-      name: 'Budi Santoso',
-      email: 'budi@example.com',
-      role: 'attendee',
-      orderCount: 3,
-      joinedAt: DateTime(2025, 4, 15),
-      isDisabled: false,
-    ),
-    PlatformAccountItem(
-      id: 'usr-part-002',
-      name: 'Dewi Lestari',
-      email: 'dewi.lestari@example.com',
-      role: 'attendee',
-      orderCount: 1,
-      joinedAt: DateTime(2025, 6, 20),
-      isDisabled: false,
-    ),
-    PlatformAccountItem(
-      id: 'usr-part-003',
-      name: 'Siti Nurhaliza',
-      email: 'siti.nur@example.com',
-      role: 'attendee',
-      orderCount: 2,
-      joinedAt: DateTime(2025, 7, 5),
-      isDisabled: false,
-    ),
-  ];
+  // Data demo hanya dikompilasi saat mode demo/test/non-release.
+  static List<PlatformAccountItem> _seedAccountsIfAllowed() =>
+      AppEnvironment.compileDemoFixtures
+          ? AdminDemoFixtures.seedAccounts()
+          : const <PlatformAccountItem>[];
 
   String? _errorMessage;
 
@@ -219,7 +54,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
   void initState() {
     super.initState();
     if (AppConfig.mockMode || AppEnvironment.isTestEnvironment) {
-      _accounts = List.from(_mockAccounts);
+      _accounts = List<PlatformAccountItem>.from(_seedAccountsIfAllowed());
     } else {
       _accounts = [];
     }
@@ -230,7 +65,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
     if (AppConfig.mockMode || AppEnvironment.isTestEnvironment) {
       if (mounted) {
         setState(() {
-          _accounts = List.from(_mockAccounts);
+          _accounts = List<PlatformAccountItem>.from(_seedAccountsIfAllowed());
         });
       }
       return;

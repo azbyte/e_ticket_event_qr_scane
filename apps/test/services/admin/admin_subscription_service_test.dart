@@ -165,4 +165,64 @@ void main() {
       });
     },
   );
+
+  test(
+    'mode demo AdminSubscriptionService mencatat riwayat perubahan saat suspend, activate, dan extend',
+    () async {
+      final service = AdminSubscriptionService.instance;
+      final before = await service.getSubscriptions();
+      expect(before, isNotEmpty);
+
+      final suspended = await service.suspendSubscription(
+        'sub-003',
+        reason: 'Audit pelanggaran demo',
+        actorId: 'adm-demo',
+        actorName: 'Admin Demo',
+      );
+      expect(suspended, isTrue);
+      final afterSuspend = (await service.getSubscriptions()).firstWhere(
+        (s) => s.id == 'sub-003',
+      );
+      expect(afterSuspend.status, 'SUSPENDED');
+      expect(afterSuspend.autoRenew, isFalse);
+      expect(afterSuspend.changeHistory, isNotEmpty);
+      expect(
+        afterSuspend.changeHistory.first.reason,
+        contains('Ditangguhkan oleh admin: Audit pelanggaran demo'),
+      );
+
+      final activated = await service.activateSubscription(
+        'sub-003',
+        actorId: 'adm-demo',
+        actorName: 'Admin Demo',
+      );
+      expect(activated, isTrue);
+      final afterActivate = (await service.getSubscriptions()).firstWhere(
+        (s) => s.id == 'sub-003',
+      );
+      expect(afterActivate.status, 'ACTIVE');
+      expect(
+        afterActivate.changeHistory.first.reason,
+        contains('Diaktifkan kembali oleh admin'),
+      );
+
+      final extended = await service.extendSubscription(
+        'sub-005',
+        10,
+        reason: 'Kompensasi gangguan demo',
+        actorId: 'adm-demo',
+        actorName: 'Admin Demo',
+      );
+      expect(extended, isTrue);
+      final afterExtend = (await service.getSubscriptions()).firstWhere(
+        (s) => s.id == 'sub-005',
+      );
+      expect(afterExtend.status, 'ACTIVE');
+      expect(afterExtend.endDate.isAfter(DateTime.now()), isTrue);
+      expect(
+        afterExtend.changeHistory.first.reason,
+        contains('Perpanjang masa aktif 10 hari: Kompensasi gangguan demo'),
+      );
+    },
+  );
 }

@@ -5,78 +5,17 @@ import '../../core/config/app_config.dart';
 import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
 import '../../models/admin/admin_audit_log_model.dart';
+import '../mock/admin_demo_fixtures.dart';
 
 class AdminAuditLogService {
   AdminAuditLogService._internal();
   static final AdminAuditLogService instance = AdminAuditLogService._internal();
   factory AdminAuditLogService() => instance;
 
-  final List<AdminAuditLogEntry> _auditLogs = [
-    AdminAuditLogEntry(
-      id: 'aud-001',
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      actorId: 'usr-admin-01',
-      actorName: 'Super Admin',
-      actorRole: 'ADMIN',
-      action: 'EVENT_APPROVED',
-      entityType: 'EVENT',
-      entityId: 'evt-1001',
-      details:
-          'Menyetujui event "Tech Innovation Summit 2026" untuk tayang publik.',
-      metadata: {'eventTitle': 'Tech Innovation Summit 2026'},
-    ),
-    AdminAuditLogEntry(
-      id: 'aud-002',
-      timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-      actorId: 'usr-admin-01',
-      actorName: 'Super Admin',
-      actorRole: 'ADMIN',
-      action: 'ACCOUNT_SUSPENDED',
-      entityType: 'USER',
-      entityId: 'usr-org-bad',
-      reason: 'Terindikasi melakukan duplikasi tiket dan pelanggaran hak cipta poster.',
-      details: 'Menonaktifkan akun organizer nakal@fakeevent.com.',
-      metadata: {'userEmail': 'nakal@fakeevent.com'},
-    ),
-    AdminAuditLogEntry(
-      id: 'aud-003',
-      timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      actorId: 'usr-admin-01',
-      actorName: 'Super Admin',
-      actorRole: 'ADMIN',
-      action: 'SETTINGS_FEE_CHANGED',
-      entityType: 'SETTINGS',
-      entityId: 'cfg-fee-01',
-      reason: 'Penyesuaian promosi awal tahun untuk mendukung komunitas lokal.',
-      details: 'Mengubah persentase komisi tiket dari 7% menjadi 5%.',
-      metadata: {'oldRate': 7.0, 'newRate': 5.0},
-    ),
-    AdminAuditLogEntry(
-      id: 'aud-004',
-      timestamp: DateTime.now().subtract(const Duration(days: 2)),
-      actorId: 'usr-admin-01',
-      actorName: 'Super Admin',
-      actorRole: 'ADMIN',
-      action: 'PACKAGE_UPDATED',
-      entityType: 'PACKAGE',
-      entityId: 'pkg-pro',
-      details: 'Menambah kuota tiket maksimal paket Pro menjadi 2.000 tiket.',
-      metadata: {'packageName': 'Professional Plan'},
-    ),
-    AdminAuditLogEntry(
-      id: 'aud-005',
-      timestamp: DateTime.now().subtract(const Duration(days: 3)),
-      actorId: 'usr-admin-01',
-      actorName: 'Super Admin',
-      actorRole: 'ADMIN',
-      action: 'SUBSCRIPTION_EXTENDED',
-      entityType: 'SUBSCRIPTION',
-      entityId: 'sub-001',
-      reason: 'Kompensasi kendala teknis gateway pembayaran.',
-      details: 'Perpanjangan masa aktif langganan selama 7 hari.',
-      metadata: {'organizer': 'PT Event Nusantara'},
-    ),
-  ];
+  late final List<AdminAuditLogEntry> _auditLogs =
+      AppEnvironment.compileDemoFixtures
+          ? AdminDemoFixtures.seedAuditLogs()
+          : <AdminAuditLogEntry>[];
 
   /// Retrieves audit log entries with optional filters (append-only view).
   Future<List<AdminAuditLogEntry>> getAuditLogs({

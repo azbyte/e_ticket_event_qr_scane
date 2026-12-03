@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
 import '../../../core/widgets/brand_wordmark.dart';
@@ -8,7 +9,6 @@ import '../../../models/user/user_role.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/event_provider.dart';
 import '../../../routes/app_routes.dart';
-import '../../auth/screens/login_screen.dart';
 import '../../events/screens/event_list_screen.dart';
 import '../../events/widgets/event_card.dart';
 import '../../notifications/screens/notification_list_screen.dart';
@@ -35,6 +35,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthProvider.maybeOf(context);
+    final isAuthenticated = auth?.isAuthenticated ?? false;
+    final accountRoute = isAuthenticated
+        ? AppRouter.homeRouteForRole(auth?.user?.role.name)
+        : AppRoutes.login;
     return Scaffold(
       backgroundColor: AppTheme.surfaceColor,
       appBar: AppBar(
@@ -63,11 +68,13 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           IconButton(
-            icon: Icon(Icons.login, color: AppTheme.offBlack),
-            tooltip: 'Masuk',
+            icon: Icon(
+              isAuthenticated ? Icons.account_circle_outlined : Icons.login,
+              color: AppTheme.offBlack,
+            ),
+            tooltip: isAuthenticated ? 'Portal Akun' : 'Masuk',
             onPressed: () {
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+              Navigator.of(context).pushNamed(accountRoute);
             },
           ),
         ],
@@ -151,15 +158,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Row(
                   children: [
-                    Text(
-                      'Akses Portal',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeCardHeading,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.offBlack,
                     Expanded(
                       child: Text(
-                        'Pilih Mode Pengguna',
+                        'Akses Portal',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -187,22 +188,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   final role = auth?.user?.role;
                   final isAuthenticated = auth?.isAuthenticated ?? false;
                   final roleCards = <Widget>[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: GridView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        // Tinggi kartu tetap agar isi (avatar, judul, keterangan)
-                        // selalu muat di layar sempit; rasio aspek membuat kartu
-                        // memendek dan teks terpotong pada lebar 320 dp.
-                        mainAxisExtent: 112,
-                      ),
-                  children: [
                     _buildRoleCard(
                       context: context,
                       title: 'Peserta',
@@ -264,14 +249,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   ];
 
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: GridView.count(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GridView(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 1.45,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            // Tinggi kartu tetap agar isi (avatar, judul, keterangan)
+                            // selalu muat di layar sempit; rasio aspek membuat kartu
+                            // memendek dan teks terpotong pada lebar 320 dp.
+                            mainAxisExtent: 112,
+                          ),
                       children: roleCards,
                     ),
                   );
