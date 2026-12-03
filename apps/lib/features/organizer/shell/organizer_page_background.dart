@@ -7,7 +7,7 @@
 ///
 /// Dekorasi dipasang **di belakang** `Scaffold` (lihat
 /// `OrganizerShell.background`) sehingga glow di belakang wordmark dan ikon
-/// notifikasi menyambung langsung ke area banner dan konten â€” tidak ada bidang
+/// notifikasi menyambung langsung ke area banner dan konten — tidak ada bidang
 /// background terpisah yang terpotong pada batas AppBar.
 library;
 

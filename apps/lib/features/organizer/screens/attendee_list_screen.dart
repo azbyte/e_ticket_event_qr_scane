@@ -552,30 +552,18 @@ class _AttendeeListScreenState extends State<AttendeeListScreen> {
                   color: Theme.of(context).colorScheme.surfaceContainerHighest
                       .withValues(alpha: 0.2),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildSummaryItem(
-                        'Total Peserta',
-                        '$totalCount',
-                        AppTheme.scrim,
+                  children: <Widget>[
+                    for (final item in <MapEntry<String, dynamic>>[
+                      MapEntry('Total Peserta', <String, dynamic>{'value': '$totalCount', 'color': AppTheme.scrim}),
+                      MapEntry('Hadir', <String, dynamic>{'value': '$checkedInCount', 'color': Colors.green.shade800}),
+                      MapEntry('Belum Hadir', <String, dynamic>{'value': '$pendingCount', 'color': Colors.orange.shade800}),
+                      MapEntry('Kehadiran', <String, dynamic>{'value': '$attendanceRate%', 'color': Colors.teal}),
+                    ])
+                      Expanded(
+                        child: _buildSummaryItem(item.key, item.value['value'], item.value['color']),
                       ),
-                      _buildSummaryItem(
-                        'Hadir',
-                        '$checkedInCount',
-                        Colors.green.shade800,
-                      ),
-                      _buildSummaryItem(
-                        'Belum Hadir',
-                        '$pendingCount',
-                        Colors.orange.shade800,
-                      ),
-                      _buildSummaryItem(
-                        'Kehadiran',
-                        '$attendanceRate%',
-                        Colors.teal,
-                      ),
-                    ],
-                  ),
+                  ],
+                ),
                 ),
 
                 // Search & Multi-Filters

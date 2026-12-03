@@ -39,6 +39,8 @@ class AppRoutes {
   static const String adminEventModeration = '/admin/events';
   static const String adminReports = '/admin/reports';
   static const String adminPackages = '/admin/packages';
+  static const String adminPackageCreate = '/admin/packages/create';
+  static const String adminPackageEdit = '/admin/packages/:id/edit';
   static const String adminSubscriptions = '/admin/subscriptions';
   static const String adminTransactions = '/admin/transactions';
   static const String adminSettings = '/admin/settings';
@@ -114,4 +116,11 @@ class AppRoutes {
 
   static String organizerEventEditPath(String eventId) =>
       '/organizer/events/$eventId/edit';
+
+  /// Halaman form pembuatan paket layanan (halaman penuh, bukan dialog).
+  static String adminPackageCreatePath() => adminPackageCreate;
+
+  /// Halaman form perubahan paket layanan berdasarkan id paket.
+  static String adminPackageEditPath(String packageId) =>
+      '/admin/packages/$packageId/edit';
 }

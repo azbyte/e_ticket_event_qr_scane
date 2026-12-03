@@ -1,4 +1,4 @@
-/// Team and staff membership management screen (FR-60â€“65).
+/// Team and staff membership management screen (FR-60–65).
 ///
 /// Manages Owner and Staff member listing, invite dispatch, 7-day expiration,
 /// acceptance, granular permission checkboxes, and access revocation per PRD.
@@ -445,7 +445,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('Edit Izin â€¢ ${member.name}'),
+          title: Text('Edit Izin • ${member.name}'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -720,7 +720,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    '$activeInvitations staf aktif Â· staf masuk dengan kode '
+                    '$activeInvitations staf aktif · staf masuk dengan kode '
                     'akses pada tautan akses staf event.',
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeCaption,
@@ -1057,7 +1057,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                       ),
                       Text(
                         invitation.isActive
-                            ? 'Staf panitia Â· akses scanner'
+                            ? 'Staf panitia · akses scanner'
                             : 'Akses staf tidak aktif',
                         style: TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
@@ -1084,7 +1084,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: SelectableText(
-                      code ?? 'Kode tidak tersedia â€” buat kode baru',
+                      code ?? 'Kode tidak tersedia — buat kode baru',
                       key: Key('staff-invitation-code-${invitation.id}'),
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeBodyLarge,

@@ -1,3 +1,4 @@
+/// Organizer packages and subscription management service (PRD section 4.11, FR-76–79).
 /// Organizer packages and subscription management service (PRD section 4.11, FR-76..79).
 ///
 /// Provides plan overview, tier quotas/limits, subscription status tracking,

@@ -485,7 +485,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '$email ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Administrator platform',
+                                '$email • Administrator platform',
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
