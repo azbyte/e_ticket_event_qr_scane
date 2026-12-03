@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/config/app_environment.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/network/api_client.dart';
@@ -21,14 +22,6 @@ import '../shell/admin_content_frame.dart';
 import '../shell/admin_shell.dart';
 import '../shell/admin_surface.dart';
 import '../shell/admin_widgets.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 Map<String, dynamic> _asMap(Object? value) =>
     value is Map<String, dynamic> ? value : const <String, dynamic>{};
@@ -283,7 +276,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   void _reload() {
-    final useLocalSnapshot = AppConfig.mockMode || _isTestEnvironment;
+    final useLocalSnapshot = AppConfig.mockMode || AppEnvironment.isTestEnvironment;
     setState(() {
       _eventsFuture = _loadEvents();
       _summaryError = null;
@@ -492,7 +485,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '$email • Administrator platform',
+                                '$email ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Administrator platform',
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

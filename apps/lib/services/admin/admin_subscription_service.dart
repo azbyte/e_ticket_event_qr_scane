@@ -1,20 +1,11 @@
 /// Admin subscription management service (PRD Section 6.6, FR-79).
 library;
 
-import 'package:flutter/widgets.dart';
-
 import '../../core/config/app_config.dart';
+import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
 import '../../models/admin/admin_subscription_model.dart';
 import 'admin_audit_log_service.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 class AdminSubscriptionService {
   AdminSubscriptionService._internal();
@@ -159,7 +150,7 @@ class AdminSubscriptionService {
     String? statusFilter,
     String? searchQuery,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       try {
         final queryParams = <String, dynamic>{};
         if (statusFilter != null && statusFilter.isNotEmpty && statusFilter != 'ALL') {
@@ -214,7 +205,7 @@ class AdminSubscriptionService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       throw UnsupportedError(
         'Mutasi administrasi langganan berstatus read-only (Keputusan Produk C-03).',
       );
@@ -246,7 +237,7 @@ class AdminSubscriptionService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       throw UnsupportedError(
         'Mutasi administrasi langganan berstatus read-only (Keputusan Produk C-03).',
       );
@@ -279,7 +270,7 @@ class AdminSubscriptionService {
     required String actorId,
     required String actorName,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       throw UnsupportedError(
         'Mutasi administrasi langganan berstatus read-only (Keputusan Produk C-03).',
       );

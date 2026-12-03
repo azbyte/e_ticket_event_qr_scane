@@ -1,19 +1,10 @@
 /// Admin transactions and platform revenue service (PRD Section 6.7, FR-89 s.d. FR-93).
 library;
 
-import 'package:flutter/widgets.dart';
-
 import '../../core/config/app_config.dart';
+import '../../core/config/app_environment.dart';
 import '../../core/network/api_client.dart';
 import '../../models/admin/admin_transaction_revenue_model.dart';
-
-bool get _isTestEnvironment {
-  try {
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  } catch (_) {
-    return true;
-  }
-}
 
 class AdminRevenueService {
   AdminRevenueService._internal();
@@ -149,7 +140,7 @@ class AdminRevenueService {
 
   /// Calculates aggregated revenue summary for platform monitoring (FR-89 s.d. FR-93).
   Future<AdminRevenueSummary> getRevenueSummary({String period = 'all'}) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final query = <String, String>{};
       final start = _periodStart(period, DateTime.now());
       if (start != null) {
@@ -254,7 +245,7 @@ class AdminRevenueService {
     String? statusFilter,
     String? searchQuery,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final res = await ApiClient.instance.get('/revenue/admin/transactions');
       final list = (res['transactions'] as List<dynamic>? ?? []);
       final parsed = <AdminTicketTransactionModel>[];
@@ -329,7 +320,7 @@ class AdminRevenueService {
     String? statusFilter,
     String? searchQuery,
   }) async {
-    if (!AppConfig.mockMode && !_isTestEnvironment) {
+    if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
       final res = await ApiClient.instance.get('/revenue/admin/transactions');
       final list = (res['transactions'] as List<dynamic>? ?? []);
       final parsed = <AdminPackageTransactionModel>[];
