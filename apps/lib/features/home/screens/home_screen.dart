@@ -49,10 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const BrandWordmark(fontSize: 20),
         actions: [
           IconButton(
-            icon: Icon(
-              Icons.notifications_outlined,
-              color: AppTheme.offBlack,
-            ),
+            icon: Icon(Icons.notifications_outlined, color: AppTheme.offBlack),
             tooltip: 'Notifikasi',
             onPressed: () {
               Navigator.of(context).push(
@@ -151,15 +148,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Row(
                   children: [
-                    Text(
-                      'Akses Portal',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeCardHeading,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.offBlack,
                     Expanded(
                       child: Text(
-                        'Pilih Mode Pengguna',
+                        'Akses Portal',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -186,93 +177,82 @@ class _HomeScreenState extends State<HomeScreen> {
                   final auth = AuthProvider.maybeOf(context);
                   final role = auth?.user?.role;
                   final isAuthenticated = auth?.isAuthenticated ?? false;
-                  final roleCards = <Widget>[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: GridView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        // Tinggi kartu tetap agar isi (avatar, judul, keterangan)
-                        // selalu muat di layar sempit; rasio aspek membuat kartu
-                        // memendek dan teks terpotong pada lebar 320 dp.
-                        mainAxisExtent: 112,
-                      ),
-                  children: [
-                    _buildRoleCard(
-                      context: context,
-                      title: 'Peserta',
-                      subtitle: 'Beli & Lihat Tiket QR',
-                      icon: Icons.confirmation_number_outlined,
-                      color: AppTheme.primaryColor,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const EventListScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    if (role == UserRole.organizer)
-                      _buildRoleCard(
-                        context: context,
-                        title: 'Penyelenggara',
-                        subtitle: 'Kelola Event & Staf',
-                        icon: Icons.business_center_outlined,
-                        color: AppTheme.primaryDarkColor,
-                        onTap: () => Navigator.of(context).pushNamed(
-                          AppRoutes.organizerDashboard,
-                        ),
-                      ),
-                    if (role == UserRole.staff || role == UserRole.organizer)
-                      _buildRoleCard(
-                        context: context,
-                        title: 'Staf Check-in',
-                        subtitle: 'Pemindai QR Tiket',
-                        icon: Icons.qr_code_scanner,
-                        color: AppTheme.successColor,
-                        onTap: () => Navigator.of(context).pushNamed(
-                          AppRoutes.staffDashboard,
-                        ),
-                      ),
-                    if (role == UserRole.admin)
-                      _buildRoleCard(
-                        context: context,
-                        title: 'Admin Platform',
-                        subtitle: 'Moderasi & Laporan',
-                        icon: Icons.admin_panel_settings_outlined,
-                        color: AppTheme.offBlack,
-                        onTap: () => Navigator.of(context).pushNamed(
-                          AppRoutes.adminDashboard,
-                        ),
-                      ),
-                    if (!isAuthenticated)
-                      _buildRoleCard(
-                        context: context,
-                        title: 'Masuk Akun',
-                        subtitle: 'Login Penyelenggara & Staf',
-                        icon: Icons.login,
-                        color: AppTheme.offBlack,
-                        onTap: () => Navigator.of(context).pushNamed(
-                          AppRoutes.login,
-                        ),
-                      ),
-                  ];
-
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: GridView.count(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GridView(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 1.45,
-                      children: roleCards,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            // Tinggi kartu tetap agar isi (avatar, judul, keterangan)
+                            // selalu muat di layar sempit; rasio aspek membuat kartu
+                            // memendek dan teks terpotong pada lebar 320 dp.
+                            mainAxisExtent: 112,
+                          ),
+                      children: [
+                        _buildRoleCard(
+                          context: context,
+                          title: 'Peserta',
+                          subtitle: 'Beli & Lihat Tiket QR',
+                          icon: Icons.confirmation_number_outlined,
+                          color: AppTheme.primaryColor,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const EventListScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        if (role == UserRole.organizer)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Penyelenggara',
+                            subtitle: 'Kelola Event & Staf',
+                            icon: Icons.business_center_outlined,
+                            color: AppTheme.primaryDarkColor,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.organizerDashboard),
+                          ),
+                        if (role == UserRole.staff ||
+                            role == UserRole.organizer)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Staf Check-in',
+                            subtitle: 'Pemindai QR Tiket',
+                            icon: Icons.qr_code_scanner,
+                            color: AppTheme.successColor,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.staffDashboard),
+                          ),
+                        if (role == UserRole.admin)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Admin Platform',
+                            subtitle: 'Moderasi & Laporan',
+                            icon: Icons.admin_panel_settings_outlined,
+                            color: AppTheme.offBlack,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.adminDashboard),
+                          ),
+                        if (!isAuthenticated)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Masuk Akun',
+                            subtitle: 'Login Penyelenggara & Staf',
+                            icon: Icons.login,
+                            color: AppTheme.offBlack,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.login),
+                          ),
+                      ],
                     ),
                   );
                 },
@@ -421,7 +401,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
 }
 
 /// Kerangka bagian "Event Pilihan" saat daftar event sedang dimuat.
@@ -438,8 +417,7 @@ class _FeaturedEventsSkeleton extends StatelessWidget {
       label: 'Memuat event pilihan',
       child: Column(
         children: <Widget>[
-          for (var index = 0; index < 2; index++)
-            const SkeletonEventCard(),
+          for (var index = 0; index < 2; index++) const SkeletonEventCard(),
         ],
       ),
     );
