@@ -10,8 +10,11 @@ const toPlanDto = (row, features = []) => ({
   description: row.description,
   status: String(row.status).toLowerCase(),
   is_free: row.is_free,
-  price_monthly: row.price_monthly === null ? null : Number(row.price_monthly),
-  price_yearly: row.price_yearly === null ? null : Number(row.price_yearly),
+  price: Number(row.price ?? (row.is_free ? 0 : row.price_monthly ?? row.price_yearly ?? 0)),
+  duration_value: Number(row.duration_value) || 1,
+  duration_unit: String(row.duration_unit || 'MONTH').toLowerCase(),
+  price_monthly: row.price_monthly == null ? null : Number(row.price_monthly),
+  price_yearly: row.price_yearly == null ? null : Number(row.price_yearly),
   max_active_events: row.max_active_events,
   max_tickets_per_event: row.max_tickets_per_event,
   max_staff_per_event: row.max_staff_per_event,
@@ -74,7 +77,7 @@ const getPlan = asyncHandler(async (req, res) => {
   res.json({ success: true, plan: toPlanDto(row, features[row.id] || []) });
 });
 
-const validatePlanPayload = (body, { partial = false } = {}) => {
+const validatePlanPayload = (body, { partial = false, existing = null } = {}) => {
   const errors = [];
   const has = (field) => body[field] !== undefined;
 
@@ -86,17 +89,57 @@ const validatePlanPayload = (body, { partial = false } = {}) => {
   if (has('status') && !PLAN_STATUSES.has(String(body.status).toUpperCase())) {
     errors.push('Status paket tidak valid');
   }
-  for (const field of ['priceMonthly', 'priceYearly']) {
+  for (const field of ['price', 'priceMonthly', 'priceYearly']) {
     if (has(field) && body[field] !== null
       && (!Number.isFinite(Number(body[field])) || Number(body[field]) < 0)) {
       errors.push(`${field} harus berupa angka >= 0`);
     }
   }
+  if (has('isFree') && typeof body.isFree !== 'boolean') {
+    errors.push('isFree harus berupa boolean');
+  }
+  const isFree = has('isFree') ? body.isFree : existing?.is_free;
+  const price = has('price')
+    ? Number(body.price)
+    : has('priceMonthly')
+      ? Number(body.priceMonthly)
+      : has('priceYearly')
+        ? Number(body.priceYearly)
+        : existing?.price === null || existing?.price === undefined
+          ? null
+          : Number(existing.price);
+  if (!partial && !Number.isFinite(price)) {
+    errors.push('Harga paket wajib diisi');
+  } else if (price !== null && isFree === true && price !== 0) {
+    errors.push('Paket gratis harus memiliki harga Rp 0');
+  } else if (price !== null && isFree === false && price <= 0) {
+    errors.push('Paket berbayar harus memiliki harga lebih dari Rp 0');
+  }
   for (const field of ['maxActiveEvents', 'maxTicketsPerEvent', 'maxStaffPerEvent']) {
-    if (has(field) && body[field] !== null
-      && (!Number.isInteger(Number(body[field])) || Number(body[field]) < 1)) {
-      errors.push(`${field} harus berupa bilangan bulat >= 1 atau null`);
+    if (field === 'maxTicketsPerEvent' && !partial && !has(field)) {
+      errors.push('maxTicketsPerEvent wajib diisi');
     }
+    if (has(field) && (field === 'maxTicketsPerEvent' && body[field] === null
+      || body[field] !== null
+        && (!Number.isInteger(Number(body[field])) || Number(body[field]) < 1))) {
+      errors.push(field === 'maxTicketsPerEvent'
+        ? `${field} harus berupa bilangan bulat >= 1`
+        : `${field} harus berupa bilangan bulat >= 1 atau null`);
+    }
+  }
+  if (has('durationValue')
+    && (!Number.isSafeInteger(Number(body.durationValue)) || Number(body.durationValue) < 1)) {
+    errors.push('durationValue harus berupa bilangan bulat positif');
+  }
+  if (has('durationUnit')
+    && !new Set(['DAY', 'WEEK', 'MONTH', 'YEAR']).has(String(body.durationUnit).toUpperCase())) {
+    errors.push('durationUnit harus berupa DAY, WEEK, MONTH, atau YEAR');
+  }
+  const maxTickets = has('maxTicketsPerEvent')
+    ? Number(body.maxTicketsPerEvent)
+    : existing?.max_tickets_per_event;
+  if (isFree === true && maxTickets != null && Number(maxTickets) > 100) {
+    errors.push('Paket gratis maksimal 100 tiket per event');
   }
   if (has('features') && body.features !== null
     && (typeof body.features !== 'object' || Array.isArray(body.features))) {
@@ -131,19 +174,39 @@ const createPlan = asyncHandler(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const isFree = req.body.isFree === true;
+    const durationUnit = String(
+      req.body.durationUnit
+        || (req.body.priceMonthly == null && req.body.priceYearly != null ? 'YEAR' : 'MONTH')
+    ).toUpperCase();
+    const durationValue = Number(req.body.durationValue || 1);
+    const price = Number(
+      req.body.price
+        ?? req.body.priceMonthly
+        ?? req.body.priceYearly
+        ?? (isFree ? 0 : NaN)
+    );
+    const priceMonthly = req.body.priceMonthly
+      ?? (durationUnit === 'MONTH' && durationValue === 1 ? price : null);
+    const priceYearly = req.body.priceYearly
+      ?? (durationUnit === 'YEAR' && durationValue === 1 ? price : null);
     const inserted = await client.query(
       `INSERT INTO plans
-         (id, name, description, status, is_free, price_monthly, price_yearly,
+         (id, name, description, status, is_free, price, duration_value, duration_unit,
+          price_monthly, price_yearly,
           max_active_events, max_tickets_per_event, max_staff_per_event, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), NOW())
        RETURNING *`,
       [
         req.body.name.trim(),
         req.body.description || null,
         String(req.body.status || 'ACTIVE').toUpperCase(),
-        Boolean(req.body.isFree),
-        req.body.priceMonthly === undefined ? null : req.body.priceMonthly,
-        req.body.priceYearly === undefined ? null : req.body.priceYearly,
+        isFree,
+        price,
+        durationValue,
+        durationUnit,
+        priceMonthly,
+        priceYearly,
         req.body.maxActiveEvents === undefined ? null : req.body.maxActiveEvents,
         req.body.maxTicketsPerEvent === undefined ? null : req.body.maxTicketsPerEvent,
         req.body.maxStaffPerEvent === undefined ? null : req.body.maxStaffPerEvent,
@@ -178,6 +241,9 @@ const PLAN_COLUMNS = [
   ['description', 'description', (v) => v],
   ['status', 'status', (v) => String(v).toUpperCase()],
   ['isFree', 'is_free', Boolean],
+  ['price', 'price', (v) => v],
+  ['durationValue', 'duration_value', (v) => v],
+  ['durationUnit', 'duration_unit', (v) => String(v).toUpperCase()],
   ['priceMonthly', 'price_monthly', (v) => v],
   ['priceYearly', 'price_yearly', (v) => v],
   ['maxActiveEvents', 'max_active_events', (v) => v],
@@ -191,7 +257,7 @@ const updatePlan = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error('Paket tidak ditemukan');
   }
-  const errors = validatePlanPayload(req.body, { partial: true });
+  const errors = validatePlanPayload(req.body, { partial: true, existing });
   if (errors.length) {
     res.status(400);
     throw new Error(errors.join('; '));
@@ -212,10 +278,20 @@ const updatePlan = asyncHandler(async (req, res) => {
     const setParts = [];
     const params = [];
     let index = 1;
+    const updates = { ...req.body };
+    if (updates.price === undefined && updates.priceMonthly !== undefined) {
+      updates.price = updates.priceMonthly;
+    } else if (updates.price === undefined && updates.priceYearly !== undefined) {
+      updates.price = updates.priceYearly;
+    }
+    if (updates.durationUnit === undefined && updates.priceMonthly === undefined
+      && updates.priceYearly !== undefined) {
+      updates.durationUnit = 'YEAR';
+    }
     for (const [field, column, transform] of PLAN_COLUMNS) {
-      if (req.body[field] === undefined) continue;
+      if (updates[field] === undefined) continue;
       setParts.push(`${column} = $${index}`);
-      params.push(transform(req.body[field]));
+      params.push(transform(updates[field]));
       index += 1;
     }
     if (setParts.length > 0) {

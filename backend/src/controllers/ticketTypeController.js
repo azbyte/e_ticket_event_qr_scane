@@ -1,5 +1,9 @@
 const asyncHandler = require('express-async-handler');
-const { query, getOne } = require('../config/db');
+const { query, getOne, pool } = require('../config/db');
+const {
+  getTicketLimitForOrganizer,
+  ticketQuotaAfterChange,
+} = require('../services/planEntitlements');
 
 /**
  * Status yang masih boleh menerima perubahan kategori tiket oleh owner.
@@ -127,6 +131,30 @@ const assertEventAccess = async (eventId, user, { requireOwner = false } = {}) =
   return event;
 };
 
+const lockMutableEvent = async (client, eventId, user) => {
+  const result = await client.query(
+    'SELECT id, created_by, status FROM events WHERE id = $1 FOR UPDATE',
+    [eventId]
+  );
+  const event = result.rows[0];
+  if (!event) {
+    const err = new Error('Event not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (user.role !== 'admin' && event.created_by !== user.id) {
+    const err = new Error('Event not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (user.role !== 'admin' && !TICKET_TYPE_MUTABLE_EVENT_STATUSES.includes(event.status)) {
+    const err = new Error('Event status does not allow ticket type changes');
+    err.statusCode = 409;
+    throw err;
+  }
+  return event;
+};
+
 const validateDraft = (body, { partial = false, existing = null } = {}) => {
   const value = { ...existing, ...body };
   const errors = [];
@@ -233,89 +261,136 @@ const getTicketType = asyncHandler(async (req, res) => {
 });
 
 const createTicketType = asyncHandler(async (req, res) => {
-  await assertEventAccess(req.params.eventId, req.user, { requireOwner: true });
+  const event = await assertEventAccess(req.params.eventId, req.user, { requireOwner: true });
   const errors = validateDraft(req.body);
   if (errors.length) {
     res.status(400);
     throw new Error(errors.join('; '));
   }
-  const existingTypes = await query(
-    'SELECT id, price FROM ticket_types WHERE event_id = $1',
-    [req.params.eventId]
-  );
-  const pricingError = validateTicketTypePricing(existingTypes, req.body.price);
-  if (pricingError) {
-    res.status(400);
-    throw new Error(pricingError);
+  const client = await pool.connect();
+  let row;
+  try {
+    await client.query('BEGIN');
+    const lockedEvent = await lockMutableEvent(client, req.params.eventId, req.user);
+    const existingTypesResult = await client.query(
+      'SELECT id, price, quota FROM ticket_types WHERE event_id = $1',
+      [req.params.eventId]
+    );
+    const existingTypes = existingTypesResult.rows;
+    const pricingError = validateTicketTypePricing(existingTypes, req.body.price);
+    if (pricingError) {
+      res.status(400);
+      throw new Error(pricingError);
+    }
+
+    const totalQuota = existingTypes.reduce((total, ticketType) => total + Number(ticketType.quota || 0), 0);
+    const ticketLimit = await getTicketLimitForOrganizer(lockedEvent.created_by, client);
+    if (ticketQuotaAfterChange(totalQuota, 0, Number(req.body.quota)) > ticketLimit) {
+      res.status(409);
+      throw new Error(`Jumlah tiket per event melewati batas paket Anda (${ticketLimit})`);
+    }
+
+    const inserted = await client.query(
+      `INSERT INTO ticket_types (id, event_id, name, description, price, quota, max_per_order, sales_start, sales_end, is_active, created_at, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
+       RETURNING *`,
+      [
+        req.params.eventId,
+        String(req.body.name).trim(),
+        req.body.description || null,
+        Number(req.body.price),
+        Number(req.body.quota),
+        req.body.max_per_order !== null && req.body.max_per_order !== undefined ? Number(req.body.max_per_order) : null,
+        req.body.sales_start || null,
+        req.body.sales_end || null,
+        req.body.is_active !== false,
+      ]
+    );
+    row = inserted.rows[0];
+    await client.query('COMMIT');
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch (_) { /* transaksi sudah berakhir */ }
+    throw error;
+  } finally {
+    client.release();
   }
-  const row = await getOne(
-    `INSERT INTO ticket_types (id, event_id, name, description, price, quota, max_per_order, sales_start, sales_end, is_active, created_at, updated_at)
-     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
-     RETURNING *`,
-    [
-      req.params.eventId,
-      String(req.body.name).trim(),
-      req.body.description || null,
-      Number(req.body.price),
-      Number(req.body.quota),
-      req.body.max_per_order !== null && req.body.max_per_order !== undefined ? Number(req.body.max_per_order) : null,
-      req.body.sales_start || null,
-      req.body.sales_end || null,
-      req.body.is_active !== false,
-    ]
-  );
   res.status(201).json({ success: true, ticketType: toTicketTypeDto(row), ticket_type: toTicketTypeDto(row) });
 });
 
 const updateTicketType = asyncHandler(async (req, res) => {
   await assertEventAccess(req.params.eventId, req.user, { requireOwner: true });
-  const existing = await getOne(
-    'SELECT * FROM ticket_types WHERE id = $1 AND event_id = $2',
-    [req.params.ticketTypeId, req.params.eventId]
-  );
-  if (!existing) {
-    res.status(404);
-    throw new Error('Ticket type not found');
-  }
   const allowedFields = [
     'name', 'description', 'price', 'quota', 'max_per_order', 'sales_start', 'sales_end', 'is_active',
   ];
-  const updates = Object.fromEntries(
+  const requestedUpdates = Object.fromEntries(
     allowedFields.filter((field) => req.body[field] !== undefined)
       .map((field) => [field, req.body[field]])
   );
-  if (!Object.keys(updates).length) {
+  if (!Object.keys(requestedUpdates).length) {
     res.status(400);
     throw new Error('Provide ticket type fields to update');
   }
-  const errors = validateTicketTypeUpdate(updates, existing);
-  if (errors.length) {
-    res.status(400);
-    throw new Error(errors.join('; '));
-  }
-  if (updates.name !== undefined) updates.name = String(updates.name).trim();
-  if (updates.price !== undefined) updates.price = Number(updates.price);
-  if (updates.quota !== undefined) updates.quota = Number(updates.quota);
-  if (updates.max_per_order !== undefined && updates.max_per_order !== null) {
-    updates.max_per_order = Number(updates.max_per_order);
-  }
-
-  const update = buildTicketTypeUpdate(updates, req.params.ticketTypeId, req.params.eventId);
-  const row = await getOne(
-    update.sql,
-    update.params
-  );
-  if (!row) {
-    const stillExists = await getOne(
-      'SELECT id FROM ticket_types WHERE id = $1 AND event_id = $2',
+  const client = await pool.connect();
+  let row;
+  try {
+    await client.query('BEGIN');
+    const event = await lockMutableEvent(client, req.params.eventId, req.user);
+    const existingResult = await client.query(
+      'SELECT * FROM ticket_types WHERE id = $1 AND event_id = $2 FOR UPDATE',
       [req.params.ticketTypeId, req.params.eventId]
     );
-    if (!stillExists) {
+    const existing = existingResult.rows[0];
+    if (!existing) {
       res.status(404);
       throw new Error('Ticket type not found');
     }
-    res.status(409);
-    throw new Error('Ticket type changed concurrently; reload and retry');
+    const updates = { ...requestedUpdates };
+    const errors = validateTicketTypeUpdate(updates, existing);
+    if (errors.length) {
+      res.status(400);
+      throw new Error(errors.join('; '));
+    }
+    if (updates.name !== undefined) updates.name = String(updates.name).trim();
+    if (updates.price !== undefined) updates.price = Number(updates.price);
+    if (updates.quota !== undefined) updates.quota = Number(updates.quota);
+    if (updates.max_per_order !== undefined && updates.max_per_order !== null) {
+      updates.max_per_order = Number(updates.max_per_order);
+    }
+
+    if (updates.quota !== undefined) {
+      const quotaResult = await client.query(
+        'SELECT COALESCE(SUM(quota), 0)::bigint AS total FROM ticket_types WHERE event_id = $1',
+        [req.params.eventId]
+      );
+      const totalQuota = Number(quotaResult.rows[0].total) || 0;
+      const ticketLimit = await getTicketLimitForOrganizer(event.created_by, client);
+      if (ticketQuotaAfterChange(totalQuota, existing.quota, updates.quota) > ticketLimit) {
+        res.status(409);
+        throw new Error(`Jumlah tiket per event melewati batas paket Anda (${ticketLimit})`);
+      }
+    }
+
+    const update = buildTicketTypeUpdate(updates, req.params.ticketTypeId, req.params.eventId);
+    const updated = await client.query(update.sql, update.params);
+    row = updated.rows[0];
+    if (!row) {
+      const stillExists = await client.query(
+        'SELECT id FROM ticket_types WHERE id = $1 AND event_id = $2',
+        [req.params.ticketTypeId, req.params.eventId]
+      );
+      if (!stillExists.rows[0]) {
+        res.status(404);
+        throw new Error('Ticket type not found');
+      }
+      res.status(409);
+      throw new Error('Ticket type changed concurrently; reload and retry');
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch (_) { /* transaksi sudah berakhir */ }
+    throw error;
+  } finally {
+    client.release();
   }
   res.json({ success: true, ticketType: toTicketTypeDto(row), ticket_type: toTicketTypeDto(row) });
 });

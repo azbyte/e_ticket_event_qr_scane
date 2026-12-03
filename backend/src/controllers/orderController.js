@@ -9,6 +9,7 @@ const {
 } = require('../utils/eventValidation');
 const { ensureOrderTokenHashes } = require('../services/ticketTokenService');
 const { ensureOrderPublicTicketCodes } = require('../services/ticketCodeService');
+const { getTicketLimitForOrganizer } = require('../services/planEntitlements');
 const emailQueue = require('../services/emailQueue');
 const logger = require('../utils/logger');
 
@@ -342,13 +343,36 @@ const createOrder = asyncHandler(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    // Lepas reservasi order kedaluwarsa lebih dulu lewat `expire_event_order_reservations`
-    // agar loop pembersihan internal `create_event_order` (yang memiliki konflik nama
-    // variabel PL/pgSQL `quantity`/`order_id` -> PG error 42702) tidak pernah masuk.
+    const eventForLimit = await client.query(
+      'SELECT created_by FROM events WHERE id = $1 FOR UPDATE',
+      [eventId]
+    );
+    // Release expired holds before applying the live ticket limit.
     await client.query(
       'SELECT public.expire_event_order_reservations($1)',
       [eventId]
     );
+    const replayAfterLock = await client.query(
+      'SELECT id FROM event_orders WHERE idempotency_key = $1',
+      [idempotencyKey]
+    );
+    if (eventForLimit.rows[0] && !replayAfterLock.rows[0]) {
+      const ticketLimit = await getTicketLimitForOrganizer(
+        eventForLimit.rows[0].created_by,
+        client
+      );
+      const ticketUsage = await client.query(
+        `SELECT COALESCE(SUM(sold + held), 0)::bigint AS total
+         FROM ticket_types WHERE event_id = $1`,
+        [eventId]
+      );
+      if (Number(ticketUsage.rows[0].total) >= ticketLimit) {
+        res.status(409);
+        throw new Error(`Event telah mencapai batas tiket paket (${ticketLimit})`);
+      }
+    }
+    // The cleanup above also avoids a known PL/pgSQL name collision in the
+    // cleanup loop inside create_event_order.
     const rpcResult = await client.query(
       `SELECT public.create_event_order(
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13

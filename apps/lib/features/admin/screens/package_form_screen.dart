@@ -34,13 +34,14 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
 
   late final TextEditingController _name;
   late final TextEditingController _description;
-  late final TextEditingController _priceMonthly;
-  late final TextEditingController _priceYearly;
+  late final TextEditingController _price;
+  late final TextEditingController _durationValue;
   late final TextEditingController _maxActiveEvents;
   late final TextEditingController _maxTicketsPerEvent;
   late final TextEditingController _maxStaffPerEvent;
 
   late bool _isFree;
+  late String _durationUnit;
   late bool _hasAdvancedReports;
   late bool _hasExportAttendees;
   late bool _hasCustomBranding;
@@ -58,12 +59,13 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
     final existing = widget.initial;
     _name = TextEditingController(text: existing?.name ?? '');
     _description = TextEditingController(text: existing?.description ?? '');
-    _priceMonthly = TextEditingController(
-      text: existing != null ? existing.priceMonthly.toInt().toString() : '0',
+    _price = TextEditingController(
+      text: existing != null ? existing.price.toStringAsFixed(0) : '0',
     );
-    _priceYearly = TextEditingController(
-      text: existing != null ? existing.priceYearly.toInt().toString() : '0',
+    _durationValue = TextEditingController(
+      text: existing?.durationValue.toString() ?? '1',
     );
+    _durationUnit = existing?.durationUnit ?? 'month';
     _maxActiveEvents = TextEditingController(
       text: existing != null ? existing.maxActiveEvents.toString() : '5',
     );
@@ -84,8 +86,8 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
   void dispose() {
     _name.dispose();
     _description.dispose();
-    _priceMonthly.dispose();
-    _priceYearly.dispose();
+    _price.dispose();
+    _durationValue.dispose();
     _maxActiveEvents.dispose();
     _maxTicketsPerEvent.dispose();
     _maxStaffPerEvent.dispose();
@@ -104,6 +106,17 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
     return null;
   }
 
+  String? _priceValidator(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Wajib diisi';
+    final parsed = double.tryParse(text);
+    if (parsed == null || !parsed.isFinite) return 'Harus berupa angka';
+    if (parsed < 0 || (!_isFree && parsed == 0)) {
+      return _isFree ? 'Harga tidak boleh negatif' : 'Harga harus lebih dari 0';
+    }
+    return null;
+  }
+
   /// Ada isian yang berbeda dari data awal? Dipakai untuk menahan pengguna
   /// dengan konfirmasi saat keluar agar isian tidak hilang tanpa sengaja.
   bool get _isDirty {
@@ -111,6 +124,12 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
     if (existing == null) {
       return _name.text.trim().isNotEmpty ||
           _description.text.trim().isNotEmpty ||
+          _price.text.trim() != '0' ||
+          _durationValue.text.trim() != '1' ||
+          _durationUnit != 'month' ||
+          _maxActiveEvents.text.trim() != '5' ||
+          _maxTicketsPerEvent.text.trim() != '500' ||
+          _maxStaffPerEvent.text.trim() != '5' ||
           _isFree ||
           _hasAdvancedReports ||
           _hasExportAttendees ||
@@ -119,10 +138,10 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
     }
     return _name.text.trim() != existing.name ||
         _description.text.trim() != existing.description ||
-        (double.tryParse(_priceMonthly.text.trim()) ?? 0) !=
-            existing.priceMonthly ||
-        (double.tryParse(_priceYearly.text.trim()) ?? 0) !=
-            existing.priceYearly ||
+        (double.tryParse(_price.text.trim()) ?? 0) != existing.price ||
+        (int.tryParse(_durationValue.text.trim()) ?? 0) !=
+            existing.durationValue ||
+        _durationUnit != existing.durationUnit ||
         (int.tryParse(_maxActiveEvents.text.trim()) ?? 0) !=
             existing.maxActiveEvents ||
         (int.tryParse(_maxTicketsPerEvent.text.trim()) ?? 0) !=
@@ -181,8 +200,9 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
       id: existing?.id ?? 'pkg-${DateTime.now().millisecondsSinceEpoch}',
       name: _name.text.trim(),
       description: _description.text.trim(),
-      priceMonthly: double.tryParse(_priceMonthly.text.trim()) ?? 0,
-      priceYearly: double.tryParse(_priceYearly.text.trim()) ?? 0,
+      price: _isFree ? 0 : (double.tryParse(_price.text.trim()) ?? 0),
+      durationValue: int.tryParse(_durationValue.text.trim()) ?? 1,
+      durationUnit: _durationUnit,
       status: existing?.status ?? 'active',
       isFree: _isFree,
       maxActiveEvents: int.tryParse(_maxActiveEvents.text.trim()) ?? 2,
@@ -364,8 +384,8 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
               : (val) => setState(() {
                   _isFree = val;
                   if (_isFree) {
-                    _priceMonthly.text = '0';
-                    _priceYearly.text = '0';
+                    _price.text = '0';
+                    _maxTicketsPerEvent.text = '100';
                   }
                 }),
           contentPadding: EdgeInsets.zero,
@@ -373,29 +393,51 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
         if (!_isFree) ...<Widget>[
           const SizedBox(height: 4),
           TextFormField(
-            controller: _priceMonthly,
+            controller: _price,
             enabled: !_saving,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
-              labelText: 'Harga / Bulan (Rp) *',
+              labelText: 'Harga paket (Rp) *',
               border: OutlineInputBorder(),
               isDense: true,
             ),
-            validator: _requiredValidator,
+            validator: _priceValidator,
           ),
           const SizedBox(height: 12),
           TextFormField(
-            controller: _priceYearly,
+            controller: _durationValue,
             enabled: !_saving,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
-              labelText: 'Harga / Tahun (Rp) *',
+              labelText: 'Lama berlangganan *',
+              hintText: 'Contoh: 3',
               border: OutlineInputBorder(),
               isDense: true,
             ),
-            validator: _requiredValidator,
+            validator: _requiredNumberValidator,
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _durationUnit,
+            style: Theme.of(context).textTheme.bodyLarge,
+            decoration: const InputDecoration(
+              labelText: 'Satuan durasi *',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: const <DropdownMenuItem<String>>[
+              DropdownMenuItem(value: 'day', child: Text('Hari')),
+              DropdownMenuItem(value: 'week', child: Text('Minggu')),
+              DropdownMenuItem(value: 'month', child: Text('Bulan')),
+              DropdownMenuItem(value: 'year', child: Text('Tahun')),
+            ],
+            onChanged: _saving
+                ? null
+                : (value) {
+                    if (value != null) setState(() => _durationUnit = value);
+                  },
           ),
         ],
       ],
@@ -416,7 +458,14 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
             border: OutlineInputBorder(),
             isDense: true,
           ),
-          validator: _requiredNumberValidator,
+          validator: (value) {
+            final error = _requiredNumberValidator(value);
+            if (error != null) return error;
+            if (_isFree && int.parse(value!.trim()) > 100) {
+              return 'Paket gratis maksimal 100 tiket';
+            }
+            return null;
+          },
         ),
         const SizedBox(height: 12),
         TextFormField(

@@ -57,11 +57,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   String _formatCurrency(double amount) {
-    final str = amount.toInt().toString().replaceAllMapped(
+    final whole = amount.truncate().toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
       (Match m) => '${m[1]}.',
     );
-    return 'Rp $str';
+    final cents = (amount - amount.truncate()).abs().toStringAsFixed(2).substring(2);
+    return 'Rp $whole${cents == '00' ? '' : ',$cents'}';
   }
 
   @override
@@ -111,7 +112,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   void _showUpgradeDialog(OrganizerPlanModel plan) {
-    final isPaidPlan = plan.priceMonthly > 0;
+    final isPaidPlan = plan.price > 0;
     showAppDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -128,10 +129,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Biaya: ${plan.priceDescription}'),
+              if (plan.description.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(plan.description),
+              ],
               const SizedBox(height: 12),
               Text(
                 isPaidPlan
-                    ? 'Invoice pembayaran Virtual Account (simulasi) sebesar ${_formatCurrency(plan.priceMonthly)} akan dibuat. Paket aktif setelah simulasi pembayaran berhasil.'
+                    ? 'Invoice pembayaran Virtual Account (simulasi) sebesar ${_formatCurrency(plan.price)} akan dibuat. Paket aktif setelah simulasi pembayaran berhasil.'
                     : 'Paket gratis ini akan langsung aktif tanpa biaya penagihan.',
                 style: TextStyle(
                   fontSize: AppTheme.fontSizeCaption,
@@ -139,79 +144,116 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('Keuntungan paket:'),
-              ...plan.features.map(
-                (f) => Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.check, size: 14, color: Colors.green),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          f,
-                          style: const TextStyle(
-                            fontSize: AppTheme.fontSizeCaption,
+              if (plan.features.isNotEmpty) ...[
+                const Text('Keuntungan paket:'),
+                ...plan.features.map(
+                  (feature) => Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.check, size: 14, color: Colors.green),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            feature,
+                            style: const TextStyle(
+                              fontSize: AppTheme.fontSizeCaption,
+                            ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else
+                Text(
+                  'Belum ada benefit tambahan yang dikonfigurasi.',
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeCaption,
+                    color: AppTheme.neutralStrong,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Batal', maxLines: 1),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _isChangingPlan
+                        ? null
+                        : () async {
+                            setState(() => _isChangingPlan = true);
+                            Navigator.pop(ctx);
+                            final messenger = ScaffoldMessenger.of(context);
+                            try {
+                              final result = await _service.subscribePlan(plan.id);
+                              if (!mounted) return;
+                              if (result.requiresPayment &&
+                                  result.payment != null) {
+                                await _openPaymentScreen(
+                                  result.payment!.id,
+                                  initialPayment: result.payment,
+                                );
+                                return;
+                              }
+                              messenger
+                                ..clearSnackBars()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Paket ${plan.name} berhasil diaktifkan.',
+                                    ),
+                                    backgroundColor: Colors.green.shade800,
+                                  ),
+                                );
+                              await _loadData();
+                            } catch (error) {
+                              if (mounted) {
+                                messenger
+                                  ..clearSnackBars()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Paket gagal diproses: ${_errorMessage(error)}',
+                                      ),
+                                    ),
+                                  );
+                              }
+                            } finally {
+                              if (mounted) {
+                                setState(() => _isChangingPlan = false);
+                              }
+                            }
+                          },
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isPaidPlan ? 'Lanjut ke Pembayaran' : 'Aktifkan Paket',
+                        maxLines: 1,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: _isChangingPlan
-                ? null
-                : () async {
-                    setState(() => _isChangingPlan = true);
-                    Navigator.pop(ctx);
-                    final messenger = ScaffoldMessenger.of(context);
-                    try {
-                      final result = await _service.subscribePlan(plan.id);
-                      if (!mounted) return;
-                      if (result.requiresPayment && result.payment != null) {
-                        await _openPaymentScreen(
-                          result.payment!.id,
-                          initialPayment: result.payment,
-                        );
-                        return;
-                      }
-                      messenger
-                        ..clearSnackBars()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text('Paket ${plan.name} berhasil diaktifkan.'),
-                            backgroundColor: Colors.green.shade800,
-                          ),
-                        );
-                      await _loadData();
-                    } catch (error) {
-                      if (mounted) {
-                        messenger
-                          ..clearSnackBars()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Paket gagal diproses: ${_errorMessage(error)}',
-                              ),
-                            ),
-                          );
-                      }
-                    } finally {
-                      if (mounted) setState(() => _isChangingPlan = false);
-                    }
-                  },
-            child: Text(
-              isPaidPlan ? 'Lanjut ke Pembayaran' : 'Aktifkan Paket Gratis',
-            ),
           ),
         ],
       ),
@@ -362,11 +404,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     Text(
                       p.priceDescription,
                       style: TextStyle(
-                        fontSize: AppTheme.fontSizeLabel,
-                        color: AppTheme.neutralDeep,
-                        fontWeight: FontWeight.w500,
+                        fontSize: AppTheme.fontSizeBodyLarge,
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
+                    if (p.description.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        p.description,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: AppTheme.slateGray,
+                        ),
+                      ),
+                    ],
                     const Divider(height: 20),
                     ...p.features.map(
                       (f) => Padding(
@@ -391,6 +443,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         ),
                       ),
                     ),
+                    if (p.features.isEmpty)
+                      Text(
+                        'Belum ada benefit tambahan yang dikonfigurasi.',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: AppTheme.neutralStrong,
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     FilledButton.tonal(
                       onPressed: isCurrent ? null : () => _showUpgradeDialog(p),
@@ -571,6 +631,26 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         ? 'Sisa masa aktif: $remaining hari (hingga ${sub.endDate.day}/${sub.endDate.month}/${sub.endDate.year})'
         : 'Masa aktif berakhir pada ${sub.endDate.day}/${sub.endDate.month}/${sub.endDate.year}';
 
+    // Cari harga paket dari daftar paket yang tersedia.
+    final currentPlan = sub.planDetails?.id == sub.planId
+        ? sub.planDetails!
+        : _plans.firstWhere(
+            (plan) => plan.id == sub.planId,
+            orElse: () => OrganizerPlanModel(
+              id: sub.planId,
+              name: sub.planName,
+              badge: '',
+              price: 0,
+              features: const [],
+              maxActiveEvents: 0,
+              maxTicketsPerEvent: 0,
+              allowExport: false,
+              allowCustomBranding: false,
+            ),
+          );
+    final hasPrice = sub.planDetails != null ||
+        _plans.any((plan) => plan.id == sub.planId);
+
     return Card(
       color: AppTheme.softTerracottaBg,
       elevation: 0,
@@ -622,6 +702,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           ),
                         ),
                       ),
+                      if (hasPrice)
+                        Text(
+                          currentPlan.priceDescription,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: AppTheme.fontSizeCaption,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 4),
