@@ -52,7 +52,7 @@ response juga cocok. Ketidakcocokan yang ditemukan terbatas pada modul
 
 | No. | Halaman/Modul | Nama Fitur | Status | Tingkat Prioritas | Keterangan |
 |---|---|---|---|---|---|
-| 1 | Pembayaran / Pengaturan Admin | Biaya layanan order & komisi | Perlu perbaikan | **High** | Order menagih 10% hardcoded; PRD/README menyebut Rp5.000 + 5%; nilai di Pengaturan Platform tidak dipakai perhitungan |
+| 1 | Pembayaran / Pengaturan Admin | Biaya layanan order & komisi | Selesai diperbaiki | **High** | Biaya admin ditetapkan sistem 10% (`orderController` & klien); konfigurasi komisi tiket/biaya layanan tetap dihapus dari Pengaturan Admin; README/PRD/ARCHITECTURE diselaraskan |
 | 2 | Admin → Langganan | Tangguhkan / Perpanjang langganan | Tidak berfungsi | **High** | Service melempar `UnsupportedError` pada mode API; dialog tidak menangkap error sehingga tombol tampak tidak bereaksi |
 | 3 | Organizer → Paket & Langganan | Pembelian paket berbayar | Tidak berfungsi | **High** | Invoice `PENDING_PAYMENT` dibuat backend, tetapi tidak ada jalur pembayaran langganan; UI menyatakan "Tidak ada penagihan" |
 | 4 | Organizer → Paket & Langganan | Kartu status langganan aktif | Bermasalah | **Medium** | Nama paket tampil "Paket" dan sisa masa aktif selalu 30 hari karena kunci response tidak cocok |

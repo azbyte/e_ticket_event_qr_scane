@@ -615,7 +615,7 @@ yang terlihat benar di editor juga benar di PDF.
 
 **Keputusan produk yang ditegakkan**
 
-- C-01: komisi 5% dan fixed fee Rp 5.000 read-only bagi Admin (audit dicatat).
+- C-01: biaya admin order ditentukan otomatis oleh sistem sebesar 10% dari subtotal tiket berbayar (Rp 0 untuk tiket gratis); konfigurasi komisi tiket dan biaya layanan tetap dihapus dari Pengaturan Admin.
 - C-02: publikasi event otomatis saat valid; tidak ada approval manual Admin.
 - C-03: pengelolaan langganan Admin bersifat read-only.
 

@@ -516,3 +516,4 @@ module.exports.createOrder = createOrder;
 module.exports.getOrder = getOrder;
 module.exports.listMyOrders = listMyOrders;
 module.exports.calculateAdminFee = calculateAdminFee;
+module.exports.ADMIN_FEE_RATE = ADMIN_FEE_RATE;

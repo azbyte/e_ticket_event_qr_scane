@@ -66,7 +66,8 @@ class AppConstants {
   static const int maxTicketsPerOrder = 10;
   static const int defaultPageSize = 20;
 
-  /// Persentase biaya admin per order berbayar (10% dari subtotal tiket).
+  /// Persentase biaya admin per order berbayar yang ditetapkan oleh sistem
+  /// (10% dari subtotal; order gratis Rp 0).
   static const double adminFeeRate = 0.10;
 
   static double serviceFeeForSubtotal(double subtotal) {
@@ -75,5 +76,6 @@ class AppConstants {
   }
 
   static double grandTotalForSubtotal(double subtotal) =>
-      subtotal + serviceFeeForSubtotal(subtotal);
+      ((subtotal + serviceFeeForSubtotal(subtotal)) * 100).roundToDouble() /
+      100;
 }

@@ -32,6 +32,11 @@ const listPlatformSettings = asyncHandler(async (req, res) => {
   });
 });
 
+const SYSTEM_MANAGED_FEE_KEYS = new Set([
+  'ticket_commission_rate',
+  'fixed_service_fee',
+]);
+
 /**
  * PUT /api/admin/settings/:key
  * Updates a setting, records history, and writes an audit log.
@@ -39,6 +44,13 @@ const listPlatformSettings = asyncHandler(async (req, res) => {
 const updatePlatformSetting = asyncHandler(async (req, res) => {
   const { key } = req.params;
   const { value, reason } = req.body;
+
+  if (SYSTEM_MANAGED_FEE_KEYS.has(key)) {
+    res.status(400);
+    throw new Error(
+      'Biaya admin order ditentukan otomatis oleh sistem sebesar 10% dan tidak dapat diubah melalui pengaturan'
+    );
+  }
 
   if (value === undefined) {
     res.status(400);
