@@ -52,6 +52,15 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
     }
   }
 
+  String _formatCurrency(double amount) {
+    final whole = amount.truncate().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (match) => '${match[1]}.',
+    );
+    final cents = (amount - amount.truncate()).abs().toStringAsFixed(2).substring(2);
+    return 'Rp $whole${cents == '00' ? '' : ',$cents'}';
+  }
+
   /// Membuka halaman form pembuatan paket (halaman penuh, bukan dialog).
   Future<void> _openCreatePackage() async {
     final created = await Navigator.of(context).push<bool>(
@@ -203,10 +212,12 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                             'atau ubah filter status.',
                       )
                     : ListView.builder(
-                        padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32),
+                        padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 16),
                         itemCount: _packages.length,
-                        itemBuilder: (context, index) =>
-                            _buildPackageCard(_packages[index]),
+                        itemBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildPackageCard(_packages[index]),
+                        ),
                       ),
               ),
             ],
@@ -347,27 +358,19 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
             children: <Widget>[
               Wrap(
                 spacing: 8,
-                runSpacing: 2,
+                runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   Text(
                     pkg.isFree
-                        ? 'Gratis'
-                        : 'Rp ${pkg.priceMonthly.toInt()} / bulan',
+                        ? 'Gratis / ${pkg.durationLabel}'
+                        : '${_formatCurrency(pkg.price)} / ${pkg.durationLabel}',
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeBodyLarge,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.primaryColor,
                     ),
                   ),
-                  if (!pkg.isFree)
-                    Text(
-                      '(Rp ${pkg.priceYearly.toInt()} / thn)',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeCaption,
-                        color: AppTheme.slateGray,
-                      ),
-                    ),
                 ],
               ),
               AdminStatusChip(
@@ -379,8 +382,9 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
           const Divider(height: 20),
           // Batas penggunaan & fitur paket
           Wrap(
-            spacing: 12,
-            runSpacing: 6,
+            spacing: 16,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               _buildFeatureChip(
                 Icons.event,
@@ -400,6 +404,8 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                 _buildFeatureChip(Icons.file_download, 'Ekspor Peserta'),
               if (pkg.hasCustomBranding)
                 _buildFeatureChip(Icons.brush, 'Branding'),
+              if (pkg.hasAnalytics)
+                _buildFeatureChip(Icons.insights, 'Analitik'),
             ],
           ),
         ],
@@ -437,23 +443,27 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
   }
 
   Widget _buildFeatureChip(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(icon, size: 14, color: AppTheme.primaryColor),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeCaption,
-              color: AppTheme.offBlack,
+    return SizedBox(
+      width: 200,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Icon(icon, size: 14, color: AppTheme.primaryColor),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.offBlack,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

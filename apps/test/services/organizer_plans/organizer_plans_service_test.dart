@@ -45,6 +45,33 @@ class _RecordingApiClient implements ApiClient {
 }
 
 void main() {
+  test('plan DB menampilkan harga, durasi, batas, dan benefit yang terbaca', () {
+    final plan = OrganizerPlanModel.fromJson(<String, dynamic>{
+      'id': 'plan-custom',
+      'name': 'Professional',
+      'description': 'Paket untuk event profesional',
+      'is_free': false,
+      'price': 125000,
+      'duration_value': 3,
+      'duration_unit': 'MONTH',
+      'max_active_events': 4,
+      'max_tickets_per_event': 500,
+      'max_staff_per_event': 6,
+      'features': <String, dynamic>{
+        'has_advanced_reports': true,
+        'has_export_attendees': false,
+      },
+    });
+
+    expect(plan.priceDescription, 'Rp 125.000 / 3 bulan');
+    expect(plan.description, 'Paket untuk event profesional');
+    expect(plan.maxTicketsPerEvent, 500);
+    expect(plan.features, contains('Maksimal 500 tiket/event'));
+    expect(plan.features, contains('Laporan lanjutan'));
+    expect(plan.features, isNot(contains('has_advanced_reports: true')));
+    expect(plan.features, isNot(contains('has_export_attendees: false')));
+  });
+
   test(
     'getCurrentSubscription memetakan plan.name, ends_at, organizer_id, dan mengembalikan null saat subscription null',
     () async {
@@ -130,6 +157,7 @@ void main() {
       expect(checkout.payment?.id, 'pay-sub-1');
       expect(checkout.payment?.virtualAccountNumber, '8800123456789012');
       expect(api.calls.last.path, '/subscriptions');
+      expect(api.calls.last.body, <String, dynamic>{'planId': 'plan-pro'});
 
       api.nextResponse = <String, dynamic>{
         'success': true,

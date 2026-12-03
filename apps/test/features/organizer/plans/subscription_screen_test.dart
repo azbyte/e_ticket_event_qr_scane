@@ -46,8 +46,7 @@ class _FakeOrganizerPlansService extends OrganizerPlansService {
       id: 'plan-free',
       name: 'Starter (Gratis)',
       badge: 'Dasar',
-      priceMonthly: 0,
-      priceDescription: 'Gratis',
+      price: 0,
       features: <String>['Hingga 2 event aktif'],
       maxActiveEvents: 2,
       maxTicketsPerEvent: 100,
@@ -58,8 +57,9 @@ class _FakeOrganizerPlansService extends OrganizerPlansService {
       id: 'plan-pro',
       name: 'Professional',
       badge: 'Populer',
-      priceMonthly: 299000,
-      priceDescription: 'Rp 299.000 / bulan',
+      price: 299000,
+      durationValue: 3,
+      durationUnit: 'month',
       features: <String>['Hingga 10 event aktif', 'Ekspor CSV peserta'],
       maxActiveEvents: 10,
       maxTicketsPerEvent: 2000,
@@ -80,13 +80,10 @@ class _FakeOrganizerPlansService extends OrganizerPlansService {
       List<PlanTransactionModel>.unmodifiable(_transactions);
 
   @override
-  Future<SubscribePlanResult> subscribePlan(
-    String newPlanId, {
-    String billingInterval = 'MONTHLY',
-  }) async {
+  Future<SubscribePlanResult> subscribePlan(String newPlanId) async {
     final plan = _plans.firstWhere((p) => p.id == newPlanId);
     final now = DateTime.now();
-    if (plan.priceMonthly <= 0) {
+    if (plan.price <= 0) {
       _subscription = OrganizerSubscriptionModel(
         id: 'sub-free-2',
         organizerId: 'org-1',
@@ -110,7 +107,7 @@ class _FakeOrganizerPlansService extends OrganizerPlansService {
       subscriptionId: 'sub-pro-pending',
       invoiceNumber: 'INV-SUB-99',
       planName: plan.name,
-      amount: plan.priceMonthly,
+      amount: plan.price,
       paymentMethod: 'Virtual Account (Simulasi)',
       status: 'pending',
       virtualAccountNumber: '8800123456789099',
@@ -126,7 +123,7 @@ class _FakeOrganizerPlansService extends OrganizerPlansService {
         subscriptionId: 'sub-pro-pending',
         invoiceNumber: 'INV-SUB-99',
         planName: plan.name,
-        amount: plan.priceMonthly,
+        amount: plan.price,
         paymentMethod: 'Virtual Account (Simulasi)',
         status: 'pending',
         transactionDate: now,
@@ -240,6 +237,26 @@ void main() {
 
         expect(find.textContaining('Tidak ada penagihan'), findsNothing);
         expect(find.text('Lanjut ke Pembayaran'), findsOneWidget);
+        expect(find.textContaining('Rp 299.000 / 3 bulan'), findsWidgets);
+        expect(find.textContaining('has_'), findsNothing);
+        final cancelButton = find.ancestor(
+          of: find.text('Batal'),
+          matching: find.byType(OutlinedButton),
+        );
+        final activateButton = find.ancestor(
+          of: find.text('Lanjut ke Pembayaran'),
+          matching: find.byType(FilledButton),
+        );
+        expect(tester.getSize(cancelButton).height, 48);
+        expect(
+          tester.getSize(cancelButton).width,
+          tester.getSize(activateButton).width,
+        );
+        expect(
+          tester.getTopLeft(cancelButton).dy,
+          tester.getTopLeft(activateButton).dy,
+        );
+        expect(tester.takeException(), isNull);
 
         await tester.tap(find.text('Lanjut ke Pembayaran'));
         await tester.pumpAndSettle();
@@ -371,7 +388,7 @@ void main() {
       await tester.ensureVisible(freeChoose);
       await tester.tap(freeChoose);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Aktifkan Paket Gratis'));
+      await tester.tap(find.text('Aktifkan Paket'));
       await tester.pumpAndSettle();
 
       expect(find.text('Paket Aktif: Starter (Gratis)'), findsOneWidget);

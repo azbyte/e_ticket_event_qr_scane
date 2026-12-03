@@ -38,15 +38,46 @@ const serializeSubscriptionPayment = (payment, extra = {}) => ({
     : {}),
 });
 
-const addInterval = (date, interval) => {
+const addPlanDuration = (date, durationValue = 1, durationUnit = 'MONTH') => {
+  const count = Number(durationValue);
+  const unit = String(durationUnit || 'MONTH').toUpperCase();
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new Error('Durasi paket harus berupa bilangan bulat positif');
+  }
   const next = new Date(date);
-  if (interval === 'YEARLY') next.setUTCFullYear(next.getUTCFullYear() + 1);
-  else next.setUTCMonth(next.getUTCMonth() + 1);
+  if (!Number.isFinite(next.getTime())) {
+    throw new Error('Tanggal mulai langganan tidak valid');
+  }
+  if (unit === 'DAY' || unit === 'WEEK') {
+    next.setUTCDate(next.getUTCDate() + count * (unit === 'WEEK' ? 7 : 1));
+  } else if (unit === 'MONTH' || unit === 'YEAR') {
+    const originalDay = next.getUTCDate();
+    const months = count * (unit === 'YEAR' ? 12 : 1);
+    if (!Number.isSafeInteger(months)) {
+      throw new Error('Durasi paket terlalu besar');
+    }
+    next.setUTCDate(1);
+    next.setUTCMonth(next.getUTCMonth() + months);
+    const lastDay = new Date(Date.UTC(
+      next.getUTCFullYear(),
+      next.getUTCMonth() + 1,
+      0
+    )).getUTCDate();
+    next.setUTCDate(Math.min(originalDay, lastDay));
+  } else {
+    throw new Error('Satuan durasi paket tidak valid');
+  }
+  if (!Number.isFinite(next.getTime())) {
+    throw new Error('Masa aktif paket berada di luar rentang tanggal yang didukung');
+  }
   return next;
 };
 
-const priceFor = (plan, interval) => {
+const priceFor = (plan, interval = 'MONTHLY') => {
   if (plan.is_free) return 0;
+  if (plan.price !== null && plan.price !== undefined) {
+    return Number(plan.price) || 0;
+  }
   return Number(interval === 'YEARLY' ? plan.price_yearly : plan.price_monthly) || 0;
 };
 
@@ -60,6 +91,9 @@ const loadPlanWithFeatures = async (planId) => {
     description: plan.description,
     status: String(plan.status).toLowerCase(),
     is_free: plan.is_free,
+    price: Number(plan.price ?? (plan.is_free ? 0 : plan.price_monthly ?? plan.price_yearly ?? 0)),
+    duration_value: Number(plan.duration_value) || 1,
+    duration_unit: String(plan.duration_unit || 'MONTH').toLowerCase(),
     price_monthly: plan.price_monthly === null ? null : Number(plan.price_monthly),
     price_yearly: plan.price_yearly === null ? null : Number(plan.price_yearly),
     max_active_events: plan.max_active_events,
@@ -75,6 +109,8 @@ const toSubscriptionDto = (row, plan, payment, pendingPayment = null) => ({
   plan_id: row.plan_id,
   status: String(row.status).toLowerCase(),
   billing_interval: row.billing_interval ? row.billing_interval.toLowerCase() : null,
+  duration_value: plan?.duration_value ?? 1,
+  duration_unit: plan?.duration_unit ?? 'month',
   starts_at: row.starts_at,
   ends_at: row.ends_at,
   auto_renew: row.auto_renew,
@@ -174,11 +210,18 @@ const subscribe = asyncHandler(async (req, res) => {
   const amount = priceFor(plan, interval);
   if (!plan.is_free && amount <= 0) {
     res.status(409);
-    throw new Error('Harga paket untuk interval ini belum ditetapkan');
+    throw new Error('Harga paket belum ditetapkan');
   }
 
   const now = new Date();
-  const endsAt = addInterval(now, interval);
+  const durationValue = Number(plan.duration_value) || 1;
+  const durationUnit = String(plan.duration_unit || (interval === 'YEARLY' ? 'YEAR' : 'MONTH')).toUpperCase();
+  const endsAt = addPlanDuration(now, durationValue, durationUnit);
+  const billingInterval = durationUnit === 'MONTH' && durationValue === 1
+    ? 'MONTHLY'
+    : durationUnit === 'YEAR' && durationValue === 1
+      ? 'YEARLY'
+      : null;
   const subscriptionStatus = amount === 0 ? 'ACTIVE' : 'PENDING_PAYMENT';
   const client = await pool.connect();
   let subscriptionId;
@@ -231,14 +274,14 @@ const subscribe = asyncHandler(async (req, res) => {
                starts_at = $3, ends_at = $4, updated_at = NOW()
            WHERE id = $5
            RETURNING id`,
-          [plan.id, interval, now.toISOString(), endsAt.toISOString(), activeSub.id]
+          [plan.id, billingInterval, now.toISOString(), endsAt.toISOString(), activeSub.id]
         );
         subscriptionId = updated.rows[0].id;
         await client.query(
           `INSERT INTO subscription_history
              (id, subscription_id, from_plan_id, to_plan_id, changed_by_id, reason, created_at)
            VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, NOW())`,
-          [subscriptionId, activeSub.plan_id, plan.id, req.user.id, `Ganti paket ke ${plan.name} (${interval})`]
+          [subscriptionId, activeSub.plan_id, plan.id, req.user.id, `Ganti paket ke ${plan.name} (${durationValue} ${durationUnit.toLowerCase()})`]
         );
       } else {
         const inserted = await client.query(
@@ -246,14 +289,14 @@ const subscribe = asyncHandler(async (req, res) => {
              (id, organizer_id, plan_id, status, billing_interval, starts_at, ends_at, auto_renew, created_at, updated_at)
            VALUES (gen_random_uuid(), $1, $2, 'ACTIVE', $3, $4, $5, false, NOW(), NOW())
            RETURNING id`,
-          [req.user.id, plan.id, interval, now.toISOString(), endsAt.toISOString()]
+          [req.user.id, plan.id, billingInterval, now.toISOString(), endsAt.toISOString()]
         );
         subscriptionId = inserted.rows[0].id;
         await client.query(
           `INSERT INTO subscription_history
              (id, subscription_id, to_plan_id, changed_by_id, reason, created_at)
            VALUES (gen_random_uuid(), $1, $2, $3, $4, NOW())`,
-          [subscriptionId, plan.id, req.user.id, `Langganan baru ${plan.name} (${interval})`]
+          [subscriptionId, plan.id, req.user.id, `Langganan baru ${plan.name} (${durationValue} ${durationUnit.toLowerCase()})`]
         );
       }
     } else if (pendingSub) {
@@ -263,14 +306,14 @@ const subscribe = asyncHandler(async (req, res) => {
              starts_at = $3, ends_at = $4, updated_at = NOW()
          WHERE id = $5
          RETURNING id`,
-        [plan.id, interval, now.toISOString(), endsAt.toISOString(), pendingSub.id]
+        [plan.id, billingInterval, now.toISOString(), endsAt.toISOString(), pendingSub.id]
       );
       subscriptionId = updated.rows[0].id;
       await client.query(
         `INSERT INTO subscription_history
            (id, subscription_id, from_plan_id, to_plan_id, changed_by_id, reason, created_at)
          VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, NOW())`,
-        [subscriptionId, pendingSub.plan_id, plan.id, req.user.id, `Checkout paket ${plan.name} (${interval})`]
+        [subscriptionId, pendingSub.plan_id, plan.id, req.user.id, `Checkout paket ${plan.name} (${durationValue} ${durationUnit.toLowerCase()})`]
       );
     } else {
       const inserted = await client.query(
@@ -278,14 +321,14 @@ const subscribe = asyncHandler(async (req, res) => {
            (id, organizer_id, plan_id, status, billing_interval, starts_at, ends_at, auto_renew, created_at, updated_at)
          VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, false, NOW(), NOW())
          RETURNING id`,
-        [req.user.id, plan.id, subscriptionStatus, interval, now.toISOString(), endsAt.toISOString()]
+        [req.user.id, plan.id, subscriptionStatus, billingInterval, now.toISOString(), endsAt.toISOString()]
       );
       subscriptionId = inserted.rows[0].id;
       await client.query(
         `INSERT INTO subscription_history
            (id, subscription_id, from_plan_id, to_plan_id, changed_by_id, reason, created_at)
          VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, NOW())`,
-        [subscriptionId, activeSub ? activeSub.plan_id : null, plan.id, req.user.id, `Checkout paket ${plan.name} (${interval})`]
+        [subscriptionId, activeSub ? activeSub.plan_id : null, plan.id, req.user.id, `Checkout paket ${plan.name} (${durationValue} ${durationUnit.toLowerCase()})`]
       );
     }
 
@@ -463,7 +506,9 @@ const simulateMySubscriptionPayment = asyncHandler(async (req, res) => {
     await client.query('BEGIN');
     const existingRes = await client.query(
       `SELECT sp.*, s.organizer_id, s.plan_id, s.billing_interval,
-              s.status AS subscription_status, pl.name AS plan_name
+              s.starts_at AS subscription_starts_at, s.ends_at AS subscription_ends_at,
+              s.status AS subscription_status, pl.name AS plan_name,
+              pl.duration_value, pl.duration_unit
        FROM subscription_payments sp
        JOIN subscriptions s ON s.id = sp.subscription_id
        LEFT JOIN plans pl ON pl.id = s.plan_id
@@ -514,7 +559,11 @@ const simulateMySubscriptionPayment = asyncHandler(async (req, res) => {
       );
       paymentRow = updatedPay.rows[0];
 
-      const endsAt = addInterval(now, current.billing_interval || 'MONTHLY');
+      const durationValue = Number(current.duration_value) || 1;
+      const durationUnit = String(
+        current.duration_unit || (current.billing_interval === 'YEARLY' ? 'YEAR' : 'MONTH')
+      ).toUpperCase();
+      const endsAt = addPlanDuration(now, durationValue, durationUnit);
       await client.query(
         `UPDATE subscriptions
          SET status = 'CANCELLED', auto_renew = false, updated_at = NOW()
@@ -635,6 +684,7 @@ const listAdminSubscriptions = asyncHandler(async (req, res) => {
   const rows = await query(
     `SELECT s.*, p.name AS organizer_name, p.email AS organizer_email,
             pl.name AS plan_name, pl.price_monthly, pl.price_yearly,
+            pl.price, pl.duration_value, pl.duration_unit,
             lp.amount AS last_payment_amount,
             COALESCE(lp.paid_at, lp.created_at) AS last_payment_date
      FROM subscriptions s
@@ -672,6 +722,9 @@ const listAdminSubscriptions = asyncHandler(async (req, res) => {
       organizer_email: r.organizer_email || '-',
       plan_id: r.plan_id,
       plan_name: r.plan_name || '-',
+      price: r.price != null ? Number(r.price) : null,
+      duration_value: Number(r.duration_value) || 1,
+      duration_unit: String(r.duration_unit || 'MONTH').toLowerCase(),
       status: String(r.status).toLowerCase(),
       billing_interval: r.billing_interval ? r.billing_interval.toLowerCase() : null,
       starts_at: r.starts_at,
@@ -945,4 +998,6 @@ module.exports = {
   extendAdminSubscription,
   loadPlanWithFeatures,
   toSubscriptionDto,
+  addPlanDuration,
+  priceFor,
 };

@@ -7,6 +7,13 @@ import '../../core/network/api_client.dart';
 import '../../models/admin/admin_package_model.dart';
 import 'admin_audit_log_service.dart';
 
+int _toInt(Object? value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value.trim()) ?? fallback;
+  return fallback;
+}
+
 class AdminPackageService {
   AdminPackageService._internal();
   static final AdminPackageService instance = AdminPackageService._internal();
@@ -20,13 +27,15 @@ class AdminPackageService {
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
-      priceMonthly: (json['price_monthly'] as num? ?? 0).toDouble(),
-      priceYearly: (json['price_yearly'] as num? ?? 0).toDouble(),
+      price: (json['price'] as num? ?? json['price_monthly'] as num? ?? 0)
+          .toDouble(),
+      durationValue: _toInt(json['duration_value'], 1),
+      durationUnit: json['duration_unit']?.toString().toLowerCase() ?? 'month',
       status: (json['status'] ?? 'active').toString().toLowerCase(),
       isFree: json['is_free'] == true,
-      maxActiveEvents: json['max_active_events'] as int? ?? 1,
-      maxTicketsPerEvent: json['max_tickets_per_event'] as int? ?? 100,
-      maxStaffPerEvent: json['max_staff_per_event'] as int? ?? 2,
+      maxActiveEvents: _toInt(json['max_active_events'], 1),
+      maxTicketsPerEvent: _toInt(json['max_tickets_per_event'], 100),
+      maxStaffPerEvent: _toInt(json['max_staff_per_event'], 2),
       hasAdvancedReports: features['has_advanced_reports'] == true || features['hasAdvancedReports'] == true,
       hasExportAttendees: features['has_export_attendees'] == true || features['hasExportAttendees'] == true,
       hasCustomBranding: features['has_custom_branding'] == true || features['hasCustomBranding'] == true,
@@ -42,8 +51,7 @@ class AdminPackageService {
       id: 'pkg-starter',
       name: 'Starter (Gratis)',
       description: 'Paket dasar gratis untuk penyelenggara komunitas pemula.',
-      priceMonthly: 0,
-      priceYearly: 0,
+      price: 0,
       status: 'active',
       isFree: true,
       maxActiveEvents: 2,
@@ -60,8 +68,7 @@ class AdminPackageService {
       id: 'pkg-pro',
       name: 'Professional',
       description: 'Paket menengah untuk event seminar, pameran, dan workshop profesional.',
-      priceMonthly: 299000,
-      priceYearly: 2990000,
+      price: 299000,
       status: 'active',
       isFree: false,
       maxActiveEvents: 10,
@@ -78,8 +85,7 @@ class AdminPackageService {
       id: 'pkg-enterprise',
       name: 'Enterprise Event',
       description: 'Solusi lengkap festival skala besar dengan multi-gate check-in tanpa batas.',
-      priceMonthly: 999000,
-      priceYearly: 9990000,
+      price: 999000,
       status: 'active',
       isFree: false,
       maxActiveEvents: 999,
@@ -96,8 +102,8 @@ class AdminPackageService {
       id: 'pkg-legacy',
       name: 'Early Bird Community (Arsip)',
       description: 'Paket lama khusus promosi rilis versi awal.',
-      priceMonthly: 99000,
-      priceYearly: 990000,
+      price: 99000,
+      durationUnit: 'year',
       status: 'archived',
       isFree: false,
       maxActiveEvents: 3,
@@ -141,8 +147,9 @@ class AdminPackageService {
       final body = {
         'name': package.name,
         'description': package.description,
-        'priceMonthly': package.priceMonthly,
-        'priceYearly': package.priceYearly,
+        'price': package.price,
+        'durationValue': package.durationValue,
+        'durationUnit': package.durationUnit.toUpperCase(),
         'status': package.status.toUpperCase(),
         'isFree': package.isFree,
         'maxActiveEvents': package.maxActiveEvents,
@@ -163,7 +170,7 @@ class AdminPackageService {
         action: 'PACKAGE_CREATED',
         entityType: 'PACKAGE',
         entityId: created.id,
-        details: 'Membuat paket layanan baru: "${created.name}" (Rp ${created.priceMonthly.toInt()}/bln).',
+        details: 'Membuat paket layanan baru: "${created.name}" (Rp ${created.price.toInt()} / ${created.durationLabel}).',
       );
       return created;
     }
@@ -177,7 +184,7 @@ class AdminPackageService {
       action: 'PACKAGE_CREATED',
       entityType: 'PACKAGE',
       entityId: package.id,
-      details: 'Membuat paket layanan baru: "${package.name}" (Rp ${package.priceMonthly.toInt()}/bln).',
+      details: 'Membuat paket layanan baru: "${package.name}" (Rp ${package.price.toInt()} / ${package.durationLabel}).',
     );
 
     return package;
@@ -194,8 +201,9 @@ class AdminPackageService {
       final body = {
         'name': package.name,
         'description': package.description,
-        'priceMonthly': package.priceMonthly,
-        'priceYearly': package.priceYearly,
+        'price': package.price,
+        'durationValue': package.durationValue,
+        'durationUnit': package.durationUnit.toUpperCase(),
         'status': package.status.toUpperCase(),
         'isFree': package.isFree,
         'maxActiveEvents': package.maxActiveEvents,
