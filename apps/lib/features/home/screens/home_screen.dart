@@ -54,10 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const BrandWordmark(fontSize: 20),
         actions: [
           IconButton(
-            icon: Icon(
-              Icons.notifications_outlined,
-              color: AppTheme.offBlack,
-            ),
+            icon: Icon(Icons.notifications_outlined, color: AppTheme.offBlack),
             tooltip: 'Notifikasi',
             onPressed: () {
               Navigator.of(context).push(
@@ -264,6 +261,67 @@ class _HomeScreenState extends State<HomeScreen> {
                             mainAxisExtent: 112,
                           ),
                       children: roleCards,
+                      children: [
+                        _buildRoleCard(
+                          context: context,
+                          title: 'Peserta',
+                          subtitle: 'Beli & Lihat Tiket QR',
+                          icon: Icons.confirmation_number_outlined,
+                          color: AppTheme.primaryColor,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const EventListScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        if (role == UserRole.organizer)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Penyelenggara',
+                            subtitle: 'Kelola Event & Staf',
+                            icon: Icons.business_center_outlined,
+                            color: AppTheme.primaryDarkColor,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.organizerDashboard),
+                          ),
+                        if (role == UserRole.staff ||
+                            role == UserRole.organizer)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Staf Check-in',
+                            subtitle: 'Pemindai QR Tiket',
+                            icon: Icons.qr_code_scanner,
+                            color: AppTheme.successColor,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.staffDashboard),
+                          ),
+                        if (role == UserRole.admin)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Admin Platform',
+                            subtitle: 'Moderasi & Laporan',
+                            icon: Icons.admin_panel_settings_outlined,
+                            color: AppTheme.offBlack,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.adminDashboard),
+                          ),
+                        if (!isAuthenticated)
+                          _buildRoleCard(
+                            context: context,
+                            title: 'Masuk Akun',
+                            subtitle: 'Login Penyelenggara & Staf',
+                            icon: Icons.login,
+                            color: AppTheme.offBlack,
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.login),
+                          ),
+                      ],
                     ),
                   );
                 },
@@ -412,7 +470,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
 }
 
 /// Kerangka bagian "Event Pilihan" saat daftar event sedang dimuat.
@@ -429,8 +486,7 @@ class _FeaturedEventsSkeleton extends StatelessWidget {
       label: 'Memuat event pilihan',
       child: Column(
         children: <Widget>[
-          for (var index = 0; index < 2; index++)
-            const SkeletonEventCard(),
+          for (var index = 0; index < 2; index++) const SkeletonEventCard(),
         ],
       ),
     );
