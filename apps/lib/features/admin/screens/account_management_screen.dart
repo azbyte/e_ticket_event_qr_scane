@@ -1,4 +1,4 @@
-/// Account management screen (admin) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â PRD sections 6.4, 7.6, FR-87, FR-88.
+/// Account management screen (admin) — PRD sections 6.4, 7.6, FR-87, FR-88.
 ///
 /// Management of Platform Users (Organizers & Participants), status suspension
 /// with mandatory reason recording, and simulated audit logging.
@@ -707,8 +707,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               if (item.role == 'organizer')
                 _buildInfoLine(
                   Icons.domain,
-                  'Penyelenggara: ${item.organizationName ?? "-"} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Paket: '
-                  '${item.activePlan ?? "Free"} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Event: ${item.eventCount}',
+                  'Penyelenggara: ${item.organizationName ?? "-"} • Paket: '
+                  '${item.activePlan ?? "Free"} • Event: ${item.eventCount}',
                 )
               else if (item.role == 'attendee')
                 _buildInfoLine(

@@ -1,7 +1,7 @@
-/// Halaman penerimaan undangan panitia (`/invite/:token`) â€” D2-2.
+/// Halaman penerimaan undangan panitia (`/invite/:token`) — D2-2.
 ///
-/// Alur: pratinjau undangan (`GET /api/invitations/:token`) â†’ tombol terima
-/// (`POST /api/invitations/:token/accept`) â†’ arahkan ke workspace staf event.
+/// Alur: pratinjau undangan (`GET /api/invitations/:token`) → tombol terima
+/// (`POST /api/invitations/:token/accept`) → arahkan ke workspace staf event.
 /// Email akun harus cocok dengan email undangan; backend yang memutuskan dan
 /// menolak dengan 403 bila tidak cocok.
 library;

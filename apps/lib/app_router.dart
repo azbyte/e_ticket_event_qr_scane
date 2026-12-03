@@ -12,6 +12,7 @@ import 'features/admin/screens/admin_profile_screen.dart';
 import 'features/admin/screens/admin_settings_screen.dart';
 import 'features/admin/screens/audit_log_screen.dart';
 import 'features/admin/screens/event_moderation_screen.dart';
+import 'features/admin/screens/package_form_screen.dart';
 import 'features/admin/screens/package_management_screen.dart';
 import 'features/admin/screens/report_management_screen.dart';
 import 'features/admin/screens/subscription_management_screen.dart';
@@ -163,6 +164,9 @@ class AppRouter {
       case AppRoutes.adminPackages:
         page = const PackageManagementScreen();
         break;
+      case AppRoutes.adminPackageCreate:
+        page = const PackageFormScreen();
+        break;
       case AppRoutes.adminSubscriptions:
         page = const SubscriptionManagementScreen();
         break;
@@ -185,7 +189,12 @@ class AppRouter {
         page = const TicketListScreen();
         break;
       default:
-        if (parts.length == 2 && parts[0] == 'events') {
+        if (parts.length == 4 &&
+            parts[0] == 'admin' &&
+            parts[1] == 'packages' &&
+            parts[3] == 'edit') {
+          page = PackageEditScreen(packageId: parts[2]);
+        } else if (parts.length == 2 && parts[0] == 'events') {
           page = EventDetailScreen(eventId: parts[1]);
         } else if (parts.length == 2 && parts[0] == 'tickets') {
           page = TicketDetailScreen(ticketId: parts[1]);

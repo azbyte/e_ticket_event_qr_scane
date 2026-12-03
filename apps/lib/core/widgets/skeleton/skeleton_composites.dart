@@ -333,6 +333,7 @@ class SkeletonStatCard extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         const SkeletonBox(width: 34, height: 34, radius: 10),
         const SizedBox(height: 10),

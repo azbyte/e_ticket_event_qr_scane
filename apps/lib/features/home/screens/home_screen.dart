@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
+import '../../../core/widgets/brand_wordmark.dart';
 import '../../../core/widgets/skeleton/skeleton.dart';
 import '../../../models/user/user_role.dart';
 import '../../../providers/auth_provider.dart';
@@ -45,13 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: AppTheme.subtleGray),
         ),
-        title: Text(
-          'E-Ticket Event',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: AppTheme.offBlack,
-          ),
-        ),
+        title: const BrandWordmark(fontSize: 20),
         actions: [
           IconButton(
             icon: Icon(
@@ -153,9 +148,8 @@ class _HomeScreenState extends State<HomeScreen> {
               // 2. ROLE PORTALS (4 ROLES ACCESS)
               // -------------------------------------------------------------
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       'Akses Portal',
@@ -163,8 +157,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         fontSize: AppTheme.fontSizeCardHeading,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.offBlack,
+                    Expanded(
+                      child: Text(
+                        'Pilih Mode Pengguna',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCardHeading,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.offBlack,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Text(
                       'Sesuai Peran',
                       style: TextStyle(
@@ -182,6 +187,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   final role = auth?.user?.role;
                   final isAuthenticated = auth?.isAuthenticated ?? false;
                   final roleCards = <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: GridView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        // Tinggi kartu tetap agar isi (avatar, judul, keterangan)
+                        // selalu muat di layar sempit; rasio aspek membuat kartu
+                        // memendek dan teks terpotong pada lebar 320 dp.
+                        mainAxisExtent: 112,
+                      ),
+                  children: [
                     _buildRoleCard(
                       context: context,
                       title: 'Peserta',
@@ -268,15 +289,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   vertical: 8,
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Event Pilihan',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeCardHeading,
-                        fontWeight: FontWeight.w600,
+                    const Expanded(
+                      child: Text(
+                        'Event Pilihan',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCardHeading,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).push(

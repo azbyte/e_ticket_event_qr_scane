@@ -1,3 +1,4 @@
+/// Organizer packages and subscription management service (PRD section 4.11, FR-76–79).
 /// Organizer packages and subscription management service (PRD section 4.11, FR-76..79).
 ///
 /// Provides plan overview, tier quotas/limits, subscription status tracking,
@@ -23,15 +24,51 @@ int _toInt(Object? value, [int fallback = 0]) {
   return fallback;
 }
 
+String _formatCurrency(double amount) {
+  final whole = amount.truncate().toString().replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (match) => '${match[1]}.',
+  );
+  final cents = (amount - amount.truncate()).abs().toStringAsFixed(2).substring(2);
+  return 'Rp $whole${cents == '00' ? '' : ',$cents'}';
+}
+
+String _featureLabel(String key) {
+  const knownLabels = <String, String>{
+    'has_advanced_reports': 'Laporan lanjutan',
+    'has_export_attendees': 'Ekspor data peserta',
+    'has_custom_branding': 'Kustomisasi branding',
+    'has_analytics': 'Analitik dan grafik',
+  };
+  final known = knownLabels[key.toLowerCase()];
+  if (known != null) return known;
+  final readable = key
+      .replaceAllMapped(
+        RegExp(r'([a-z0-9])([A-Z])'),
+        (match) => '${match[1]} ${match[2]}',
+      )
+      .replaceAll(RegExp(r'[_-]+'), ' ')
+      .replaceFirst(RegExp(r'^has\s*'), '')
+      .trim();
+  return readable
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
+      .join(' ');
+}
+
 class OrganizerPlanModel {
   final String id;
   final String name;
   final String badge;
-  final double priceMonthly;
-  final String priceDescription;
+  final String description;
+  final double price;
+  final int durationValue;
+  final String durationUnit;
   final List<String> features;
   final int maxActiveEvents;
   final int maxTicketsPerEvent;
+  final int maxStaffPerEvent;
   final bool allowExport;
   final bool allowCustomBranding;
   final bool isCurrent;
@@ -40,15 +77,31 @@ class OrganizerPlanModel {
     required this.id,
     required this.name,
     required this.badge,
-    required this.priceMonthly,
-    required this.priceDescription,
+    this.description = '',
+    required this.price,
+    this.durationValue = 1,
+    this.durationUnit = 'month',
     required this.features,
     required this.maxActiveEvents,
     required this.maxTicketsPerEvent,
+    this.maxStaffPerEvent = 0,
     required this.allowExport,
     required this.allowCustomBranding,
     this.isCurrent = false,
   });
+
+  String get durationLabel {
+    final unit = switch (durationUnit.toLowerCase()) {
+      'day' => 'hari',
+      'week' => 'minggu',
+      'year' => 'tahun',
+      _ => 'bulan',
+    };
+    return '$durationValue $unit';
+  }
+
+  String get priceDescription =>
+      price <= 0 ? 'Gratis / $durationLabel' : '${_formatCurrency(price)} / $durationLabel';
 
   factory OrganizerPlanModel.fromJson(Map<String, dynamic> p) {
     final rawFeatures = p['features'];
@@ -62,25 +115,34 @@ class OrganizerPlanModel {
     if (p['max_tickets_per_event'] != null) {
       featureList.add('Maksimal ${p['max_tickets_per_event']} tiket/event');
     }
-    for (final e in featuresMap.entries) {
-      featureList.add('${e.key}: ${e.value}');
+    if (p['max_staff_per_event'] != null) {
+      featureList.add('Maksimal ${p['max_staff_per_event']} staf/event');
     }
-    final monthly = _toDouble(p['price_monthly']);
-    final isFree = p['is_free'] == true || monthly <= 0;
+    for (final e in featuresMap.entries) {
+      if (e.value == true) {
+        featureList.add(_featureLabel(e.key));
+      } else if (e.value is String || e.value is num) {
+        final value = e.value.toString().trim();
+        if (value.isNotEmpty) {
+          featureList.add('${_featureLabel(e.key)}: $value');
+        }
+      }
+    }
+    final price = _toDouble(p['price'], _toDouble(p['price_monthly']));
+    final isFree = p['is_free'] == true;
     final rawDesc = p['description']?.toString().trim() ?? '';
     return OrganizerPlanModel(
       id: p['id']?.toString() ?? '',
       name: p['name']?.toString() ?? '',
       badge: isFree ? 'Dasar' : 'Pro',
-      priceMonthly: monthly,
-      priceDescription: rawDesc.isNotEmpty
-          ? rawDesc
-          : (isFree ? 'Gratis' : 'Rp ${monthly.toInt()} / bulan'),
-      features: featureList.isNotEmpty
-          ? featureList
-          : const <String>['Fitur standar platform'],
+      description: rawDesc,
+      price: price,
+      durationValue: _toInt(p['duration_value'], 1),
+      durationUnit: p['duration_unit']?.toString().toLowerCase() ?? 'month',
+      features: featureList,
       maxActiveEvents: _toInt(p['max_active_events'], 1),
       maxTicketsPerEvent: _toInt(p['max_tickets_per_event'], 100),
+      maxStaffPerEvent: _toInt(p['max_staff_per_event']),
       allowExport: featuresMap['has_export_attendees'] == true,
       allowCustomBranding: featuresMap['has_custom_branding'] == true,
     );
@@ -169,6 +231,7 @@ class OrganizerSubscriptionModel {
   final DateTime startDate;
   final DateTime endDate;
   final bool autoRenew;
+  final OrganizerPlanModel? planDetails;
   final SubscriptionPaymentModel? latestPayment;
   final SubscriptionPaymentModel? pendingPayment;
 
@@ -181,12 +244,16 @@ class OrganizerSubscriptionModel {
     required this.startDate,
     required this.endDate,
     this.autoRenew = true,
+    this.planDetails,
     this.latestPayment,
     this.pendingPayment,
   });
 
   factory OrganizerSubscriptionModel.fromJson(Map<String, dynamic> s) {
     final planObj = s['plan'];
+    final planDetails = planObj is Map
+        ? OrganizerPlanModel.fromJson(Map<String, dynamic>.from(planObj))
+        : null;
     final resolvedPlanName = (planObj is Map ? planObj['name']?.toString() : null) ??
         s['plan_name']?.toString() ??
         s['planName']?.toString() ??
@@ -221,6 +288,7 @@ class OrganizerSubscriptionModel {
       startDate: startParsed ?? DateTime.now(),
       endDate: endParsed ?? DateTime.now().add(const Duration(days: 30)),
       autoRenew: s['auto_renew'] == true || s['autoRenew'] == true,
+      planDetails: planDetails,
       latestPayment: rawLatest is Map
           ? SubscriptionPaymentModel.fromJson(
               Map<String, dynamic>.from(rawLatest),
@@ -242,6 +310,7 @@ class OrganizerSubscriptionModel {
     DateTime? startDate,
     DateTime? endDate,
     bool? autoRenew,
+    OrganizerPlanModel? planDetails,
     SubscriptionPaymentModel? latestPayment,
     SubscriptionPaymentModel? pendingPayment,
     bool clearPendingPayment = false,
@@ -255,6 +324,7 @@ class OrganizerSubscriptionModel {
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       autoRenew: autoRenew ?? this.autoRenew,
+      planDetails: planDetails ?? this.planDetails,
       latestPayment: latestPayment ?? this.latestPayment,
       pendingPayment:
           clearPendingPayment ? null : (pendingPayment ?? this.pendingPayment),
@@ -387,16 +457,15 @@ class OrganizerPlansService {
       id: 'plan-free',
       name: 'Starter (Gratis)',
       badge: 'Dasar',
-      priceMonthly: 0,
-      priceDescription: 'Gratis untuk komunitas awal',
+      description: 'Paket dasar gratis untuk penyelenggara komunitas pemula.',
+      price: 0,
       features: [
         'Maksimal 2 event aktif sekaligus',
         'Hingga 100 tiket per event',
-        'Verifikasi QR scanner online',
-        'Dukungan email standar',
       ],
       maxActiveEvents: 2,
       maxTicketsPerEvent: 100,
+      maxStaffPerEvent: 2,
       allowExport: false,
       allowCustomBranding: false,
     ),
@@ -404,18 +473,19 @@ class OrganizerPlansService {
       id: 'plan-pro',
       name: 'Professional',
       badge: 'Populer',
-      priceMonthly: 299000,
-      priceDescription: 'Rp 299.000 / bulan (simulasi demo)',
+      description: 'Paket menengah untuk event profesional.',
+      price: 299000,
       features: [
         'Hingga 10 event aktif sekaligus',
         'Hingga 2.000 tiket per event',
-        'Verifikasi QR offline & sinkronisasi batch',
-        'Ekspor data peserta ke format CSV',
-        'Manajemen tim hingga 15 staf panitia',
-        'Dukungan prioritas 24 jam',
+        'Laporan lanjutan',
+        'Ekspor data peserta',
+        'Kustomisasi branding',
+        'Analitik dan grafik',
       ],
       maxActiveEvents: 10,
       maxTicketsPerEvent: 2000,
+      maxStaffPerEvent: 15,
       allowExport: true,
       allowCustomBranding: true,
       isCurrent: true,
@@ -424,17 +494,19 @@ class OrganizerPlansService {
       id: 'plan-enterprise',
       name: 'Enterprise Event',
       badge: 'Skala Besar',
-      priceMonthly: 999000,
-      priceDescription: 'Rp 999.000 / bulan (simulasi demo)',
+      description: 'Paket untuk event skala besar.',
+      price: 999000,
       features: [
         'Event aktif tanpa batas',
         'Kuota tiket tanpa batas',
-        'Multi-gate scanner & staf unlimited',
-        'Ekspor lanjutan & analitik kustom',
-        'Manajer akun khusus platform',
+        'Laporan lanjutan',
+        'Ekspor data peserta',
+        'Kustomisasi branding',
+        'Analitik dan grafik',
       ],
       maxActiveEvents: 999,
       maxTicketsPerEvent: 999999,
+      maxStaffPerEvent: 999,
       allowExport: true,
       allowCustomBranding: true,
     ),
@@ -481,6 +553,38 @@ class OrganizerPlansService {
 
   static final Map<String, String> _mockPendingPlanIds = <String, String>{};
 
+  DateTime _mockEndDate(DateTime start, OrganizerPlanModel plan) {
+    final unit = plan.durationUnit.toLowerCase();
+    if (unit == 'day') return start.add(Duration(days: plan.durationValue));
+    if (unit == 'week') return start.add(Duration(days: plan.durationValue * 7));
+    final monthCount = plan.durationValue * (unit == 'year' ? 12 : 1);
+    final firstOfTargetMonth = DateTime(
+      start.year,
+      start.month + monthCount,
+      1,
+      start.hour,
+      start.minute,
+      start.second,
+      start.millisecond,
+      start.microsecond,
+    );
+    final lastDay = DateTime(
+      firstOfTargetMonth.year,
+      firstOfTargetMonth.month + 1,
+      0,
+    ).day;
+    return DateTime(
+      firstOfTargetMonth.year,
+      firstOfTargetMonth.month,
+      start.day > lastDay ? lastDay : start.day,
+      start.hour,
+      start.minute,
+      start.second,
+      start.millisecond,
+      start.microsecond,
+    );
+  }
+
   /// Gets list of all available tiers.
   Future<List<OrganizerPlanModel>> getAvailablePlans() async {
     if (_useApi) {
@@ -513,14 +617,11 @@ class OrganizerPlansService {
   }
 
   /// Subscribes or initiates upgrade checkout for a plan.
-  Future<SubscribePlanResult> subscribePlan(
-    String newPlanId, {
-    String billingInterval = 'MONTHLY',
-  }) async {
+  Future<SubscribePlanResult> subscribePlan(String newPlanId) async {
     if (_useApi) {
       final res = await _client.post(
         '/subscriptions',
-        body: {'planId': newPlanId, 'billingInterval': billingInterval},
+        body: {'planId': newPlanId},
       );
       final rawSub = res['subscription'];
       final rawPay = res['payment'];
@@ -554,7 +655,7 @@ class OrganizerPlansService {
     final trxId = 'pay-sub-${now.millisecondsSinceEpoch}';
     final invoiceNumber = 'INV-SUB-${now.millisecondsSinceEpoch}';
 
-    if (selected.priceMonthly <= 0) {
+    if (selected.price <= 0) {
       _currentSubscription = OrganizerSubscriptionModel(
         id: 'sub-${now.millisecondsSinceEpoch}',
         organizerId: 'org-001',
@@ -562,7 +663,7 @@ class OrganizerPlansService {
         planName: selected.name,
         status: 'active',
         startDate: now,
-        endDate: now.add(const Duration(days: 30)),
+        endDate: _mockEndDate(now, selected),
         autoRenew: false,
       );
       final paid = SubscriptionPaymentModel(
@@ -603,7 +704,7 @@ class OrganizerPlansService {
       subscriptionId: 'sub-pending-${now.millisecondsSinceEpoch}',
       invoiceNumber: invoiceNumber,
       planName: selected.name,
-      amount: selected.priceMonthly,
+      amount: selected.price,
       paymentMethod: 'Virtual Account (Simulasi)',
       status: 'pending',
       paymentReference: 'SUB-$invoiceNumber',
@@ -624,7 +725,7 @@ class OrganizerPlansService {
         subscriptionId: pendingPay.subscriptionId,
         invoiceNumber: invoiceNumber,
         planName: selected.name,
-        amount: selected.priceMonthly,
+        amount: selected.price,
         paymentMethod: 'Virtual Account (Simulasi)',
         status: 'pending',
         transactionDate: now,
@@ -747,7 +848,7 @@ class OrganizerPlansService {
         planName: targetPlan.name,
         status: 'active',
         startDate: now,
-        endDate: now.add(const Duration(days: 30)),
+        endDate: _mockEndDate(now, targetPlan),
         autoRenew: false,
       );
     } else {

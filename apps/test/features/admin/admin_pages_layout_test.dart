@@ -3,6 +3,7 @@ import 'package:e_ticket_event_qr_scane/features/admin/screens/account_managemen
 import 'package:e_ticket_event_qr_scane/features/admin/screens/admin_settings_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/audit_log_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/event_moderation_screen.dart';
+import 'package:e_ticket_event_qr_scane/features/admin/screens/package_form_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/package_management_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/report_management_screen.dart';
 import 'package:e_ticket_event_qr_scane/features/admin/screens/subscription_management_screen.dart';
@@ -57,6 +58,7 @@ final Map<String, Widget> _pages = <String, Widget>{
   'moderasi': EventModerationScreen(repository: _StubEventRepository()),
   'bantuan': ReportManagementScreen(reportProvider: _StubReportProvider()),
   'paket': const PackageManagementScreen(),
+  'form paket': const PackageFormScreen(),
   'langganan': const SubscriptionManagementScreen(),
   'transaksi': const TransactionRevenueScreen(),
   'audit': const AuditLogScreen(),

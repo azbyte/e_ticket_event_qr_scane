@@ -9,6 +9,7 @@ const {
   getMySubscriptionPayment,
   simulateMySubscriptionPayment,
   listAdminSubscriptions,
+  addPlanDuration,
 } = require('../src/controllers/subscriptionController');
 
 const createResponse = () => ({
@@ -76,6 +77,9 @@ test('subscribe paket berbayar membuat invoice PENDING_PAYMENT dengan nomor VA s
             name: 'Professional',
             status: 'ACTIVE',
             is_free: false,
+            price: '299000',
+            duration_value: 3,
+            duration_unit: 'MONTH',
             price_monthly: '299000',
             price_yearly: '2990000',
           },
@@ -154,6 +158,13 @@ test('subscribe paket berbayar membuat invoice PENDING_PAYMENT dengan nomor VA s
   assert.equal(res.body.payment_status, 'pending_payment');
   assert.equal(res.body.payment.status, 'pending');
   assert.equal(res.body.payment.amount, 299000);
+  const insertedSubscription = txQueries.find((q) =>
+    q.sql.startsWith('INSERT INTO subscriptions')
+  );
+  assert.equal(
+    new Date(insertedSubscription.params[5]).toISOString(),
+    addPlanDuration(new Date(insertedSubscription.params[4]), 3, 'MONTH').toISOString()
+  );
   assert.match(res.body.payment.virtual_account_number, /^88\d{14}$/);
   assert.equal(res.body.subscription.status, 'active');
   assert.equal(res.body.subscription.pending_payment.id, 'pay-sub-1');
@@ -188,6 +199,8 @@ test('simulateMySubscriptionPayment mengaktifkan paket dan mencatat platform_tra
               billing_interval: 'MONTHLY',
               subscription_status: 'PENDING_PAYMENT',
               plan_name: 'Professional',
+              duration_value: 3,
+              duration_unit: 'MONTH',
             },
           ],
         };
@@ -260,7 +273,33 @@ test('simulateMySubscriptionPayment mengaktifkan paket dan mencatat platform_tra
   assert.equal(res.body.subscription.status, 'active');
   assert.equal(res.body.subscription.plan.name, 'Professional');
   assert.ok(txQueries.some((q) => q.sql.includes('INSERT INTO platform_transactions')));
+  const activation = txQueries.find((q) =>
+    q.sql.includes("SET status = 'ACTIVE', starts_at")
+  );
+  assert.equal(
+    new Date(activation.params[1]).toISOString(),
+    addPlanDuration(new Date(activation.params[0]), 3, 'MONTH').toISOString()
+  );
   assert.ok(txQueries.some((q) => q.sql.includes("SET status = 'ACTIVE'")));
+});
+
+test('addPlanDuration mendukung hari, minggu, bulan, tahun, dan akhir bulan', () => {
+  assert.equal(
+    addPlanDuration(new Date('2026-01-31T12:00:00.000Z'), 1, 'MONTH').toISOString(),
+    '2026-02-28T12:00:00.000Z'
+  );
+  assert.equal(
+    addPlanDuration(new Date('2026-12-03T00:00:00.000Z'), 3, 'MONTH').toISOString(),
+    '2027-03-03T00:00:00.000Z'
+  );
+  assert.equal(
+    addPlanDuration(new Date('2026-12-03T00:00:00.000Z'), 2, 'WEEK').toISOString(),
+    '2026-12-17T00:00:00.000Z'
+  );
+  assert.equal(
+    addPlanDuration(new Date('2026-12-03T00:00:00.000Z'), 1, 'YEAR').toISOString(),
+    '2027-12-03T00:00:00.000Z'
+  );
 });
 
 test('simulateMySubscriptionPayment menolak akses organizer lain (403) dan mencatat FAILED saat simulasi gagal', async (t) => {

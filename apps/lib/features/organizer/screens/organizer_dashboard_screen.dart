@@ -81,7 +81,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
   /// Daftar yang ditampilkan: seluruh event hasil filter nama saat mencari,
   /// atau ringkasan terbaru saat kolom pencarian kosong.
   ///
-  /// Penyaringan hanya membaca data di memori â€” tidak ada perubahan, penghapusan,
+  /// Penyaringan hanya membaca data di memori — tidak ada perubahan, penghapusan,
   /// atau permintaan tulis ke backend.
   List<Map<String, dynamic>> get _visibleEvents {
     final query = _searchQuery.trim().toLowerCase();
@@ -276,12 +276,12 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
                   // permukaan yang sama dengan kartu di bawahnya.
                   const SizedBox(height: 16),
                   _buildSearchField(),
-                  // Jarak kolom pencarian â†’ judul seksi.
+                  // Jarak kolom pencarian → judul seksi.
                   const SizedBox(height: 16),
                   _buildEventSectionHeader(
                     showInlineCreateButton: showInlineCreateButton,
                   ),
-                  // Jarak judul seksi â†’ kartu pertama (referensi ~14 dp).
+                  // Jarak judul seksi → kartu pertama (referensi ~14 dp).
                   const SizedBox(height: 10),
                   if (_visibleEvents.isEmpty)
                     if (_isSearching)
@@ -336,7 +336,7 @@ class _OrganizerDashboardScreenState extends State<OrganizerDashboardScreen> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            // Ilustrasi tiket mengikuti referensi (Â± 120 dp) dan digambar
+            // Ilustrasi tiket mengikuti referensi (± 120 dp) dan digambar
             // absolut di kanan sebagai ornamen, sehingga hanya sebagian
             // lebarnya yang perlu disisakan untuk teks. Kolom teks jadi selebar
             // referensi (~229 dp) dan deskripsi tetap dua baris.
@@ -972,7 +972,7 @@ class _EventMetric extends StatelessWidget {
 /// Pill yang terlihat 30 dp (sedikit lebih kecil dari sebelumnya) dipusatkan di
 /// dalam area sentuh 44 dp. Karena area sentuh mengisi seluruh ruang antara
 /// divider dan tepi bawah kartu, jarak pill ke divider dan ke tepi bawah kartu
-/// otomatis sama besar â€” tombol duduk tepat di tengah area footer tanpa
+/// otomatis sama besar — tombol duduk tepat di tengah area footer tanpa
 /// mengubah ukuran kartu maupun informasi jumlah tiket/peserta.
 class _ManageEventButton extends StatelessWidget {
   const _ManageEventButton({required this.onPressed});
@@ -1036,7 +1036,7 @@ class _ManageEventButton extends StatelessWidget {
   }
 }
 
-/// Extended FAB `Tambah Acara` dengan gradasi hitam â†’ oranye.
+/// Extended FAB `Tambah Acara` dengan gradasi hitam → oranye.
 ///
 /// Memakai [AppTheme.actionGradient] agar identitas tombol utama konsisten
 /// dengan halaman lain. Callback pembuatan event diteruskan apa adanya.
