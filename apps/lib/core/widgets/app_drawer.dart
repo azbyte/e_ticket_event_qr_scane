@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../features/admin/tabs/admin_tab_controller.dart';
-import '../../features/auth/screens/login_screen.dart';
-import '../../features/auth/screens/register_screen.dart';
 import '../../features/events/screens/event_list_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/notifications/screens/notification_list_screen.dart';
 import '../../features/orders/screens/order_list_screen.dart';
-import '../../features/organizer/tabs/organizer_tab_controller.dart';
 import '../../features/reports/screens/report_form_screen.dart';
-import '../../features/staff/screens/staff_dashboard_screen.dart';
 import '../../features/tickets/screens/ticket_list_screen.dart';
+import '../../models/user/user_role.dart';
+import '../../providers/auth_provider.dart';
+import '../../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import 'theme_mode_toggle.dart';
 
-/// Navigation Drawer providing access to all 4 platform roles and core features.
+/// Navigation Drawer yang menyaring portal sesuai peran aktif dan mengarahkan
+/// rute portal lewat [AppRoutes] agar [AppRouter] guard tetap berlaku.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -23,50 +22,76 @@ class AppDrawer extends StatelessWidget {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
+  void _navigateToNamed(BuildContext context, String routeName) {
+    final navigator = Navigator.of(context);
+    navigator.pop(); // close drawer
+    navigator.pushNamed(routeName);
+  }
+
+  Future<void> _logout(BuildContext context, AuthProvider auth) async {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    await auth.logout();
+    if (navigator.mounted) {
+      navigator.pushNamedAndRemoveUntil(AppRoutes.initial, (_) => false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final auth = AuthProvider.maybeOf(context);
+    final role = auth?.user?.role;
+    final isAuthenticated = auth?.isAuthenticated ?? false;
+    final showOrganizerPortal = role == UserRole.organizer;
+    final showStaffPortal =
+        role == UserRole.staff || role == UserRole.organizer;
+    final showAdminPortal = role == UserRole.admin;
     return Drawer(
       backgroundColor: AppTheme.pureWhite,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          DrawerHeader(
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
             decoration: BoxDecoration(
               color: AppTheme.offBlack,
               border: Border(
                 bottom: BorderSide(color: AppTheme.primaryColor, width: 3),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppTheme.primaryColor,
-                  child: Icon(
-                    Icons.qr_code_scanner,
-                    color: Colors.white,
-                    size: 24,
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppTheme.primaryColor,
+                    child: const Icon(
+                      Icons.qr_code_scanner,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
-                ),
-                SizedBox(height: 10),
-                Text(
-                  'E-Ticket QR Scanner',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: AppTheme.fontSizeCardHeading,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(height: 10),
+                  const Text(
+                    'E-Ticket QR Scanner',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: AppTheme.fontSizeCardHeading,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                Text(
-                  'Platform Manajemen & Tiket Acara',
-                  style: TextStyle(
-                    color: AppTheme.ashGray,
-                    fontSize: AppTheme.fontSizeLabel,
+                  Text(
+                    'Platform Manajemen & Tiket Acara',
+                    style: TextStyle(
+                      color: AppTheme.ashGray,
+                      fontSize: AppTheme.fontSizeLabel,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
 
@@ -118,47 +143,54 @@ class AppDrawer extends StatelessWidget {
             onTap: () => _navigateTo(context, const ReportFormScreen()),
           ),
 
-          Divider(color: AppTheme.subtleGray),
+          if (showOrganizerPortal) ...[
+            Divider(color: AppTheme.subtleGray),
 
-          // PENYELENGGARA SECTION
-          _buildSectionHeader('PENYELENGGARA / ORGANIZER'),
-          ListTile(
-            leading: Icon(
-              Icons.business_center_outlined,
-              color: AppTheme.primaryColor,
+            // PENYELENGGARA SECTION
+            _buildSectionHeader('PENYELENGGARA / ORGANIZER'),
+            ListTile(
+              leading: Icon(
+                Icons.business_center_outlined,
+                color: AppTheme.primaryColor,
+              ),
+              title: const Text('Portal Penyelenggara'),
+              subtitle: const Text('Dashboard, Event, Peserta & Staf'),
+              onTap: () =>
+                  _navigateToNamed(context, AppRoutes.organizerDashboard),
             ),
-            title: const Text('Portal Penyelenggara'),
-            subtitle: const Text('Dashboard, Event, Peserta & Staf'),
-            onTap: () => _navigateTo(context, const OrganizerTabController()),
-          ),
+          ],
 
-          Divider(color: AppTheme.subtleGray),
+          if (showStaffPortal) ...[
+            Divider(color: AppTheme.subtleGray),
 
-          // STAF CHECK-IN SECTION
-          _buildSectionHeader('STAF EVENT / CHECK-IN'),
-          ListTile(
-            leading: Icon(
-              Icons.qr_code_scanner,
-              color: AppTheme.successColor,
+            // STAF CHECK-IN SECTION
+            _buildSectionHeader('STAF EVENT / CHECK-IN'),
+            ListTile(
+              leading: Icon(
+                Icons.qr_code_scanner,
+                color: AppTheme.successColor,
+              ),
+              title: const Text('Portal Staf & Scanner'),
+              subtitle: const Text('Scan QR & Riwayat Check-In'),
+              onTap: () => _navigateToNamed(context, AppRoutes.staffDashboard),
             ),
-            title: const Text('Portal Staf & Scanner'),
-            subtitle: const Text('Scan QR & Riwayat Check-In'),
-            onTap: () => _navigateTo(context, const StaffDashboardScreen()),
-          ),
+          ],
 
-          Divider(color: AppTheme.subtleGray),
+          if (showAdminPortal) ...[
+            Divider(color: AppTheme.subtleGray),
 
-          // ADMIN SECTION
-          _buildSectionHeader('ADMINISTRATOR PLATFORM'),
-          ListTile(
-            leading: Icon(
-              Icons.admin_panel_settings_outlined,
-              color: AppTheme.offBlack,
+            // ADMIN SECTION
+            _buildSectionHeader('ADMINISTRATOR PLATFORM'),
+            ListTile(
+              leading: Icon(
+                Icons.admin_panel_settings_outlined,
+                color: AppTheme.offBlack,
+              ),
+              title: const Text('Portal Admin'),
+              subtitle: const Text('Moderasi Event & Laporan Kendala'),
+              onTap: () => _navigateToNamed(context, AppRoutes.adminDashboard),
             ),
-            title: const Text('Portal Admin'),
-            subtitle: const Text('Moderasi Event & Laporan Kendala'),
-            onTap: () => _navigateTo(context, const AdminTabController()),
-          ),
+          ],
 
           Divider(color: AppTheme.subtleGray),
 
@@ -181,19 +213,29 @@ class AppDrawer extends StatelessWidget {
             title: const Text('Notifikasi'),
             onTap: () => _navigateTo(context, const NotificationListScreen()),
           ),
-          ListTile(
-            leading: Icon(Icons.login, color: AppTheme.slateGray),
-            title: const Text('Masuk (Login)'),
-            onTap: () => _navigateTo(context, const LoginScreen()),
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.person_add_outlined,
-              color: AppTheme.slateGray,
+          if (!isAuthenticated) ...[
+            ListTile(
+              leading: Icon(Icons.login, color: AppTheme.slateGray),
+              title: const Text('Masuk (Login)'),
+              onTap: () => _navigateToNamed(context, AppRoutes.login),
             ),
-            title: const Text('Daftar Akun Baru'),
-            onTap: () => _navigateTo(context, const RegisterScreen()),
-          ),
+            ListTile(
+              leading: Icon(
+                Icons.person_add_outlined,
+                color: AppTheme.slateGray,
+              ),
+              title: const Text('Daftar Akun Baru'),
+              onTap: () => _navigateToNamed(context, AppRoutes.register),
+            ),
+          ] else
+            ListTile(
+              leading: Icon(Icons.logout, color: AppTheme.errorColor),
+              title: Text(
+                'Keluar',
+                style: TextStyle(color: AppTheme.errorColor),
+              ),
+              onTap: () => _logout(context, auth!),
+            ),
           const SizedBox(height: 24),
         ],
       ),

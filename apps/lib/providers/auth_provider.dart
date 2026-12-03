@@ -5,7 +5,8 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
 import '../core/errors/app_exception.dart';
 import '../core/services/session_service.dart';
@@ -58,6 +59,14 @@ class AuthProvider extends ChangeNotifier {
 
   /// Pesan untuk password yang tidak cocok.
   static const String wrongPasswordMessage = 'Password salah.';
+
+  static AuthProvider? maybeOf(BuildContext context, {bool listen = true}) {
+    try {
+      return Provider.of<AuthProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   UserModel? get user => _user;
   bool get isLoading => _isLoading;

@@ -53,6 +53,30 @@ class _FakeAdminSubscriptionService extends AdminSubscriptionService {
         autoRenew: true,
         lastPaymentAmount: 299000,
         lastPaymentDate: now.subtract(const Duration(days: 10)),
+        changeHistory: [
+          SubscriptionChangeEvent(
+            fromPlan: 'Starter (Gratis)',
+            toPlan: 'Professional',
+            changedAt: now.subtract(const Duration(days: 10)),
+            reason: 'Upgrade paket berhasil',
+          ),
+        ],
+        paymentHistory: [
+          SubscriptionPaymentRecord(
+            invoiceNumber: 'INV-SUB-HISTORY-1',
+            amount: 299000,
+            paymentMethod: 'Virtual Account (Simulasi)',
+            status: 'PAID',
+            paidAt: now.subtract(const Duration(days: 10)),
+          ),
+          SubscriptionPaymentRecord(
+            invoiceNumber: 'INV-SUB-HISTORY-FAIL',
+            amount: 299000,
+            paymentMethod: 'Virtual Account (Simulasi)',
+            status: 'FAILED',
+            paidAt: now.subtract(const Duration(days: 11)),
+          ),
+        ],
       ),
       AdminSubscriptionModel(
         id: 'sub-suspended',
@@ -260,6 +284,35 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'modal Riwayat menampilkan riwayat perubahan paket dan pembayaran faktur secara akurat',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final service = _FakeAdminSubscriptionService();
+      await tester.pumpWidget(
+        _wrapWithAuth(SubscriptionManagementScreen(service: service)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Detail & Riwayat').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Detail Langganan & Riwayat'), findsOneWidget);
+      expect(find.text('Starter (Gratis) → Professional'), findsOneWidget);
+      expect(find.textContaining('Upgrade paket berhasil'), findsOneWidget);
+      expect(find.text('INV-SUB-HISTORY-1'), findsOneWidget);
+      expect(find.text('INV-SUB-HISTORY-FAIL'), findsOneWidget);
+      expect(find.text('Rp 299.000'), findsWidgets);
+      expect(find.textContaining('Lunas'), findsOneWidget);
+      expect(find.textContaining('Gagal'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

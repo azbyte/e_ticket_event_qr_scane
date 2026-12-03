@@ -574,3 +574,129 @@ test('cancelSubscription membatalkan invoice PENDING/FAILED dan simulateMySubscr
     assert.ok(caughtError instanceof Error);
   }
 });
+
+test('listAdminSubscriptions menyertakan change_history & payment_history dan listMyPayments memformat metode FREE', async (t) => {
+  const originalQuery = db.pool.query;
+
+  db.pool.query = async (sql) => {
+    if (sql.includes('LEFT JOIN LATERAL')) {
+      return {
+        rows: [
+          {
+            id: 'sub-1',
+            organizer_id: 'org-1',
+            organizer_name: 'EO Nusantara',
+            organizer_email: 'eo@example.com',
+            plan_id: 'plan-pro',
+            plan_name: 'Professional',
+            status: 'ACTIVE',
+            billing_interval: 'MONTHLY',
+            starts_at: '2026-11-01T00:00:00.000Z',
+            ends_at: '2027-01-01T00:00:00.000Z',
+            auto_renew: true,
+            last_payment_amount: '299000.00',
+            last_payment_date: '2026-12-01T00:05:00.000Z',
+            created_at: '2026-11-01T00:00:00.000Z',
+          },
+        ],
+      };
+    }
+    if (sql.includes('COUNT(*)::bigint')) {
+      return { rows: [{ total: '1' }] };
+    }
+    if (sql.includes('FROM subscription_history sh')) {
+      return {
+        rows: [
+          {
+            id: 'hist-1',
+            subscription_id: 'sub-1',
+            from_plan_name: null,
+            to_plan_name: 'Starter (Gratis)',
+            reason: 'Langganan baru Starter (Gratis)',
+            created_at: '2026-11-01T00:00:00.000Z',
+          },
+          {
+            id: 'hist-2',
+            subscription_id: 'sub-1',
+            from_plan_name: 'Starter (Gratis)',
+            to_plan_name: 'Professional',
+            reason: 'Pembayaran paket Professional berhasil',
+            created_at: '2026-12-01T00:05:00.000Z',
+          },
+        ],
+      };
+    }
+    if (sql.includes('FROM subscription_payments sp') && sql.includes('ANY($1::uuid[])')) {
+      return {
+        rows: [
+          {
+            id: 'pay-2',
+            subscription_id: 'sub-1',
+            invoice_number: 'INV-SUB-2',
+            amount: '299000.00',
+            method: 'SIMULATED_VIRTUAL_ACCOUNT',
+            status: 'PAID',
+            paid_at: '2026-12-01T00:05:00.000Z',
+            created_at: '2026-12-01T00:00:00.000Z',
+          },
+          {
+            id: 'pay-1',
+            subscription_id: 'sub-1',
+            invoice_number: 'INV-SUB-1',
+            amount: '0',
+            method: 'FREE',
+            status: 'PAID',
+            paid_at: '2026-11-01T00:00:00.000Z',
+            created_at: '2026-11-01T00:00:00.000Z',
+          },
+        ],
+      };
+    }
+    if (sql.includes('WHERE s.organizer_id = $1')) {
+      return {
+        rows: [
+          {
+            id: 'pay-free',
+            subscription_id: 'sub-free',
+            invoice_number: 'INV-SUB-FREE',
+            amount: '0',
+            method: 'FREE',
+            status: 'PAID',
+            payment_reference: 'SUB-INV-SUB-FREE',
+            plan_name: 'Starter (Gratis)',
+            subscription_status: 'ACTIVE',
+            paid_at: '2026-11-01T00:00:00.000Z',
+            created_at: '2026-11-01T00:00:00.000Z',
+          },
+        ],
+      };
+    }
+    return { rows: [] };
+  };
+
+  t.after(() => {
+    db.pool.query = originalQuery;
+  });
+
+  const adminRes = createResponse();
+  await listAdminSubscriptions({ query: {} }, adminRes, (err) => {
+    if (err) throw err;
+  });
+  const item = adminRes.body.subscriptions[0];
+  assert.equal(item.change_history.length, 2);
+  assert.equal(item.change_history[0].from_plan, 'Paket Awal');
+  assert.equal(item.change_history[0].to_plan, 'Starter (Gratis)');
+  assert.equal(item.change_history[1].from_plan, 'Starter (Gratis)');
+  assert.equal(item.change_history[1].to_plan, 'Professional');
+  assert.equal(item.payment_history.length, 2);
+  assert.equal(item.payment_history[0].invoice_number, 'INV-SUB-2');
+  assert.equal(item.payment_history[0].payment_method, 'Virtual Account (Simulasi)');
+  assert.equal(item.payment_history[1].payment_method, 'Gratis (Aktivasi Langsung)');
+
+  const orgPaymentsRes = createResponse();
+  await listMyPayments({ user: { id: 'org-1' } }, orgPaymentsRes, (err) => {
+    if (err) throw err;
+  });
+  assert.equal(orgPaymentsRes.body.payments[0].plan_name, 'Starter (Gratis)');
+  assert.equal(orgPaymentsRes.body.payments[0].payment_method, 'Gratis (Aktivasi Langsung)');
+});

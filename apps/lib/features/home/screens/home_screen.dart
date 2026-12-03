@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_drawer.dart';
 import '../../../core/widgets/skeleton/skeleton.dart';
+import '../../../models/user/user_role.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/event_provider.dart';
-import '../../admin/tabs/admin_tab_controller.dart';
+import '../../../routes/app_routes.dart';
 import '../../auth/screens/login_screen.dart';
 import '../../events/screens/event_list_screen.dart';
 import '../../events/widgets/event_card.dart';
 import '../../notifications/screens/notification_list_screen.dart';
-import '../../organizer/tabs/organizer_tab_controller.dart';
-import '../../staff/screens/staff_dashboard_screen.dart';
 
 /// Home screen — public landing page (PRD sections 7.2 A).
 ///
@@ -158,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Pilih Mode Pengguna',
+                      'Akses Portal',
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeCardHeading,
                         fontWeight: FontWeight.w600,
@@ -166,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      '4 Peran',
+                      'Sesuai Peran',
                       style: TextStyle(
                         color: AppTheme.slateGray,
                         fontSize: AppTheme.fontSizeLabel,
@@ -176,16 +176,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  childAspectRatio: 1.45,
-                  children: [
+              Builder(
+                builder: (context) {
+                  final auth = AuthProvider.maybeOf(context);
+                  final role = auth?.user?.role;
+                  final isAuthenticated = auth?.isAuthenticated ?? false;
+                  final roleCards = <Widget>[
                     _buildRoleCard(
                       context: context,
                       title: 'Peserta',
@@ -200,50 +196,65 @@ class _HomeScreenState extends State<HomeScreen> {
                         );
                       },
                     ),
-                    _buildRoleCard(
-                      context: context,
-                      title: 'Penyelenggara',
-                      subtitle: 'Kelola Event & Staf',
-                      icon: Icons.business_center_outlined,
-                      color: AppTheme.primaryDarkColor,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const OrganizerTabController(),
-                          ),
-                        );
-                      },
+                    if (role == UserRole.organizer)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Penyelenggara',
+                        subtitle: 'Kelola Event & Staf',
+                        icon: Icons.business_center_outlined,
+                        color: AppTheme.primaryDarkColor,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.organizerDashboard,
+                        ),
+                      ),
+                    if (role == UserRole.staff || role == UserRole.organizer)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Staf Check-in',
+                        subtitle: 'Pemindai QR Tiket',
+                        icon: Icons.qr_code_scanner,
+                        color: AppTheme.successColor,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.staffDashboard,
+                        ),
+                      ),
+                    if (role == UserRole.admin)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Admin Platform',
+                        subtitle: 'Moderasi & Laporan',
+                        icon: Icons.admin_panel_settings_outlined,
+                        color: AppTheme.offBlack,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.adminDashboard,
+                        ),
+                      ),
+                    if (!isAuthenticated)
+                      _buildRoleCard(
+                        context: context,
+                        title: 'Masuk Akun',
+                        subtitle: 'Login Penyelenggara & Staf',
+                        icon: Icons.login,
+                        color: AppTheme.offBlack,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.login,
+                        ),
+                      ),
+                  ];
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 1.45,
+                      children: roleCards,
                     ),
-                    _buildRoleCard(
-                      context: context,
-                      title: 'Staf Check-in',
-                      subtitle: 'Pemindai QR Tiket',
-                      icon: Icons.qr_code_scanner,
-                      color: AppTheme.successColor,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const StaffDashboardScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildRoleCard(
-                      context: context,
-                      title: 'Admin Platform',
-                      subtitle: 'Moderasi & Laporan',
-                      icon: Icons.admin_panel_settings_outlined,
-                      color: AppTheme.offBlack,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AdminTabController(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
 
               const SizedBox(height: 16),

@@ -180,14 +180,27 @@ void main() {
             'status': 'paid',
             'created_at': '2026-12-03T10:00:00.000Z',
           },
+          <String, dynamic>{
+            'id': 'pay-sub-free',
+            'subscription_id': 'sub-free',
+            'invoice_number': 'INV-SUB-FREE',
+            'plan': <String, dynamic>{'name': 'Starter (Gratis)'},
+            'amount': '0',
+            'method': 'FREE',
+            'status': 'paid',
+            'created_at': '2026-12-01T10:00:00.000Z',
+          },
         ],
       };
 
       final history = await service.getTransactionHistory();
-      expect(history, hasLength(1));
-      expect(history.single.planName, 'Professional');
-      expect(history.single.amount, 299000);
-      expect(history.single.status, 'paid');
+      expect(history, hasLength(2));
+      expect(history.first.planName, 'Professional');
+      expect(history.first.paymentMethod, 'Virtual Account (Simulasi)');
+      expect(history.first.amount, 299000);
+      expect(history.first.status, 'paid');
+      expect(history.last.planName, 'Starter (Gratis)');
+      expect(history.last.paymentMethod, 'Gratis (Aktivasi Langsung)');
     },
   );
 }
