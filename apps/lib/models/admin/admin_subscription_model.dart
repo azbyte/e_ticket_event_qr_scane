@@ -13,6 +13,27 @@ class SubscriptionChangeEvent {
     required this.changedAt,
     required this.reason,
   });
+
+  factory SubscriptionChangeEvent.fromJson(Map<String, dynamic> json) {
+    final parsedDate = DateTime.tryParse(
+      json['changedAt']?.toString() ??
+          json['changed_at']?.toString() ??
+          json['created_at']?.toString() ??
+          '',
+    );
+    return SubscriptionChangeEvent(
+      fromPlan:
+          json['fromPlan']?.toString() ??
+          json['from_plan']?.toString() ??
+          'Paket Awal',
+      toPlan:
+          json['toPlan']?.toString() ??
+          json['to_plan']?.toString() ??
+          '-',
+      changedAt: parsedDate ?? DateTime.now(),
+      reason: json['reason']?.toString() ?? '-',
+    );
+  }
 }
 
 class SubscriptionPaymentRecord {
@@ -29,6 +50,37 @@ class SubscriptionPaymentRecord {
     required this.status,
     required this.paidAt,
   });
+
+  factory SubscriptionPaymentRecord.fromJson(Map<String, dynamic> json) {
+    final parsedDate = DateTime.tryParse(
+      json['paidAt']?.toString() ??
+          json['paid_at']?.toString() ??
+          json['created_at']?.toString() ??
+          '',
+    );
+    final rawMethod =
+        json['paymentMethod']?.toString() ??
+        json['payment_method']?.toString() ??
+        json['method']?.toString();
+    final normalizedMethod =
+        (rawMethod == null ||
+            rawMethod.isEmpty ||
+            rawMethod == 'SIMULATED_VIRTUAL_ACCOUNT')
+        ? 'Virtual Account (Simulasi)'
+        : rawMethod == 'FREE'
+        ? 'Gratis (Aktivasi Langsung)'
+        : rawMethod;
+    return SubscriptionPaymentRecord(
+      invoiceNumber:
+          json['invoiceNumber']?.toString() ??
+          json['invoice_number']?.toString() ??
+          '-',
+      amount: AdminSubscriptionModel._parseDouble(json['amount']),
+      paymentMethod: normalizedMethod,
+      status: (json['status'] ?? 'PENDING').toString().toUpperCase(),
+      paidAt: parsedDate ?? DateTime.now(),
+    );
+  }
 }
 
 class AdminSubscriptionModel {
@@ -100,9 +152,26 @@ class AdminSubscriptionModel {
         json['lastPaymentAmount'] ?? json['last_payment_amount'],
       ),
       lastPaymentDate: lastPayDateParsed ?? startParsed ?? DateTime.now(),
-      changeHistory: const [],
-      paymentHistory: const [],
+      changeHistory: _parseList(
+        json['changeHistory'] ?? json['change_history'],
+        SubscriptionChangeEvent.fromJson,
+      ),
+      paymentHistory: _parseList(
+        json['paymentHistory'] ?? json['payment_history'],
+        SubscriptionPaymentRecord.fromJson,
+      ),
     );
+  }
+
+  static List<T> _parseList<T>(
+    Object? raw,
+    T Function(Map<String, dynamic>) mapper,
+  ) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((item) => mapper(Map<String, dynamic>.from(item)))
+        .toList(growable: false);
   }
 
   static double _parseDouble(Object? value) {

@@ -5,9 +5,14 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../app_router.dart';
 import '../../../core/navigation/app_motion.dart';
+import '../../../models/user/user_role.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/report_provider.dart';
+import '../../../routes/app_routes.dart';
 import '../../../services/organizer_events/organizer_event_repository.dart';
+import '../../organizer/shell/access_denied_screen.dart';
 import '../screens/account_management_screen.dart';
 import '../screens/admin_dashboard_screen.dart';
 import '../screens/admin_profile_screen.dart';
@@ -76,6 +81,21 @@ class _AdminTabControllerState extends State<AdminTabController>
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthProvider.maybeOf(context);
+    if (widget.customScreens == null &&
+        auth != null &&
+        !auth.isRestoringSession &&
+        (!auth.isAuthenticated || auth.user?.role != UserRole.admin)) {
+      return AccessDeniedScreen(
+        reason: auth.isAuthenticated
+            ? 'Halaman ini khusus untuk Administrator Platform.'
+            : 'Silakan masuk sebagai Administrator Platform untuk mengakses portal ini.',
+        returnRoute: auth.isAuthenticated
+            ? AppRouter.homeRouteForRole(auth.user?.role.name)
+            : AppRoutes.login,
+      );
+    }
+
     final defaultScreens = <Widget>[
       const AdminDashboardScreen(embedded: true),
       EventModerationScreen(repository: widget.eventRepository, embedded: true),

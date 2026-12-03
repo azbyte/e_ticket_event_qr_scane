@@ -382,14 +382,14 @@ class _SubscriptionManagementScreenState
                   ),
                 )
               else
-                ...sub.paymentHistory.map(
-                  (p) => Card(
+                ...sub.paymentHistory.map((p) {
+                  final (iconColor, statusLabel) = _paymentRecordStyle(
+                    p.status,
+                  );
+                  return Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
-                      leading: const Icon(
-                        Icons.receipt_long,
-                        color: Colors.green,
-                      ),
+                      leading: Icon(Icons.receipt_long, color: iconColor),
                       title: Text(
                         p.invoiceNumber,
                         style: const TextStyle(
@@ -398,21 +398,21 @@ class _SubscriptionManagementScreenState
                         ),
                       ),
                       subtitle: Text(
-                        '${p.paymentMethod} • ${_formatDate(p.paidAt)}',
+                        '${p.paymentMethod} • ${_formatDate(p.paidAt)} • $statusLabel',
                         style: const TextStyle(
                           fontSize: AppTheme.fontSizeCaption,
                         ),
                       ),
                       trailing: Text(
-                        'Rp ${p.amount.toInt()}',
-                        style: const TextStyle(
+                        _formatCurrency(p.amount),
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: Colors.green,
+                          color: iconColor,
                         ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                }),
             ],
           ),
         ),
@@ -420,11 +420,29 @@ class _SubscriptionManagementScreenState
     );
   }
 
+  (Color, String) _paymentRecordStyle(String status) {
+    switch (status.toUpperCase()) {
+      case 'PAID':
+        return (AppTheme.successColor, 'Lunas');
+      case 'PENDING':
+        return (AppTheme.warningColor, 'Menunggu');
+      case 'FAILED':
+        return (AppTheme.errorColor, 'Gagal');
+      case 'EXPIRED':
+        return (AppTheme.slateGray, 'Kedaluwarsa');
+      case 'CANCELLED':
+        return (AppTheme.slateGray, 'Dibatalkan');
+      default:
+        return (AppTheme.slateGray, status);
+    }
+  }
+
   Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
@@ -433,11 +451,15 @@ class _SubscriptionManagementScreenState
               fontSize: AppTheme.fontSizeLabel,
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: AppTheme.fontSizeLabel,
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: AppTheme.fontSizeLabel,
+              ),
             ),
           ),
         ],

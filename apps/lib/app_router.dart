@@ -332,7 +332,7 @@ class AppRouter {
       if (adminRoute && role != 'admin') {
         return AccessDeniedScreen(
           reason: 'Halaman ini khusus untuk Administrator Platform.',
-          returnRoute: _homeRouteForRole(role),
+          returnRoute: homeRouteForRole(role),
         );
       }
 
@@ -340,7 +340,20 @@ class AppRouter {
       if (organizerRoute && role != 'organizer') {
         return AccessDeniedScreen(
           reason: 'Halaman ini khusus untuk Penyelenggara Acara (Organizer).',
-          returnRoute: _homeRouteForRole(role),
+          returnRoute: homeRouteForRole(role),
+        );
+      }
+
+      final staffRoute =
+          path == AppRoutes.staffDashboard ||
+          path == AppRoutes.staffAssignedEvents ||
+          path == AppRoutes.staffScanner ||
+          path == AppRoutes.checkInHistory ||
+          (parts.length == 2 && parts[0] == 'staff');
+      if (staffRoute && role != 'staff' && role != 'organizer') {
+        return AccessDeniedScreen(
+          reason: 'Halaman ini khusus untuk Staf atau Penyelenggara Event.',
+          returnRoute: homeRouteForRole(role),
         );
       }
 
@@ -439,7 +452,7 @@ class AppRouter {
         userName: _authUserName ?? 'Penyelenggara',
       );
 
-  static String _homeRouteForRole(String? role) => switch (role) {
+  static String homeRouteForRole(String? role) => switch (role) {
     'admin' => AppRoutes.adminDashboard,
     'organizer' => AppRoutes.organizerDashboard,
     'staff' => AppRoutes.staffDashboard,

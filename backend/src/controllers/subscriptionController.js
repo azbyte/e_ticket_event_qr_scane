@@ -14,15 +14,24 @@ const deriveVirtualAccountNumber = (payment) => {
   return `88${digits}`;
 };
 
+const formatPaymentMethodLabel = (method) => {
+  const normalized = String(method || '').trim().toUpperCase();
+  if (!normalized || normalized === 'SIMULATED_VIRTUAL_ACCOUNT') {
+    return 'Virtual Account (Simulasi)';
+  }
+  if (normalized === 'FREE') {
+    return 'Gratis (Aktivasi Langsung)';
+  }
+  return String(method).trim();
+};
+
 const serializeSubscriptionPayment = (payment, extra = {}) => ({
   id: payment.id,
   subscription_id: payment.subscription_id,
   invoice_number: payment.invoice_number,
   amount: Number(payment.amount),
   method: 'virtual_account',
-  payment_method: !payment.method || payment.method === 'SIMULATED_VIRTUAL_ACCOUNT'
-    ? 'Virtual Account (Simulasi)'
-    : payment.method,
+  payment_method: formatPaymentMethodLabel(payment.method),
   status: String(payment.status).toLowerCase(),
   payment_reference: payment.payment_reference,
   virtual_account_number: deriveVirtualAccountNumber(payment),
@@ -711,6 +720,44 @@ const listAdminSubscriptions = asyncHandler(async (req, res) => {
     params
   );
 
+  const subscriptionIds = rows.map((r) => r.id).filter(Boolean);
+  const historyBySub = new Map();
+  const paymentsBySub = new Map();
+
+  if (subscriptionIds.length > 0) {
+    const [historyRows, paymentRows] = await Promise.all([
+      query(
+        `SELECT sh.id, sh.subscription_id, sh.reason, sh.created_at,
+                fp.name AS from_plan_name, tp.name AS to_plan_name
+         FROM subscription_history sh
+         LEFT JOIN plans fp ON fp.id = sh.from_plan_id
+         LEFT JOIN plans tp ON tp.id = sh.to_plan_id
+         WHERE sh.subscription_id = ANY($1::uuid[])
+         ORDER BY sh.created_at DESC`,
+        [subscriptionIds]
+      ),
+      query(
+        `SELECT sp.id, sp.subscription_id, sp.invoice_number, sp.amount,
+                sp.method, sp.status, sp.paid_at, sp.expires_at, sp.created_at
+         FROM subscription_payments sp
+         WHERE sp.subscription_id = ANY($1::uuid[])
+         ORDER BY COALESCE(sp.paid_at, sp.created_at) DESC, sp.created_at DESC`,
+        [subscriptionIds]
+      ),
+    ]);
+
+    for (const h of historyRows) {
+      const list = historyBySub.get(h.subscription_id) || [];
+      list.push(h);
+      historyBySub.set(h.subscription_id, list);
+    }
+    for (const p of paymentRows) {
+      const list = paymentsBySub.get(p.subscription_id) || [];
+      list.push(p);
+      paymentsBySub.set(p.subscription_id, list);
+    }
+  }
+
   res.json({
     success: true,
     count: rows.length,
@@ -733,6 +780,23 @@ const listAdminSubscriptions = asyncHandler(async (req, res) => {
       last_payment_amount: r.last_payment_amount != null ? Number(r.last_payment_amount) : 0,
       last_payment_date: r.last_payment_date || r.starts_at || r.created_at,
       created_at: r.created_at,
+      change_history: (historyBySub.get(r.id) || []).map((h) => ({
+        id: h.id,
+        from_plan: h.from_plan_name || 'Paket Awal',
+        to_plan: h.to_plan_name || (h.from_plan_name ? 'Dihentikan' : (r.plan_name || '-')),
+        changed_at: h.created_at,
+        reason: h.reason || '-',
+      })),
+      payment_history: (paymentsBySub.get(r.id) || []).map((p) => ({
+        id: p.id,
+        invoice_number: p.invoice_number,
+        amount: Number(p.amount) || 0,
+        payment_method: formatPaymentMethodLabel(p.method),
+        status: String(p.status || 'PENDING').toUpperCase(),
+        paid_at: p.paid_at || p.created_at,
+        created_at: p.created_at,
+        expires_at: p.expires_at,
+      })),
     })),
   });
 });

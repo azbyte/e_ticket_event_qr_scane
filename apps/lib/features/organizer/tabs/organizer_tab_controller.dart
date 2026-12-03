@@ -8,7 +8,12 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../app_router.dart';
+import '../../../models/user/user_role.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../routes/app_routes.dart';
 import '../screens/organizer_dashboard_screen.dart';
+import '../shell/access_denied_screen.dart';
 
 class OrganizerTabController extends StatelessWidget {
   const OrganizerTabController({super.key, this.initialIndex = 0});
@@ -18,5 +23,20 @@ class OrganizerTabController extends StatelessWidget {
   final int initialIndex;
 
   @override
-  Widget build(BuildContext context) => const OrganizerDashboardScreen();
+  Widget build(BuildContext context) {
+    final auth = AuthProvider.maybeOf(context);
+    if (auth != null &&
+        !auth.isRestoringSession &&
+        (!auth.isAuthenticated || auth.user?.role != UserRole.organizer)) {
+      return AccessDeniedScreen(
+        reason: auth.isAuthenticated
+            ? 'Halaman ini khusus untuk Penyelenggara Acara (Organizer).'
+            : 'Silakan masuk sebagai Penyelenggara untuk mengakses portal ini.',
+        returnRoute: auth.isAuthenticated
+            ? AppRouter.homeRouteForRole(auth.user?.role.name)
+            : AppRoutes.login,
+      );
+    }
+    return const OrganizerDashboardScreen();
+  }
 }

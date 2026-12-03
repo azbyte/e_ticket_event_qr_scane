@@ -69,6 +69,23 @@ void main() {
             'auto_renew': false,
             'last_payment_amount': '299000.00',
             'last_payment_date': '2026-11-01T00:05:00.000Z',
+            'change_history': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'from_plan': 'Starter (Gratis)',
+                'to_plan': 'Professional',
+                'changed_at': '2026-11-01T00:00:00.000Z',
+                'reason': 'Upgrade mandiri oleh organizer',
+              },
+            ],
+            'payment_history': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'invoice_number': 'INV-SUB-001',
+                'amount': '299000.00',
+                'payment_method': 'Virtual Account (Simulasi)',
+                'status': 'PAID',
+                'paid_at': '2026-11-01T00:05:00.000Z',
+              },
+            ],
           },
         ],
       };
@@ -89,6 +106,13 @@ void main() {
       expect(items.single.lastPaymentDate.year, 2026);
       expect(items.single.lastPaymentDate.month, 11);
       expect(items.single.lastPaymentDate.day, 1);
+      expect(items.single.changeHistory, hasLength(1));
+      expect(items.single.changeHistory.single.fromPlan, 'Starter (Gratis)');
+      expect(items.single.changeHistory.single.toPlan, 'Professional');
+      expect(items.single.paymentHistory, hasLength(1));
+      expect(items.single.paymentHistory.single.invoiceNumber, 'INV-SUB-001');
+      expect(items.single.paymentHistory.single.amount, 299000);
+      expect(items.single.paymentHistory.single.status, 'PAID');
       expect(api.calls.last.method, 'GET');
       expect(api.calls.last.path, '/admin/subscriptions');
       expect(api.calls.last.query, <String, dynamic>{

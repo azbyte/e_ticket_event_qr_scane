@@ -368,14 +368,31 @@ class PlanTransactionModel {
         p['created_at']?.toString() ??
         p['transactionDate']?.toString() ??
         '';
+    final rawPlan = p['plan'];
+    final resolvedPlanName =
+        p['plan_name']?.toString() ??
+        p['planName']?.toString() ??
+        (rawPlan is Map ? rawPlan['name']?.toString() : null) ??
+        'Paket Langganan';
+    final rawMethod =
+        p['payment_method']?.toString() ??
+        p['paymentMethod']?.toString() ??
+        p['method']?.toString();
+    final resolvedMethod =
+        (rawMethod == null ||
+            rawMethod.isEmpty ||
+            rawMethod == 'SIMULATED_VIRTUAL_ACCOUNT')
+        ? 'Virtual Account (Simulasi)'
+        : rawMethod == 'FREE'
+        ? 'Gratis (Aktivasi Langsung)'
+        : rawMethod;
     return PlanTransactionModel(
       id: p['id']?.toString() ?? '',
       subscriptionId: p['subscription_id']?.toString() ?? '',
       invoiceNumber: p['invoice_number']?.toString() ?? 'INV-${p['id'] ?? ''}',
-      planName: p['plan_name']?.toString() ?? 'Paket Langganan',
+      planName: resolvedPlanName,
       amount: _toDouble(p['amount']),
-      paymentMethod:
-          p['payment_method']?.toString() ?? 'Virtual Account (Simulasi)',
+      paymentMethod: resolvedMethod,
       status: (p['status'] ?? 'pending').toString().toLowerCase(),
       transactionDate: DateTime.tryParse(rawDate) ?? DateTime.now(),
       virtualAccountNumber: p['virtual_account_number']?.toString(),
