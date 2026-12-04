@@ -1,8 +1,16 @@
 const asyncHandler = require('express-async-handler');
 const { query, getOne, pool } = require('../config/db');
 const { writeAuditLog } = require('../utils/auditLog');
+const { getSchemaCapabilities } = require('../services/schemaCapabilities');
+const {
+  DURATION_UNITS,
+  PLAN_BILLING_MODE,
+  FREE_EVENT_QUOTA,
+  normalizeBillingMode,
+} = require('../services/planEntitlements');
 
 const PLAN_STATUSES = new Set(['ACTIVE', 'INACTIVE', 'ARCHIVED']);
+const PLAN_BILLING_MODES = new Set(Object.values(PLAN_BILLING_MODE));
 
 const toPlanDto = (row, features = []) => ({
   id: row.id,
@@ -11,8 +19,10 @@ const toPlanDto = (row, features = []) => ({
   status: String(row.status).toLowerCase(),
   is_free: row.is_free,
   price: Number(row.price ?? (row.is_free ? 0 : row.price_monthly ?? row.price_yearly ?? 0)),
+  billing_mode: normalizeBillingMode(row.billing_mode).toLowerCase(),
   duration_value: Number(row.duration_value) || 1,
   duration_unit: String(row.duration_unit || 'MONTH').toLowerCase(),
+  events_quota: row.events_quota == null ? null : Number(row.events_quota),
   price_monthly: row.price_monthly == null ? null : Number(row.price_monthly),
   price_yearly: row.price_yearly == null ? null : Number(row.price_yearly),
   max_active_events: row.max_active_events,
@@ -99,6 +109,16 @@ const validatePlanPayload = (body, { partial = false, existing = null } = {}) =>
     errors.push('isFree harus berupa boolean');
   }
   const isFree = has('isFree') ? body.isFree : existing?.is_free;
+  const billingMode = has('billingMode')
+    ? String(body.billingMode).toUpperCase()
+    : normalizeBillingMode(existing?.billing_mode);
+  if (has('billingMode') && !PLAN_BILLING_MODES.has(billingMode)) {
+    errors.push('Jenis paket harus DURATION atau EVENT_QUOTA');
+  }
+  // Paket gratis selalu dibatasi jumlah event (100 event), sehingga mekanisme
+  // paket durasi tidak berlaku untuk paket gratis.
+  const effectiveBillingMode = isFree === true ? PLAN_BILLING_MODE.EVENT_QUOTA : billingMode;
+  const isQuotaPlan = effectiveBillingMode === PLAN_BILLING_MODE.EVENT_QUOTA;
   const price = has('price')
     ? Number(body.price)
     : has('priceMonthly')
@@ -129,11 +149,26 @@ const validatePlanPayload = (body, { partial = false, existing = null } = {}) =>
   }
   if (has('durationValue')
     && (!Number.isSafeInteger(Number(body.durationValue)) || Number(body.durationValue) < 1)) {
-    errors.push('durationValue harus berupa bilangan bulat positif');
+    if (!isQuotaPlan) errors.push('durationValue harus berupa bilangan bulat positif');
   }
-  if (has('durationUnit')
-    && !new Set(['DAY', 'WEEK', 'MONTH', 'YEAR']).has(String(body.durationUnit).toUpperCase())) {
-    errors.push('durationUnit harus berupa DAY, WEEK, MONTH, atau YEAR');
+  if (has('durationUnit') && !DURATION_UNITS.includes(String(body.durationUnit).toUpperCase())) {
+    if (!isQuotaPlan) errors.push('durationUnit harus berupa DAY, WEEK, MONTH, atau YEAR');
+  }
+  if (isQuotaPlan) {
+    let quotaRaw = has('eventsQuota') ? body.eventsQuota : existing?.events_quota;
+    // Paket gratis tanpa nilai eksplisit memakai batas baku 100 event.
+    if ((quotaRaw === undefined || quotaRaw === null) && isFree === true) {
+      quotaRaw = FREE_EVENT_QUOTA;
+    }
+    if (quotaRaw === undefined || quotaRaw === null || String(quotaRaw).trim() === '') {
+      errors.push('Jumlah maksimal event wajib diisi untuk paket berbasis kuota event');
+    } else if (!Number.isSafeInteger(Number(quotaRaw)) || Number(quotaRaw) < 1) {
+      errors.push('Jumlah maksimal event harus berupa bilangan bulat lebih dari 0');
+    } else if (isFree === true && Number(quotaRaw) > FREE_EVENT_QUOTA) {
+      errors.push(`Paket gratis maksimal ${FREE_EVENT_QUOTA} event`);
+    }
+  } else if (has('eventsQuota') && body.eventsQuota !== null) {
+    errors.push('Jumlah kuota event hanya berlaku untuk paket berbasis kuota event');
   }
   const maxTickets = has('maxTicketsPerEvent')
     ? Number(body.maxTicketsPerEvent)
@@ -165,6 +200,18 @@ const createPlan = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error(errors.join('; '));
   }
+  const capabilities = await getSchemaCapabilities();
+  const requestedFree = req.body.isFree === true;
+  const requestedMode = requestedFree
+    ? PLAN_BILLING_MODE.EVENT_QUOTA
+    : normalizeBillingMode(req.body.billingMode);
+  if (requestedMode === PLAN_BILLING_MODE.EVENT_QUOTA && !capabilities.eventQuota) {
+    res.status(409);
+    throw new Error(
+      'Kolom jenis paket langganan belum tersedia pada database. Jalankan migration '
+      + '20261204000100_plan_billing_modes terlebih dahulu.'
+    );
+  }
   const duplicate = await getOne('SELECT id FROM plans WHERE name = $1', [req.body.name.trim()]);
   if (duplicate) {
     res.status(409);
@@ -175,11 +222,26 @@ const createPlan = asyncHandler(async (req, res) => {
   try {
     await client.query('BEGIN');
     const isFree = req.body.isFree === true;
+    // Paket gratis selalu berbasis kuota event (maks 100) sesuai aturan produk.
+    const billingMode = isFree
+      ? PLAN_BILLING_MODE.EVENT_QUOTA
+      : normalizeBillingMode(req.body.billingMode);
+    const isQuotaPlan = billingMode === PLAN_BILLING_MODE.EVENT_QUOTA;
     const durationUnit = String(
-      req.body.durationUnit
-        || (req.body.priceMonthly == null && req.body.priceYearly != null ? 'YEAR' : 'MONTH')
+      isQuotaPlan
+        ? 'MONTH'
+        : req.body.durationUnit
+          || (req.body.priceMonthly == null && req.body.priceYearly != null ? 'YEAR' : 'MONTH')
     ).toUpperCase();
-    const durationValue = Number(req.body.durationValue || 1);
+    const durationValue = isQuotaPlan ? 1 : Number(req.body.durationValue || 1);
+    const rawEventsQuota = Number(req.body.eventsQuota ?? FREE_EVENT_QUOTA);
+    const eventsQuota = !isQuotaPlan
+      ? null
+      : isFree
+        ? Math.min(Number.isSafeInteger(rawEventsQuota) && rawEventsQuota > 0
+          ? rawEventsQuota
+          : FREE_EVENT_QUOTA, FREE_EVENT_QUOTA)
+        : rawEventsQuota;
     const price = Number(
       req.body.price
         ?? req.body.priceMonthly
@@ -190,27 +252,37 @@ const createPlan = asyncHandler(async (req, res) => {
       ?? (durationUnit === 'MONTH' && durationValue === 1 ? price : null);
     const priceYearly = req.body.priceYearly
       ?? (durationUnit === 'YEAR' && durationValue === 1 ? price : null);
+    const columns = [
+      'id', 'name', 'description', 'status', 'is_free', 'price',
+      'duration_value', 'duration_unit', 'price_monthly', 'price_yearly',
+      'max_active_events', 'max_tickets_per_event', 'max_staff_per_event',
+    ];
+    const values = [
+      'gen_random_uuid()',
+      req.body.name.trim(),
+      req.body.description || null,
+      String(req.body.status || 'ACTIVE').toUpperCase(),
+      isFree,
+      price,
+      durationValue,
+      durationUnit,
+      priceMonthly,
+      priceYearly,
+      req.body.maxActiveEvents === undefined ? null : req.body.maxActiveEvents,
+      req.body.maxTicketsPerEvent === undefined ? null : req.body.maxTicketsPerEvent,
+      req.body.maxStaffPerEvent === undefined ? null : req.body.maxStaffPerEvent,
+    ];
+    // Kolom jenis paket hanya ditulis bila database sudah dimigrasikan.
+    if (capabilities.eventQuota) {
+      columns.push('billing_mode', 'events_quota');
+      values.push(billingMode, eventsQuota);
+    }
+    const placeholders = values.map((_, i) => (i === 0 ? values[0] : `$${i}`));
     const inserted = await client.query(
-      `INSERT INTO plans
-         (id, name, description, status, is_free, price, duration_value, duration_unit,
-          price_monthly, price_yearly,
-          max_active_events, max_tickets_per_event, max_staff_per_event, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), NOW())
+      `INSERT INTO plans (${columns.join(', ')}, created_at, updated_at)
+       VALUES (${placeholders.join(', ')}, NOW(), NOW())
        RETURNING *`,
-      [
-        req.body.name.trim(),
-        req.body.description || null,
-        String(req.body.status || 'ACTIVE').toUpperCase(),
-        isFree,
-        price,
-        durationValue,
-        durationUnit,
-        priceMonthly,
-        priceYearly,
-        req.body.maxActiveEvents === undefined ? null : req.body.maxActiveEvents,
-        req.body.maxTicketsPerEvent === undefined ? null : req.body.maxTicketsPerEvent,
-        req.body.maxStaffPerEvent === undefined ? null : req.body.maxStaffPerEvent,
-      ]
+      values.slice(1)
     );
     const planId = inserted.rows[0].id;
     await syncFeatures(client, planId, req.body.features);
@@ -242,8 +314,10 @@ const PLAN_COLUMNS = [
   ['status', 'status', (v) => String(v).toUpperCase()],
   ['isFree', 'is_free', Boolean],
   ['price', 'price', (v) => v],
+  ['billingMode', 'billing_mode', (v) => String(v).toUpperCase()],
   ['durationValue', 'duration_value', (v) => v],
   ['durationUnit', 'duration_unit', (v) => String(v).toUpperCase()],
+  ['eventsQuota', 'events_quota', (v) => v],
   ['priceMonthly', 'price_monthly', (v) => v],
   ['priceYearly', 'price_yearly', (v) => v],
   ['maxActiveEvents', 'max_active_events', (v) => v],
@@ -257,10 +331,26 @@ const updatePlan = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error('Paket tidak ditemukan');
   }
+  const capabilities = await getSchemaCapabilities();
   const errors = validatePlanPayload(req.body, { partial: true, existing });
   if (errors.length) {
     res.status(400);
     throw new Error(errors.join('; '));
+  }
+  const requestedFree = req.body.isFree === undefined
+    ? Boolean(existing.is_free)
+    : Boolean(req.body.isFree);
+  const requestedMode = req.body.billingMode === undefined
+    ? normalizeBillingMode(existing.billing_mode)
+    : normalizeBillingMode(req.body.billingMode);
+  if (!requestedFree
+    && requestedMode === PLAN_BILLING_MODE.EVENT_QUOTA
+    && !capabilities.eventQuota) {
+    res.status(409);
+    throw new Error(
+      'Kolom jenis paket langganan belum tersedia pada database. Jalankan migration '
+      + '20261204000100_plan_billing_modes terlebih dahulu.'
+    );
   }
   if (req.body.name && req.body.name.trim() !== existing.name) {
     const duplicate = await getOne('SELECT id FROM plans WHERE name = $1 AND id <> $2', [
@@ -288,8 +378,37 @@ const updatePlan = asyncHandler(async (req, res) => {
       && updates.priceYearly !== undefined) {
       updates.durationUnit = 'YEAR';
     }
+    // Jenis paket menentukan kolom mana yang relevan. Paket gratis selalu
+    // dipaksa ke kuota event (maks 100). Saat berpindah ke paket durasi, kuota
+    // event lama dibersihkan agar tidak ada konfigurasi ganda; saat berpindah
+    // ke paket kuota, konfigurasi durasi dibiarkan tersimpan (tidak dipakai)
+    // sehingga Admin dapat kembali tanpa kehilangan data.
+    const nextIsFree = updates.isFree === undefined
+      ? Boolean(existing.is_free)
+      : Boolean(updates.isFree);
+    const requestedMode = updates.billingMode === undefined
+      ? normalizeBillingMode(existing.billing_mode)
+      : normalizeBillingMode(updates.billingMode);
+    const nextBillingMode = nextIsFree ? PLAN_BILLING_MODE.EVENT_QUOTA : requestedMode;
+    updates.billingMode = nextBillingMode;
+    if (nextBillingMode === PLAN_BILLING_MODE.EVENT_QUOTA) {
+      const rawQuota = Number(
+        updates.eventsQuota ?? existing.events_quota ?? FREE_EVENT_QUOTA
+      );
+      const safeQuota = Number.isSafeInteger(rawQuota) && rawQuota > 0
+        ? rawQuota
+        : FREE_EVENT_QUOTA;
+      updates.eventsQuota = nextIsFree ? Math.min(safeQuota, FREE_EVENT_QUOTA) : safeQuota;
+    } else {
+      updates.eventsQuota = null;
+    }
     for (const [field, column, transform] of PLAN_COLUMNS) {
       if (updates[field] === undefined) continue;
+      // Kolom jenis paket hanya ada setelah migration diterapkan.
+      if (!capabilities.eventQuota
+        && (column === 'billing_mode' || column === 'events_quota')) {
+        continue;
+      }
       setParts.push(`${column} = $${index}`);
       params.push(transform(updates[field]));
       index += 1;

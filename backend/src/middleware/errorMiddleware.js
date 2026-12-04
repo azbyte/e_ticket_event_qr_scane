@@ -6,6 +6,19 @@ const DATABASE_ERRORS = {
   '23503': { status: 409, message: 'Related resource does not exist or is still in use' },
   '23514': { status: 400, message: 'Value violates a database constraint' },
   '22001': { status: 400, message: 'Value is too long' },
+  // Schema drift: kode membutuhkan kolom/tabel yang belum ada pada database.
+  // Dikembalikan sebagai 503 dengan pesan yang dapat ditindaklanjuti agar
+  // operator tahu harus menjalankan migration, bukan menelusuri error 500.
+  '42703': {
+    status: 503,
+    message: 'Database belum siap: kolom yang dibutuhkan belum tersedia. '
+      + 'Jalankan migration terbaru (npx prisma migrate deploy).',
+  },
+  '42P01': {
+    status: 503,
+    message: 'Database belum siap: tabel yang dibutuhkan belum tersedia. '
+      + 'Jalankan migration terbaru (npx prisma migrate deploy).',
+  },
 };
 
 const safePath = (req) => String(req.originalUrl || req.url || req.path || '/').split('?')[0];

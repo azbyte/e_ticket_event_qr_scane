@@ -25,7 +25,7 @@ const resolveAuthenticatedUser = async (token) => {
   }
 
   const user = await getOne(
-    'SELECT id, name, email, role, disabled_at FROM profiles WHERE id = $1',
+    'SELECT id, name, email, username, role, disabled_at FROM profiles WHERE id = $1',
     [decoded.id]
   );
   if (!user) return { error: 'Not authorized, user no longer exists' };
@@ -38,7 +38,7 @@ const resolveAuthenticatedUser = async (token) => {
   if (revoked) return { error: 'This session has been revoked' };
 
   return {
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    user: { id: user.id, name: user.name, email: user.email, username: user.username, role: user.role },
   };
 };
 

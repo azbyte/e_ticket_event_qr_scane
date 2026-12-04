@@ -84,13 +84,25 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Navbar bawah: Bisnis hilang, digantikan oleh Profil.
-      expect(find.text('Bisnis'), findsNothing);
-      expect(find.text('Dashboard'), findsOneWidget);
-      expect(find.text('Moderasi'), findsOneWidget);
-      expect(find.text('Akun'), findsOneWidget);
-      expect(find.text('Bantuan'), findsOneWidget);
-      expect(find.text('Profil'), findsOneWidget);
+      // Navbar bawah: Bisnis hilang, digantikan oleh Profil. Label tidak lagi
+      // tampil (navigasi hanya ikon), jadi susunan menu diperiksa dari
+      // `destinations` NavigationBar.
+      final navbar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      final labels = navbar.destinations
+          .cast<NavigationDestination>()
+          .map((destination) => destination.label)
+          .toList();
+      expect(labels, <String>[
+        'Dashboard',
+        'Moderasi',
+        'Akun',
+        'Bantuan',
+        'Profil',
+      ]);
+      expect(
+        navbar.labelBehavior,
+        NavigationDestinationLabelBehavior.alwaysHide,
+      );
       expect(find.byKey(const Key('admin-brand-wordmark')), findsOneWidget);
       expect(find.byTooltip('Notifikasi'), findsOneWidget);
 
@@ -115,7 +127,7 @@ void main() {
       expect(find.text('Pengelolaan akun'), findsNothing);
       expect(find.text('Moderasi & Semua Event Platform'), findsNothing);
 
-      await tester.tap(find.text('Moderasi'));
+      await tester.tap(find.byIcon(Icons.approval_outlined));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(
@@ -127,7 +139,7 @@ void main() {
       );
 
       // Tab Akun menampilkan daftar tanpa filter peran terpisah.
-      await tester.tap(find.text('Akun'));
+      await tester.tap(find.byIcon(Icons.manage_accounts_outlined));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -174,7 +186,7 @@ void main() {
       );
       expect(find.text('Budi Santoso'), findsOneWidget);
 
-      await tester.tap(find.text('Bantuan'));
+      await tester.tap(find.byIcon(Icons.support_agent_outlined));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('admin-brand-wordmark')), findsNothing);
@@ -187,7 +199,7 @@ void main() {
       );
 
       // Ketuk tab Profil pada navbar bawah -> menampilkan AdminProfileScreen.
-      await tester.tap(find.text('Profil'));
+      await tester.tap(find.byIcon(Icons.person_outline));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

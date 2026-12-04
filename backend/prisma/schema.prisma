@@ -603,6 +603,11 @@ model Plan {
   price              Decimal    @default(0) @db.Decimal(14, 2)
   durationValue      Int        @default(1) @map("duration_value")
   durationUnit       String     @default("MONTH") @map("duration_unit") @db.VarChar(8)
+  /// Mekanisme pembatasan paket: `DURATION` (masa aktif) atau `EVENT_QUOTA`
+  /// (jumlah event yang boleh dibuat).
+  billingMode        String     @default("DURATION") @map("billing_mode") @db.VarChar(16)
+  /// Kuota jumlah event untuk `billingMode = EVENT_QUOTA`; NULL untuk paket durasi.
+  eventsQuota        Int?       @map("events_quota")
   priceMonthly       Decimal?   @map("price_monthly") @db.Decimal(14, 2)
   priceYearly        Decimal?   @map("price_yearly") @db.Decimal(14, 2)
   maxActiveEvents    Int?       @map("max_active_events")
@@ -641,6 +646,9 @@ model Subscription {
   billingInterval BillingInterval?   @map("billing_interval")
   startsAt        DateTime           @map("starts_at") @db.Timestamptz(6)
   endsAt          DateTime           @map("ends_at") @db.Timestamptz(6)
+  /// Jumlah event yang sudah memakai kuota paket `EVENT_QUOTA`. Dinaikkan di
+  /// dalam transaksi yang sama dengan pembuatan event.
+  eventsUsed      Int                @default(0) @map("events_used")
   autoRenew       Boolean            @default(false) @map("auto_renew")
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)

@@ -24,17 +24,25 @@ class AdminPackageService {
 
   AdminPackageModel _parseAdminPackage(Map<String, dynamic> json) {
     final features = json['features'] as Map<String, dynamic>? ?? {};
+    final billingMode =
+        json['billing_mode']?.toString().toLowerCase() ??
+        AdminPackageModel.billingModeDuration;
+    final rawQuota = json['events_quota'];
     return AdminPackageModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       price: (json['price'] as num? ?? json['price_monthly'] as num? ?? 0)
           .toDouble(),
+      billingMode: billingMode,
       durationValue: _toInt(json['duration_value'], 1),
       durationUnit: json['duration_unit']?.toString().toLowerCase() ?? 'month',
+      eventsQuota: rawQuota == null ? null : _toInt(rawQuota),
       status: (json['status'] ?? 'active').toString().toLowerCase(),
       isFree: json['is_free'] == true,
-      maxActiveEvents: _toInt(json['max_active_events'], 1),
+      maxActiveEvents: json['max_active_events'] == null
+          ? null
+          : _toInt(json['max_active_events']),
       maxTicketsPerEvent: _toInt(json['max_tickets_per_event'], 100),
       maxStaffPerEvent: _toInt(json['max_staff_per_event'], 2),
       hasAdvancedReports: features['has_advanced_reports'] == true || features['hasAdvancedReports'] == true,
@@ -46,6 +54,39 @@ class AdminPackageService {
       updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,
     );
   }
+
+  /// Payload API paket. Hanya konfigurasi yang relevan dengan jenis paket yang
+  /// dikirim; mekanisme durasi mengirim kuota `null` dan sebaliknya.
+  Map<String, dynamic> _planPayload(AdminPackageModel package) {
+    final isQuotaBased = package.isEventQuotaBased;
+    return {
+      'name': package.name,
+      'description': package.description,
+      'price': package.price,
+      'billingMode': isQuotaBased
+          ? AdminPackageModel.billingModeEventQuota.toUpperCase()
+          : AdminPackageModel.billingModeDuration.toUpperCase(),
+      'durationValue': package.durationValue,
+      'durationUnit': package.durationUnit.toUpperCase(),
+      'eventsQuota': isQuotaBased ? package.eventsQuota : null,
+      'status': package.status.toUpperCase(),
+      'isFree': package.isFree,
+      'maxActiveEvents': package.maxActiveEvents,
+      'maxTicketsPerEvent': package.maxTicketsPerEvent,
+      'maxStaffPerEvent': package.maxStaffPerEvent,
+      'features': {
+        'has_advanced_reports': package.hasAdvancedReports,
+        'has_export_attendees': package.hasExportAttendees,
+        'has_custom_branding': package.hasCustomBranding,
+        'has_analytics': package.hasAnalytics,
+      },
+    };
+  }
+
+  String _planLimitDescription(AdminPackageModel package) => package
+      .isEventQuotaBased
+      ? 'kuota ${package.eventsQuota ?? 0} event'
+      : 'durasi ${package.durationLabel}';
 
   late final List<AdminPackageModel> _packages =
       AppEnvironment.compileDemoFixtures
@@ -78,25 +119,10 @@ class AdminPackageService {
     required String actorName,
   }) async {
     if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
-      final body = {
-        'name': package.name,
-        'description': package.description,
-        'price': package.price,
-        'durationValue': package.durationValue,
-        'durationUnit': package.durationUnit.toUpperCase(),
-        'status': package.status.toUpperCase(),
-        'isFree': package.isFree,
-        'maxActiveEvents': package.maxActiveEvents,
-        'maxTicketsPerEvent': package.maxTicketsPerEvent,
-        'maxStaffPerEvent': package.maxStaffPerEvent,
-        'features': {
-          'has_advanced_reports': package.hasAdvancedReports,
-          'has_export_attendees': package.hasExportAttendees,
-          'has_custom_branding': package.hasCustomBranding,
-          'has_analytics': package.hasAnalytics,
-        },
-      };
-      final res = await ApiClient.instance.post('/plans/admin', body: body);
+      final res = await ApiClient.instance.post(
+        '/plans/admin',
+        body: _planPayload(package),
+      );
       final created = _parseAdminPackage(res['plan'] as Map<String, dynamic>);
       await _auditLogService.logAction(
         actorId: actorId,
@@ -104,7 +130,7 @@ class AdminPackageService {
         action: 'PACKAGE_CREATED',
         entityType: 'PACKAGE',
         entityId: created.id,
-        details: 'Membuat paket layanan baru: "${created.name}" (Rp ${created.price.toInt()} / ${created.durationLabel}).',
+        details: 'Membuat paket layanan baru: "${created.name}" (Rp ${created.price.toInt()} / ${_planLimitDescription(created)}).',
       );
       return created;
     }
@@ -118,7 +144,7 @@ class AdminPackageService {
       action: 'PACKAGE_CREATED',
       entityType: 'PACKAGE',
       entityId: package.id,
-      details: 'Membuat paket layanan baru: "${package.name}" (Rp ${package.price.toInt()} / ${package.durationLabel}).',
+      details: 'Membuat paket layanan baru: "${package.name}" (Rp ${package.price.toInt()} / ${_planLimitDescription(package)}).',
     );
 
     return package;
@@ -132,25 +158,10 @@ class AdminPackageService {
     String? reason,
   }) async {
     if (!AppConfig.mockMode && !AppEnvironment.isTestEnvironment) {
-      final body = {
-        'name': package.name,
-        'description': package.description,
-        'price': package.price,
-        'durationValue': package.durationValue,
-        'durationUnit': package.durationUnit.toUpperCase(),
-        'status': package.status.toUpperCase(),
-        'isFree': package.isFree,
-        'maxActiveEvents': package.maxActiveEvents,
-        'maxTicketsPerEvent': package.maxTicketsPerEvent,
-        'maxStaffPerEvent': package.maxStaffPerEvent,
-        'features': {
-          'has_advanced_reports': package.hasAdvancedReports,
-          'has_export_attendees': package.hasExportAttendees,
-          'has_custom_branding': package.hasCustomBranding,
-          'has_analytics': package.hasAnalytics,
-        },
-      };
-      final res = await ApiClient.instance.put('/plans/admin/${package.id}', body: body);
+      final res = await ApiClient.instance.put(
+        '/plans/admin/${package.id}',
+        body: _planPayload(package),
+      );
       final updated = _parseAdminPackage(res['plan'] as Map<String, dynamic>);
       await _auditLogService.logAction(
         actorId: actorId,

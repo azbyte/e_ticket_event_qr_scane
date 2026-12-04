@@ -54,6 +54,24 @@ sebagai fallback.
   `Email/username atau password salah.` karena field yang salah tidak dapat
   dipastikan.
 
+### Edit username penyelenggara (dan peran lain)
+
+- `PUT /api/auth/me` menerima `name`, `avatar_url`, dan **`username`**. Username
+  hanya diproses bila field itu dikirim, sehingga pemanggil lama yang hanya
+  mengirim `name` tetap kompatibel.
+- Aturan username (sama di server `utils/validators.js` dan klien
+  `ProfileEditScreen`): 3–40 karakter, huruf/angka/`.`, `_`, `-`, tidak boleh
+  hanya angka. Server menormalkan ke huruf kecil dan memangkas spasi tepi.
+  Pelanggaran → HTTP 400 dengan pesan Indonesia; username yang sudah dipakai
+  pengguna lain → HTTP 409 `Username sudah dipakai pengguna lain.` (constraint
+  unik `profiles.username`).
+- `authMiddleware` ikut memuat `username` ke `req.user` agar controller dapat
+  melewati validasi bila nilai tidak berubah. Username dipakai login, jadi
+  perubahan langsung berlaku untuk login berikutnya tanpa mengubah token aktif.
+- Klien: `AuthService.updateProfile(name, username?)` mengirim username hanya
+  bila berubah; `UserModel.copyWith` kini mendukung `username` sehingga state
+  `AuthProvider` ikut diperbarui setelah simpan.
+
 ### Penyederhanaan UI: tanpa tombol refresh manual & tanpa kotak info statis
 
 - Seluruh tombol refresh manual pada AppBar dihapus (Dashboard, Event Saya,
@@ -617,7 +635,9 @@ yang terlihat benar di editor juga benar di PDF.
 
 - C-01: biaya admin order ditentukan otomatis oleh sistem sebesar 10% dari subtotal tiket berbayar (Rp 0 untuk tiket gratis); konfigurasi komisi tiket dan biaya layanan tetap dihapus dari Pengaturan Admin.
 - C-02: publikasi event otomatis saat valid; tidak ada approval manual Admin.
-- C-03: katalog paket menyimpan harga, durasi fleksibel, benefit, dan batas tiket dari Admin; aktivasi memakai durasi paket, sedangkan limit gratis 100 dan limit berbayar diberlakukan backend pada konfigurasi kategori serta order. Pembelian berbayar Organizer tetap memakai simulasi Virtual Account melalui `GET /api/subscriptions/payments/:id` dan `POST /api/subscriptions/payments/simulate`; perubahan konfigurasi tidak menulis ulang periode langganan aktif. Mutasi administratif (tangguhkan, aktifkan kembali, perpanjang) tetap melalui API dengan audit log. Paywall/entitlement Organizer di luar batas tiket per event masih terbuka.
+- C-03: katalog paket menyimpan harga, jenis paket (`billing_mode`), durasi fleksibel, kuota event, benefit, dan batas tiket dari Admin. Jenis `DURATION` membatasi masa aktif (`ends_at` dihitung dari `duration_value`/`duration_unit`), sedangkan `EVENT_QUOTA` membatasi jumlah event yang dapat dibuat dan tidak memakai masa aktif (`ends_at` hanya horizon jauh). Kuota dicatat pada `subscriptions.events_used` di dalam transaksi `POST /api/events` dengan lock baris langganan, sehingga retry/request bersamaan tidak melewati batas. Limit gratis 100 tiket per event dan 100 event tetap diberlakukan backend pada konfigurasi kategori, order, dan pembuatan event. Pembelian berbayar Organizer tetap memakai simulasi Virtual Account melalui `GET /api/subscriptions/payments/:id` dan `POST /api/subscriptions/payments/simulate`; perubahan konfigurasi tidak menulis ulang periode langganan aktif. Mutasi administratif (tangguhkan, aktifkan kembali, perpanjang) tetap melalui API dengan audit log. Paywall/entitlement Organizer di luar batas tiket per event dan kuota event masih terbuka.
+
+**Ketahanan schema (penting saat deploy).** Kolom jenis paket berasal dari migration `20261204000100_plan_billing_modes`. Backend mendeteksi keberadaannya lewat `src/services/schemaCapabilities.js` dan memilih query yang aman, sehingga urutan deploy backend-lalu-migration tidak menyebabkan error `42703`/HTTP 500 pada pembuatan event, aktivasi paket, simulasi pembayaran, maupun daftar langganan Admin. Konsekuensinya, selama migration belum diterapkan kuota event paket berbayar tidak ditegakkan (perilaku lama) dan pembuatan paket `EVENT_QUOTA` ditolak `409` dengan pesan yang menyebut migration. Setelah migration diterapkan, fitur kuota aktif otomatis tanpa perubahan kode. Kode error schema drift (`42703`/`42P01`) dipetakan middleware menjadi `503` dengan pesan yang dapat ditindaklanjuti, bukan `500` generik.
 
 
 ## Alur kerja

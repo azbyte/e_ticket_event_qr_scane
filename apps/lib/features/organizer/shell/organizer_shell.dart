@@ -3,7 +3,10 @@
 /// Menyediakan header bersama ([OrganizerAppBar]) serta navigasi utama yang
 /// konsisten:
 /// - Mobile: [NavigationBar] dengan tepat tiga tujuan (Dashboard, Scan QR,
-///   Profil), dibingkai bentuk lengkung di tepi atas.
+///   Profil), dibingkai bentuk lengkung di tepi atas. Navigasi mobile hanya
+///   menampilkan **ikon tanpa label teks**; menu aktif ditandai indikator
+///   stadium berwarna utama serta ikon yang lebih besar. Nama menu tetap
+///   tersedia sebagai tooltip dan label aksesibilitas.
 /// - Web/desktop: sidebar dengan tiga tujuan yang sama.
 ///
 /// Header seluruh halaman memakai tinggi toolbar dan susunan aksi yang sama
@@ -177,9 +180,18 @@ class OrganizerShell extends StatelessWidget {
 
   /// Tinggi area menu; safe area bawah ditangani `NavigationBar` sendiri.
   ///
-  /// 66 dp memberi ruang ikon 26 + indikator + label 13 sp tanpa terpotong,
-  /// dengan proporsi indikator ± 52 dp tinggi seperti referensi.
-  static const double _navHeight = 66;
+  /// Navigasi hanya menampilkan ikon (tanpa label), sehingga 64 dp cukup untuk
+  /// indikator stadium 56 × 32 dp beserta padding atas/bawahnya. Ikon berada di
+  /// tengah area karena `NavigationBar` menyusun indikator + ikon secara
+  /// terpusat ketika label disembunyikan.
+  static const double _navHeight = 64;
+
+  /// Ukuran ikon menu, dibedakan antara state aktif dan tidak aktif agar menu
+  /// aktif tetap terbaca tanpa label.
+  static const double _navIconSize = 26;
+
+  /// Ukuran ikon menu aktif; sedikit lebih besar untuk menegaskan fokus.
+  static const double _navSelectedIconSize = 28;
 
   /// Radius sudut atas kiri/kanan area navigasi (lengkung sesuai referensi).
   static const double _navCornerRadius = 20;
@@ -187,8 +199,9 @@ class OrganizerShell extends StatelessWidget {
   Widget _buildBottomNav(BuildContext context, int selectedIndex) {
     // Bentuk lengkung dibuat lewat [ClipPath] (bukan border-radius kotak):
     // tepi atas datar dengan sudut kiri/kanan melengkung besar, sesuai
-    // referensi. NavigationBar tetap dipakai apa adanya agar indikator, label,
-    // tooltip, dan perilaku navigasi tidak berubah.
+    // referensi. NavigationBar tetap dipakai apa adanya agar indikator,
+    // tooltip, dan perilaku navigasi tidak berubah; hanya label teks yang
+    // disembunyikan (lihat `labelBehavior`).
     return ClipPath(
       clipper: const _CurvedTopNavClipper(cornerRadius: _navCornerRadius),
       child: ColoredBox(
@@ -203,26 +216,15 @@ class OrganizerShell extends StatelessWidget {
             indicatorShape: const StadiumBorder(),
             iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
               if (states.contains(WidgetState.selected)) {
-                return IconThemeData(color: AppTheme.onBrand, size: 26);
-              }
-              return IconThemeData(color: AppTheme.ashGray, size: 26);
-            }),
-            labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((
-              states,
-            ) {
-              if (states.contains(WidgetState.selected)) {
-                return TextStyle(
+                return IconThemeData(
                   color: AppTheme.onBrand,
-                  fontSize: AppTheme.fontSizeLabel,
-                  fontWeight: FontWeight.w600,
+                  size: _navSelectedIconSize,
                 );
               }
-              return TextStyle(
-                color: AppTheme.ashGray,
-                fontSize: AppTheme.fontSizeLabel,
-                fontWeight: FontWeight.w500,
-              );
+              return IconThemeData(color: AppTheme.ashGray, size: _navIconSize);
             }),
+            // Label tidak pernah ditampilkan; ikon memenuhi area tujuan.
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
           ),
           child: NavigationBar(
             selectedIndex: selectedIndex,
@@ -231,7 +233,8 @@ class OrganizerShell extends StatelessWidget {
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             indicatorColor: AppTheme.primaryColor,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            // Hanya ikon yang tampil: tanpa teks di bawah ikon.
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
             onDestinationSelected: (index) =>
                 _openDestination(context, _destinations[index].route),
             destinations: _destinations
@@ -239,6 +242,10 @@ class OrganizerShell extends StatelessWidget {
                   (destination) => NavigationDestination(
                     icon: Icon(destination.icon),
                     selectedIcon: Icon(destination.selectedIcon),
+                    // `label` wajib diisi oleh API namun tidak dirender karena
+                    // `labelBehavior` selalu menyembunyikannya. Nilai ini juga
+                    // menjadi tooltip/accessibility label resmi widget, jadi
+                    // tidak boleh dihapus.
                     label: destination.label,
                     tooltip: destination.label,
                   ),
@@ -335,7 +342,7 @@ class OrganizerShell extends StatelessWidget {
 /// Hanya area isi (di bawah AppBar dan di atas bottom navigation) yang memudar
 /// masuk. Bottom navigation sengaja **tidak** dibungkus animasi apa pun agar
 /// bidang hitamnya tetap diam di posisi yang sama selama navigasi; yang berubah
-/// hanya indikator oranye serta warna ikon/label menu aktif di dalamnya.
+/// hanya indikator oranye serta warna ikon menu aktif di dalamnya.
 class _TabContentTransition extends StatefulWidget {
   const _TabContentTransition({required this.child});
 
