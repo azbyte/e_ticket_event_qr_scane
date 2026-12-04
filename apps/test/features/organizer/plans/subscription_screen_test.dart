@@ -24,6 +24,7 @@ class _FakeAuthService extends AuthService {
 class _FakeOrganizerPlansService extends OrganizerPlansService {
   _FakeOrganizerPlansService({
     OrganizerSubscriptionModel? initialSubscription,
+    List<OrganizerPlanModel>? plans,
   }) : _subscription = initialSubscription ??
            OrganizerSubscriptionModel(
              id: 'sub-free-1',
@@ -35,38 +36,42 @@ class _FakeOrganizerPlansService extends OrganizerPlansService {
              endDate: DateTime.now().add(const Duration(days: 20)),
              autoRenew: false,
            ),
+       _plans = plans ?? _defaultPlans,
        super.forTesting();
 
   OrganizerSubscriptionModel? _subscription;
   final List<PlanTransactionModel> _transactions = <PlanTransactionModel>[];
   String? _pendingPlanId;
 
-  final List<OrganizerPlanModel> _plans = const <OrganizerPlanModel>[
-    OrganizerPlanModel(
-      id: 'plan-free',
-      name: 'Starter (Gratis)',
-      badge: 'Dasar',
-      price: 0,
-      features: <String>['Hingga 2 event aktif'],
-      maxActiveEvents: 2,
-      maxTicketsPerEvent: 100,
-      allowExport: false,
-      allowCustomBranding: false,
-    ),
-    OrganizerPlanModel(
-      id: 'plan-pro',
-      name: 'Professional',
-      badge: 'Populer',
-      price: 299000,
-      durationValue: 3,
-      durationUnit: 'month',
-      features: <String>['Hingga 10 event aktif', 'Ekspor CSV peserta'],
-      maxActiveEvents: 10,
-      maxTicketsPerEvent: 2000,
-      allowExport: true,
-      allowCustomBranding: true,
-    ),
-  ];
+  final List<OrganizerPlanModel> _plans;
+
+  static const List<OrganizerPlanModel> _defaultPlans =
+      <OrganizerPlanModel>[
+        OrganizerPlanModel(
+          id: 'plan-free',
+          name: 'Starter (Gratis)',
+          badge: 'Dasar',
+          price: 0,
+          features: <String>['Hingga 2 event aktif'],
+          maxActiveEvents: 2,
+          maxTicketsPerEvent: 100,
+          allowExport: false,
+          allowCustomBranding: false,
+        ),
+        OrganizerPlanModel(
+          id: 'plan-pro',
+          name: 'Professional',
+          badge: 'Populer',
+          price: 299000,
+          durationValue: 3,
+          durationUnit: 'month',
+          features: <String>['Hingga 10 event aktif', 'Ekspor CSV peserta'],
+          maxActiveEvents: 10,
+          maxTicketsPerEvent: 2000,
+          allowExport: true,
+          allowCustomBranding: true,
+        ),
+      ];
 
   @override
   Future<List<OrganizerPlanModel>> getAvailablePlans() async => _plans;
@@ -74,6 +79,11 @@ class _FakeOrganizerPlansService extends OrganizerPlansService {
   @override
   Future<OrganizerSubscriptionModel?> getCurrentSubscription() async =>
       _subscription;
+
+  OrganizerQuotaUsageModel? quotaUsage;
+
+  @override
+  Future<OrganizerQuotaUsageModel?> getQuotaUsage() async => quotaUsage;
 
   @override
   Future<List<PlanTransactionModel>> getTransactionHistory() async =>
@@ -392,6 +402,128 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Paket Aktif: Starter (Gratis)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'kartu paket membedakan mekanisme waktu dan kuota event beserta pemakaian kuota',
+    (tester) async {
+      for (final size in const <Size>[Size(320, 640), Size(1280, 900)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const plans = <OrganizerPlanModel>[
+          OrganizerPlanModel(
+            id: 'plan-premium',
+            name: 'Premium',
+            badge: 'Populer',
+            price: 150000,
+            durationValue: 3,
+            durationUnit: 'month',
+            features: <String>['Ekspor data peserta'],
+            maxActiveEvents: 5,
+            maxTicketsPerEvent: 500,
+            allowExport: true,
+            allowCustomBranding: false,
+          ),
+          OrganizerPlanModel(
+            id: 'plan-event-pro',
+            name: 'Event Pro',
+            badge: 'Kuota',
+            price: 100000,
+            billingMode: OrganizerPlanModel.billingModeEventQuota,
+            eventsQuota: 10,
+            features: <String>['Ekspor data peserta'],
+            maxActiveEvents: 5,
+            maxTicketsPerEvent: 500,
+            allowExport: true,
+            allowCustomBranding: false,
+          ),
+        ];
+        final sub = OrganizerSubscriptionModel(
+          id: 'sub-quota-1',
+          organizerId: 'org-1',
+          planId: 'plan-event-pro',
+          planName: 'Event Pro',
+          status: 'active',
+          billingMode: OrganizerPlanModel.billingModeEventQuota,
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2126, 12, 1),
+          eventsQuota: 10,
+          eventsUsed: 3,
+          autoRenew: false,
+        );
+        final service = _FakeOrganizerPlansService(
+          initialSubscription: sub,
+          plans: plans,
+        );
+
+        await tester.pumpWidget(
+          _wrapWithAuth(
+            SubscriptionScreen(key: ValueKey<Size>(size), service: service),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Badge jenis paket pada tiap kartu.
+        expect(find.text('PAKET BERBASIS WAKTU'), findsOneWidget);
+        expect(find.text('PAKET BERBASIS KUOTA EVENT'), findsOneWidget);
+        expect(find.text('Masa aktif: 3 bulan'), findsOneWidget);
+        expect(find.text('Kuota: 10 event'), findsOneWidget);
+        // Manfaat terbaca manusia, bukan key internal.
+        expect(find.textContaining('has_'), findsNothing);
+        expect(find.textContaining('max_active'), findsNothing);
+
+        // Pemakaian kuota langganan aktif ditampilkan akurat.
+        expect(
+          find.textContaining('Kuota event terpakai: 3 dari 10'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('sisa 7 event'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'tier gratis menampilkan pemakaian kuota 100 event saat belum ada langganan',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final service = _FakeOrganizerPlansService()
+        .._subscription = null
+        ..quotaUsage = const OrganizerQuotaUsageModel(
+          billingMode: OrganizerPlanModel.billingModeEventQuota,
+          planName: 'Paket Gratis',
+          eventsQuota: 100,
+          eventsUsed: 99,
+          eventsRemaining: 1,
+          isFreeTier: true,
+        );
+
+      await tester.pumpWidget(
+        _wrapWithAuth(SubscriptionScreen(service: service)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('subscription-free-tier-quota')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Kuota event terpakai: 99 dari 100'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('sisa 1 event'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -6,6 +6,10 @@ const {
   validateAttendeeFields,
   resolvePublishTransition,
 } = require('../utils/eventValidation');
+const {
+  assertEventQuotaAvailable,
+  consumeEventQuota,
+} = require('../services/planEntitlements');
 
 const EVENT_PERMISSION_CODES = new Set([
   'VIEW_EVENT', 'VIEW_PARTICIPANTS', 'ASSIST_REGISTRATION', 'VIEW_ORDERS', 'SCAN_TICKET',
@@ -263,40 +267,63 @@ const createEvent = asyncHandler(async (req, res) => {
     throw new Error('Event category is required');
   }
 
-  const created = await getOne(
-    `INSERT INTO events (
-      title, description, poster_url, event_date, end_date_time, time_zone,
-      event_format, location, online_url, contact_info, organizer_name, public_info,
-      attendee_fields, category_id, status, is_public, total_tickets, price,
-      created_by, created_at, updated_at
-    ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-      $14, $15, $16, $17, $18, $19, $20, $21
-    ) RETURNING *`,
-    [
-      normalizedTitle,
-      description ? String(description).trim() : null,
-      req.body.poster_url || null,
-      eventDate,
-      req.body.end_date_time || null,
-      req.body.time_zone || null,
-      eventFormat,
-      location || null,
-      onlineUrl || null,
-      contactInfo,
-      organizerName,
-      req.body.public_info || null,
-      JSON.stringify(attendeeFields),
-      category.id,
-      'DRAFT',
-      false,
-      0,
-      0,
-      req.user.id,
-      new Date().toISOString(),
-      new Date().toISOString(),
-    ]
-  );
+  // Kuota pembuatan event divalidasi dan dicatat di dalam transaksi yang sama
+  // dengan penulisan event. Baris langganan dikunci (`FOR UPDATE`) sehingga dua
+  // request bersamaan tidak dapat memakai kuota yang sama. Admin tidak dibatasi
+  // kuota paket karena tidak memiliki langganan Organizer.
+  const client = await pool.connect();
+  let created;
+  let quotaState = null;
+  try {
+    await client.query('BEGIN');
+    if (req.user.role !== 'admin') {
+      quotaState = await assertEventQuotaAvailable(req.user.id, client);
+    }
+    const inserted = await client.query(
+      `INSERT INTO events (
+        title, description, poster_url, event_date, end_date_time, time_zone,
+        event_format, location, online_url, contact_info, organizer_name, public_info,
+        attendee_fields, category_id, status, is_public, total_tickets, price,
+        created_by, created_at, updated_at
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+        $14, $15, $16, $17, $18, $19, $20, $21
+      ) RETURNING *`,
+      [
+        normalizedTitle,
+        description ? String(description).trim() : null,
+        req.body.poster_url || null,
+        eventDate,
+        req.body.end_date_time || null,
+        req.body.time_zone || null,
+        eventFormat,
+        location || null,
+        onlineUrl || null,
+        contactInfo,
+        organizerName,
+        req.body.public_info || null,
+        JSON.stringify(attendeeFields),
+        category.id,
+        'DRAFT',
+        false,
+        0,
+        0,
+        req.user.id,
+        new Date().toISOString(),
+        new Date().toISOString(),
+      ]
+    );
+    created = inserted.rows[0];
+    if (quotaState) {
+      quotaState = await consumeEventQuota(quotaState, client);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch (_) { /* transaksi sudah berakhir */ }
+    throw error;
+  } finally {
+    client.release();
+  }
 
   // Auto-publish: event langsung tayang bila lolos validasi. Pada saat create
   // belum ada kategori tiket, sehingga event valid tetap DRAFT dengan alasan
@@ -310,6 +337,14 @@ const createEvent = asyncHandler(async (req, res) => {
     published: transition.valid,
     validation_errors: transition.errors,
     event: (await reloadSerializedEvent(created.id)) || serializeEvent(attachCategory(created)),
+    event_quota: quotaState
+      ? {
+        billing_mode: quotaState.billing_mode,
+        events_quota: quotaState.events_quota,
+        events_used: quotaState.events_used,
+        events_remaining: quotaState.events_remaining,
+      }
+      : null,
   });
 });
 const updateEvent = asyncHandler(async (req, res) => {

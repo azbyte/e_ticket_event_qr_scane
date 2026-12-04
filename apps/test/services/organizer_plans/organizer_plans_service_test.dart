@@ -231,4 +231,91 @@ void main() {
       expect(history.last.paymentMethod, 'Gratis (Aktivasi Langsung)');
     },
   );
+
+test('plan berbasis kuota menampilkan kuota event dan harga tanpa satuan waktu', () {
+  final plan = OrganizerPlanModel.fromJson(<String, dynamic>{
+    'id': 'plan-event-pro',
+    'name': 'Event Pro',
+    'description': 'Paket kuota event',
+    'is_free': false,
+    'price': 100000,
+    'billing_mode': 'event_quota',
+    'events_quota': 10,
+    'max_active_events': 5,
+    'max_tickets_per_event': 500,
+    'max_staff_per_event': 6,
+    'features': <String, dynamic>{'has_export_attendees': true},
+  });
+
+  expect(plan.isEventQuotaBased, isTrue);
+  expect(plan.billingModeLabel, 'PAKET BERBASIS KUOTA EVENT');
+  expect(plan.limitLabel, 'Kuota: 10 event');
+  expect(plan.priceLabel, 'Rp 100.000');
+  expect(plan.priceDescription, 'Rp 100.000');
+  expect(plan.features, contains('Maksimal 500 tiket/event'));
+  expect(plan.features, contains('Ekspor data peserta'));
+  // Batas "event aktif" tidak ditampilkan ganda pada paket kuota.
+  expect(plan.features, isNot(contains('Hingga 5 event aktif')));
+});
+
+test('plan berbasis durasi menampilkan masa aktif dan label paket berbasis waktu', () {
+  final plan = OrganizerPlanModel.fromJson(<String, dynamic>{
+    'id': 'plan-premium',
+    'name': 'Premium',
+    'is_free': false,
+    'price': 150000,
+    'billing_mode': 'duration',
+    'duration_value': 3,
+    'duration_unit': 'MONTH',
+    'max_tickets_per_event': 500,
+    'features': <String, dynamic>{},
+  });
+
+  expect(plan.isEventQuotaBased, isFalse);
+  expect(plan.billingModeLabel, 'PAKET BERBASIS WAKTU');
+  expect(plan.limitLabel, 'Masa aktif: 3 bulan');
+  expect(plan.priceDescription, 'Rp 150.000 / 3 bulan');
+});
+
+test('langganan memetakan kuota event dan menghitung sisa kuota', () {
+  final sub = OrganizerSubscriptionModel.fromJson(<String, dynamic>{
+    'id': 'sub-quota-1',
+    'organizer_id': 'org-7',
+    'plan_id': 'plan-event-pro',
+    'status': 'active',
+    'billing_mode': 'event_quota',
+    'starts_at': '2026-12-01T00:00:00.000Z',
+    'ends_at': '2126-12-01T00:00:00.000Z',
+    'events_quota': 10,
+    'events_used': 3,
+    'plan': <String, dynamic>{
+      'id': 'plan-event-pro',
+      'name': 'Event Pro',
+      'billing_mode': 'event_quota',
+      'events_quota': 10,
+    },
+  });
+
+  expect(sub.isEventQuotaBased, isTrue);
+  expect(sub.quota, 10);
+  expect(sub.eventsUsed, 3);
+  expect(sub.eventsRemaining, 7);
+  expect(sub.planName, 'Event Pro');
+  expect(sub.startDate.year, 2026);
+
+  final exhausted = sub.copyWith(eventsUsed: 10);
+  expect(exhausted.eventsRemaining, 0);
+
+  final durationSub = OrganizerSubscriptionModel.fromJson(<String, dynamic>{
+    'id': 'sub-pro',
+    'organizer_id': 'org-7',
+    'plan_id': 'plan-pro',
+    'status': 'active',
+    'starts_at': '2026-11-15T00:00:00.000Z',
+    'ends_at': '2027-02-20T00:00:00.000Z',
+    'plan': <String, dynamic>{'id': 'plan-pro', 'name': 'Professional'},
+  });
+  expect(durationSub.isEventQuotaBased, isFalse);
+});
+
 }

@@ -25,6 +25,13 @@ int _toInt(Object? value, [int fallback = 0]) {
   return fallback;
 }
 
+DateTime _parseStartDate(Object? value) =>
+    DateTime.tryParse(value?.toString() ?? '') ?? DateTime.now();
+
+DateTime _parseEndDate(Object? value) =>
+    DateTime.tryParse(value?.toString() ?? '') ??
+    DateTime.now().add(const Duration(days: 30));
+
 String _formatCurrency(double amount) {
   final whole = amount.truncate().toString().replaceAllMapped(
     RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -59,13 +66,18 @@ String _featureLabel(String key) {
 }
 
 class OrganizerPlanModel {
+  static const String billingModeDuration = 'duration';
+  static const String billingModeEventQuota = 'event_quota';
+
   final String id;
   final String name;
   final String badge;
   final String description;
   final double price;
+  final String billingMode;
   final int durationValue;
   final String durationUnit;
+  final int? eventsQuota;
   final List<String> features;
   final int maxActiveEvents;
   final int maxTicketsPerEvent;
@@ -80,8 +92,10 @@ class OrganizerPlanModel {
     required this.badge,
     this.description = '',
     required this.price,
+    this.billingMode = billingModeDuration,
     this.durationValue = 1,
     this.durationUnit = 'month',
+    this.eventsQuota,
     required this.features,
     required this.maxActiveEvents,
     required this.maxTicketsPerEvent,
@@ -90,6 +104,9 @@ class OrganizerPlanModel {
     required this.allowCustomBranding,
     this.isCurrent = false,
   });
+
+  /// Paket dibatasi jumlah event yang dapat dibuat (bukan masa aktif).
+  bool get isEventQuotaBased => billingMode == billingModeEventQuota;
 
   String get durationLabel {
     final unit = switch (durationUnit.toLowerCase()) {
@@ -101,16 +118,44 @@ class OrganizerPlanModel {
     return '$durationValue $unit';
   }
 
-  String get priceDescription =>
-      price <= 0 ? 'Gratis / $durationLabel' : '${_formatCurrency(price)} / $durationLabel';
+  /// Badge jenis paket yang ditampilkan pada kartu paket.
+  String get billingModeLabel => isEventQuotaBased
+      ? 'PAKET BERBASIS KUOTA EVENT'
+      : 'PAKET BERBASIS WAKTU';
+
+  /// Batas utama paket: masa aktif atau kuota event.
+  String get limitLabel => isEventQuotaBased
+      ? 'Kuota: ${eventsQuota ?? 0} event'
+      : 'Masa aktif: $durationLabel';
+
+  /// Harga beserta satuan yang sesuai mekanisme paketnya.
+  String get priceDescription {
+    if (price <= 0) {
+      return isEventQuotaBased ? 'Gratis' : 'Gratis / $durationLabel';
+    }
+    return isEventQuotaBased
+        ? _formatCurrency(price)
+        : '${_formatCurrency(price)} / $durationLabel';
+  }
+
+  /// Harga ringkas tanpa satuan, dipakai pada kartu paket.
+  String get priceLabel => price <= 0 ? 'Gratis' : _formatCurrency(price);
 
   factory OrganizerPlanModel.fromJson(Map<String, dynamic> p) {
     final rawFeatures = p['features'];
     final featuresMap = rawFeatures is Map
         ? Map<String, dynamic>.from(rawFeatures)
         : const <String, dynamic>{};
+    final billingMode =
+        p['billing_mode']?.toString().toLowerCase() ?? billingModeDuration;
+    final isQuotaBased = billingMode == billingModeEventQuota;
+    final eventsQuota = p['events_quota'] == null
+        ? null
+        : _toInt(p['events_quota']);
     final featureList = <String>[];
-    if (p['max_active_events'] != null) {
+    // Batas utama paket ditampilkan terpisah pada kartu, sehingga daftar fitur
+    // hanya memuat batas pendukung agar tidak tampil ganda.
+    if (!isQuotaBased && p['max_active_events'] != null) {
       featureList.add('Hingga ${p['max_active_events']} event aktif');
     }
     if (p['max_tickets_per_event'] != null) {
@@ -138,8 +183,10 @@ class OrganizerPlanModel {
       badge: isFree ? 'Dasar' : 'Pro',
       description: rawDesc,
       price: price,
+      billingMode: billingMode,
       durationValue: _toInt(p['duration_value'], 1),
       durationUnit: p['duration_unit']?.toString().toLowerCase() ?? 'month',
+      eventsQuota: eventsQuota,
       features: featureList,
       maxActiveEvents: _toInt(p['max_active_events'], 1),
       maxTicketsPerEvent: _toInt(p['max_tickets_per_event'], 100),
@@ -229,8 +276,11 @@ class OrganizerSubscriptionModel {
   final String planId;
   final String planName;
   final String status; // 'active', 'pending_payment', 'expired', 'suspended', 'cancelled'
+  final String billingMode;
   final DateTime startDate;
   final DateTime endDate;
+  final int? eventsQuota;
+  final int eventsUsed;
   final bool autoRenew;
   final OrganizerPlanModel? planDetails;
   final SubscriptionPaymentModel? latestPayment;
@@ -242,13 +292,28 @@ class OrganizerSubscriptionModel {
     required this.planId,
     required this.planName,
     required this.status,
+    this.billingMode = OrganizerPlanModel.billingModeDuration,
     required this.startDate,
     required this.endDate,
+    this.eventsQuota,
+    this.eventsUsed = 0,
     this.autoRenew = true,
     this.planDetails,
     this.latestPayment,
     this.pendingPayment,
   });
+
+  /// Langganan dibatasi kuota jumlah event (bukan masa aktif).
+  bool get isEventQuotaBased =>
+      billingMode == OrganizerPlanModel.billingModeEventQuota ||
+      planDetails?.isEventQuotaBased == true;
+
+  int get quota => eventsQuota ?? 0;
+
+  int get eventsRemaining {
+    final remaining = quota - eventsUsed;
+    return remaining > 0 ? remaining : 0;
+  }
 
   factory OrganizerSubscriptionModel.fromJson(Map<String, dynamic> s) {
     final planObj = s['plan'];
@@ -260,22 +325,21 @@ class OrganizerSubscriptionModel {
         s['planName']?.toString() ??
         'Paket';
 
-    final startParsed = DateTime.tryParse(
-      s['starts_at']?.toString() ??
-          s['start_date']?.toString() ??
-          s['startDate']?.toString() ??
-          '',
-    );
-    final endParsed = DateTime.tryParse(
-      s['ends_at']?.toString() ??
-          s['expires_at']?.toString() ??
-          s['end_date']?.toString() ??
-          s['endDate']?.toString() ??
-          '',
-    );
+    final startsAt = s['starts_at']?.toString() ??
+        s['start_date']?.toString() ??
+        s['startDate']?.toString() ??
+        '';
+    final endsAt = s['ends_at']?.toString() ??
+        s['expires_at']?.toString() ??
+        s['end_date']?.toString() ??
+        s['endDate']?.toString() ??
+        '';
 
     final rawLatest = s['latest_payment'];
     final rawPending = s['pending_payment'];
+    final billingMode = s['billing_mode']?.toString().toLowerCase() ??
+        planDetails?.billingMode ??
+        OrganizerPlanModel.billingModeDuration;
 
     return OrganizerSubscriptionModel(
       id: s['id']?.toString() ?? '',
@@ -286,8 +350,13 @@ class OrganizerSubscriptionModel {
       planId: s['plan_id']?.toString() ?? s['planId']?.toString() ?? '',
       planName: resolvedPlanName,
       status: (s['status'] ?? 'active').toString().toLowerCase(),
-      startDate: startParsed ?? DateTime.now(),
-      endDate: endParsed ?? DateTime.now().add(const Duration(days: 30)),
+      billingMode: billingMode,
+      startDate: _parseStartDate(startsAt),
+      endDate: _parseEndDate(endsAt),
+      eventsQuota: s['events_quota'] == null
+          ? planDetails?.eventsQuota
+          : _toInt(s['events_quota']),
+      eventsUsed: _toInt(s['events_used']),
       autoRenew: s['auto_renew'] == true || s['autoRenew'] == true,
       planDetails: planDetails,
       latestPayment: rawLatest is Map
@@ -308,8 +377,11 @@ class OrganizerSubscriptionModel {
     String? planId,
     String? planName,
     String? status,
+    String? billingMode,
     DateTime? startDate,
     DateTime? endDate,
+    int? eventsQuota,
+    int? eventsUsed,
     bool? autoRenew,
     OrganizerPlanModel? planDetails,
     SubscriptionPaymentModel? latestPayment,
@@ -322,8 +394,11 @@ class OrganizerSubscriptionModel {
       planId: planId ?? this.planId,
       planName: planName ?? this.planName,
       status: status ?? this.status,
+      billingMode: billingMode ?? this.billingMode,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      eventsQuota: eventsQuota ?? this.eventsQuota,
+      eventsUsed: eventsUsed ?? this.eventsUsed,
       autoRenew: autoRenew ?? this.autoRenew,
       planDetails: planDetails ?? this.planDetails,
       latestPayment: latestPayment ?? this.latestPayment,
@@ -334,6 +409,49 @@ class OrganizerSubscriptionModel {
 
   int get remainingDays => endDate.difference(DateTime.now()).inDays;
 }
+/// Pemakaian kuota pembuatan event Organizer.
+///
+/// Dipakai untuk menampilkan sisa kuota, termasuk saat Organizer belum memiliki
+/// langganan (tier gratis dengan batas 100 event).
+class OrganizerQuotaUsageModel {
+  final String billingMode;
+  final String planName;
+  final int? eventsQuota;
+  final int eventsUsed;
+  final int? eventsRemaining;
+  final bool isFreeTier;
+  final bool unlimited;
+
+  const OrganizerQuotaUsageModel({
+    this.billingMode = OrganizerPlanModel.billingModeDuration,
+    this.planName = '',
+    this.eventsQuota,
+    this.eventsUsed = 0,
+    this.eventsRemaining,
+    this.isFreeTier = false,
+    this.unlimited = false,
+  });
+
+  bool get isEventQuotaBased =>
+      billingMode == OrganizerPlanModel.billingModeEventQuota;
+
+  factory OrganizerQuotaUsageModel.fromJson(Map<String, dynamic> json) {
+    final quota = json['events_quota'];
+    final remaining = json['events_remaining'];
+    return OrganizerQuotaUsageModel(
+      billingMode: json['billing_mode']?.toString().toLowerCase() ??
+          OrganizerPlanModel.billingModeDuration,
+      planName: json['plan_name']?.toString() ?? '',
+      eventsQuota: quota == null ? null : _toInt(quota),
+      eventsUsed: _toInt(json['events_used']),
+      eventsRemaining: remaining == null ? null : _toInt(remaining),
+      isFreeTier: json['is_free_tier'] == true,
+      unlimited: json['unlimited'] == true,
+    );
+  }
+}
+
+
 
 class PlanTransactionModel {
   final String id;
@@ -484,6 +602,10 @@ class OrganizerPlansService {
   }
 
   DateTime _mockEndDate(DateTime start, OrganizerPlanModel plan) {
+    // Paket berbasis kuota tidak memakai masa aktif: horizon jauh, bukan batas.
+    if (plan.isEventQuotaBased) {
+      return DateTime(start.year + 100, start.month, start.day);
+    }
     final unit = plan.durationUnit.toLowerCase();
     if (unit == 'day') return start.add(Duration(days: plan.durationValue));
     if (unit == 'week') return start.add(Duration(days: plan.durationValue * 7));
@@ -547,6 +669,43 @@ class OrganizerPlansService {
     return _currentSubscription;
   }
 
+  /// Pemakaian kuota pembuatan event, termasuk saat belum ada langganan
+  /// (tier gratis 100 event). Endpoint yang sama dengan [getCurrentSubscription].
+  Future<OrganizerQuotaUsageModel?> getQuotaUsage() async {
+    if (_useApi) {
+      final res = await _client.get('/subscriptions/me');
+      final usage = res['usage'];
+      if (usage is Map) {
+        return OrganizerQuotaUsageModel.fromJson(
+          Map<String, dynamic>.from(usage),
+        );
+      }
+      final s = res['subscription'];
+      if (s is! Map) return null;
+      final sub = OrganizerSubscriptionModel.fromJson(
+        Map<String, dynamic>.from(s),
+      );
+      return OrganizerQuotaUsageModel(
+        billingMode: sub.billingMode,
+        planName: sub.planName,
+        eventsQuota: sub.eventsQuota,
+        eventsUsed: sub.eventsUsed,
+        eventsRemaining: sub.eventsRemaining,
+      );
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    if (!AppEnvironment.compileDemoFixtures) return null;
+    final sub = _currentSubscription;
+    return OrganizerQuotaUsageModel(
+      billingMode: sub.billingMode,
+      planName: sub.planName,
+      eventsQuota: sub.eventsQuota,
+      eventsUsed: sub.eventsUsed,
+      eventsRemaining: sub.eventsRemaining,
+    );
+  }
+
   /// Subscribes or initiates upgrade checkout for a plan.
   Future<SubscribePlanResult> subscribePlan(String newPlanId) async {
     if (_useApi) {
@@ -596,8 +755,10 @@ class OrganizerPlansService {
         planId: selected.id,
         planName: selected.name,
         status: 'active',
+        billingMode: selected.billingMode,
         startDate: now,
         endDate: _mockEndDate(now, selected),
+        eventsQuota: selected.isEventQuotaBased ? selected.eventsQuota : null,
         autoRenew: false,
       );
       final paid = SubscriptionPaymentModel(
@@ -781,8 +942,10 @@ class OrganizerPlansService {
         planId: targetPlan.id,
         planName: targetPlan.name,
         status: 'active',
+        billingMode: targetPlan.billingMode,
         startDate: now,
         endDate: _mockEndDate(now, targetPlan),
+        eventsQuota: targetPlan.isEventQuotaBased ? targetPlan.eventsQuota : null,
         autoRenew: false,
       );
     } else {

@@ -1,7 +1,7 @@
 const asyncHandler = require('express-async-handler');
 const { query, getOne, pool } = require('../config/db');
 const authService = require('../services/authService');
-const { validateEmail, validatePassword } = require('../utils/validators');
+const { validateEmail, validatePassword, validateUsername, normalizeUsername } = require('../utils/validators');
 const { USER_ROLES } = require('../utils/constants');
 
 /** HTTP status yang ikut terbawa saat error dilempar dari dalam transaksi. */
@@ -238,7 +238,6 @@ const getMe = asyncHandler(async (req, res) => {
 });
 
 const updateMe = asyncHandler(async (req, res) => {
-  const updates = {};
   const params = [];
   const setParts = [];
   let paramIndex = 1;
@@ -253,17 +252,46 @@ const updateMe = asyncHandler(async (req, res) => {
     params.push(req.body.avatar_url.trim() || null);
     paramIndex += 1;
   }
+  // Username hanya diproses bila benar-benar dikirim, sehingga pemanggil lama
+  // yang hanya mengirim `name` tetap berjalan seperti sebelumnya.
+  if (req.body.username !== undefined) {
+    if (typeof req.body.username !== 'string') {
+      res.status(400);
+      throw new Error('Username harus berupa teks.');
+    }
+    const normalizedUsername = normalizeUsername(req.body.username);
+    if (normalizedUsername !== (req.user.username || '')) {
+      const validationError = validateUsername(normalizedUsername);
+      if (validationError) {
+        res.status(400);
+        throw new Error(validationError);
+      }
+      setParts.push(`username = $${paramIndex}`);
+      params.push(normalizedUsername);
+      paramIndex += 1;
+    }
+  }
   if (setParts.length === 0) {
     res.status(400);
     throw new Error('Please provide profile fields to update');
   }
 
   params.push(req.user.id);
-  const user = await getOne(
-    `UPDATE profiles SET ${setParts.join(', ')} WHERE id = $${paramIndex}
-     RETURNING id, name, email, username, role, avatar_url, created_at`,
-    params
-  );
+  let user;
+  try {
+    user = await getOne(
+      `UPDATE profiles SET ${setParts.join(', ')} WHERE id = $${paramIndex}
+       RETURNING id, name, email, username, role, avatar_url, created_at`,
+      params
+    );
+  } catch (error) {
+    // Constraint unik `username` (dua pengguna memilih nama yang sama).
+    if (error && error.code === '23505') {
+      res.status(409);
+      throw new Error('Username sudah dipakai pengguna lain.');
+    }
+    throw error;
+  }
 
   res.json({ success: true, user });
 });

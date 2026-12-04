@@ -260,6 +260,13 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                           ),
                         ),
                         _buildStatusBadge(pkg.status),
+                        AdminStatusChip(
+                          label: pkg.billingModeLabel,
+                          tone: pkg.isEventQuotaBased
+                              ? AdminTone.brand
+                              : AdminTone.neutral,
+                          dense: true,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -363,12 +370,19 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
                 children: <Widget>[
                   Text(
                     pkg.isFree
-                        ? 'Gratis / ${pkg.durationLabel}'
-                        : '${_formatCurrency(pkg.price)} / ${pkg.durationLabel}',
+                        ? 'Gratis'
+                        : _formatCurrency(pkg.price),
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeBodyLarge,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.primaryColor,
+                    ),
+                  ),
+                  Text(
+                    pkg.limitLabel,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeLabel,
+                      color: AppTheme.slateGray,
                     ),
                   ),
                 ],
@@ -386,10 +400,6 @@ class _PackageManagementScreenState extends State<PackageManagementScreen> {
             runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              _buildFeatureChip(
-                Icons.event,
-                'Maks ${pkg.maxActiveEvents} Event',
-              ),
               _buildFeatureChip(
                 Icons.confirmation_number,
                 'Maks ${pkg.maxTicketsPerEvent} Tiket/Event',

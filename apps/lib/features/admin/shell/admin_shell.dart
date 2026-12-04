@@ -181,26 +181,12 @@ class AdminShell extends StatelessWidget {
             indicatorShape: const StadiumBorder(),
             iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
               if (states.contains(WidgetState.selected)) {
-                return IconThemeData(color: AppTheme.onBrand, size: 26);
+                return IconThemeData(color: AppTheme.onBrand, size: 28);
               }
               return IconThemeData(color: AppTheme.ashGray, size: 26);
             }),
-            labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((
-              states,
-            ) {
-              if (states.contains(WidgetState.selected)) {
-                return TextStyle(
-                  color: AppTheme.onBrand,
-                  fontSize: AppTheme.fontSizeLabel,
-                  fontWeight: FontWeight.w600,
-                );
-              }
-              return TextStyle(
-                color: AppTheme.ashGray,
-                fontSize: AppTheme.fontSizeLabel,
-                fontWeight: FontWeight.w500,
-              );
-            }),
+            // Label tidak pernah ditampilkan; ikon memenuhi area tujuan.
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
           ),
           child: NavigationBar(
             selectedIndex: selectedIndex,
@@ -209,7 +195,8 @@ class AdminShell extends StatelessWidget {
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             indicatorColor: AppTheme.primaryColor,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            // Hanya ikon yang tampil: tanpa teks di bawah ikon.
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
             onDestinationSelected: onTabSelected,
             destinations: _destinations
                 .take(destinationCount)
@@ -217,6 +204,9 @@ class AdminShell extends StatelessWidget {
                   (destination) => NavigationDestination(
                     icon: Icon(destination.icon),
                     selectedIcon: Icon(destination.selectedIcon),
+                    // `label` wajib diisi oleh API namun tidak dirender karena
+                    // `labelBehavior` selalu menyembunyikannya. Nilai ini juga
+                    // menjadi tooltip/accessibility label resmi widget.
                     label: destination.label,
                     tooltip: destination.label,
                   ),

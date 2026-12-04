@@ -4,6 +4,24 @@ const { query, getOne, pool } = require('../config/db');
 const config = require('../config/env');
 const { notify } = require('../services/notificationService');
 const { writeAuditLog } = require('../utils/auditLog');
+const {
+  addPlanDuration,
+  normalizeBillingMode,
+  resolveSubscriptionEnd,
+  describePlanUsage,
+  getEventQuotaState,
+} = require('../services/planEntitlements');
+const { getSchemaCapabilities } = require('../services/schemaCapabilities');
+
+/**
+ * Potongan SQL untuk mengulang kuota event pada periode langganan baru.
+ * Kosong bila kolom `subscriptions.events_used` belum ada (migration belum
+ * diterapkan) agar query tidak gagal.
+ */
+const eventsUsedResetSql = async () => {
+  const capabilities = await getSchemaCapabilities();
+  return capabilities.subscriptionEventsUsed ? ', events_used = 0' : '';
+};
 
 const BILLING_INTERVALS = new Set(['MONTHLY', 'YEARLY']);
 
@@ -47,41 +65,6 @@ const serializeSubscriptionPayment = (payment, extra = {}) => ({
     : {}),
 });
 
-const addPlanDuration = (date, durationValue = 1, durationUnit = 'MONTH') => {
-  const count = Number(durationValue);
-  const unit = String(durationUnit || 'MONTH').toUpperCase();
-  if (!Number.isSafeInteger(count) || count < 1) {
-    throw new Error('Durasi paket harus berupa bilangan bulat positif');
-  }
-  const next = new Date(date);
-  if (!Number.isFinite(next.getTime())) {
-    throw new Error('Tanggal mulai langganan tidak valid');
-  }
-  if (unit === 'DAY' || unit === 'WEEK') {
-    next.setUTCDate(next.getUTCDate() + count * (unit === 'WEEK' ? 7 : 1));
-  } else if (unit === 'MONTH' || unit === 'YEAR') {
-    const originalDay = next.getUTCDate();
-    const months = count * (unit === 'YEAR' ? 12 : 1);
-    if (!Number.isSafeInteger(months)) {
-      throw new Error('Durasi paket terlalu besar');
-    }
-    next.setUTCDate(1);
-    next.setUTCMonth(next.getUTCMonth() + months);
-    const lastDay = new Date(Date.UTC(
-      next.getUTCFullYear(),
-      next.getUTCMonth() + 1,
-      0
-    )).getUTCDate();
-    next.setUTCDate(Math.min(originalDay, lastDay));
-  } else {
-    throw new Error('Satuan durasi paket tidak valid');
-  }
-  if (!Number.isFinite(next.getTime())) {
-    throw new Error('Masa aktif paket berada di luar rentang tanggal yang didukung');
-  }
-  return next;
-};
-
 const priceFor = (plan, interval = 'MONTHLY') => {
   if (plan.is_free) return 0;
   if (plan.price !== null && plan.price !== undefined) {
@@ -101,8 +84,10 @@ const loadPlanWithFeatures = async (planId) => {
     status: String(plan.status).toLowerCase(),
     is_free: plan.is_free,
     price: Number(plan.price ?? (plan.is_free ? 0 : plan.price_monthly ?? plan.price_yearly ?? 0)),
+    billing_mode: normalizeBillingMode(plan.billing_mode).toLowerCase(),
     duration_value: Number(plan.duration_value) || 1,
     duration_unit: String(plan.duration_unit || 'MONTH').toLowerCase(),
+    events_quota: plan.events_quota == null ? null : Number(plan.events_quota),
     price_monthly: plan.price_monthly === null ? null : Number(plan.price_monthly),
     price_yearly: plan.price_yearly === null ? null : Number(plan.price_yearly),
     max_active_events: plan.max_active_events,
@@ -112,14 +97,30 @@ const loadPlanWithFeatures = async (planId) => {
   };
 };
 
+/**
+ * Status langganan yang ditampilkan ke klien. Paket berbasis durasi yang sudah
+ * melewati `ends_at` dilaporkan `expired` tanpa mengubah baris database, karena
+ * status tersimpan tetap menjadi sumber audit. Paket berbasis kuota tidak
+ * kedaluwarsa karena waktu: batasnya adalah jumlah event.
+ */
+const resolveSubscriptionStatus = (row, plan) => {
+  const status = String(row?.status || '').toLowerCase();
+  if (status !== 'active') return status;
+  if (normalizeBillingMode(plan?.billing_mode) === 'EVENT_QUOTA') return status;
+  const endsAt = row?.ends_at ? new Date(row.ends_at).getTime() : NaN;
+  if (Number.isFinite(endsAt) && endsAt <= Date.now()) return 'expired';
+  return status;
+};
+
 const toSubscriptionDto = (row, plan, payment, pendingPayment = null) => ({
   id: row.id,
   organizer_id: row.organizer_id,
   plan_id: row.plan_id,
-  status: String(row.status).toLowerCase(),
+  status: resolveSubscriptionStatus(row, plan),
   billing_interval: row.billing_interval ? row.billing_interval.toLowerCase() : null,
   duration_value: plan?.duration_value ?? 1,
   duration_unit: plan?.duration_unit ?? 'month',
+  ...describePlanUsage(plan, row.events_used),
   starts_at: row.starts_at,
   ends_at: row.ends_at,
   auto_renew: row.auto_renew,
@@ -176,15 +177,36 @@ const getCurrentSubscription = async (organizerId) => {
 
 const getMySubscription = asyncHandler(async (req, res) => {
   const current = await getCurrentSubscription(req.user.id);
-  if (!current) return res.json({ success: true, subscription: null });
+  if (!current) {
+    // Tanpa langganan aktif: tampilkan pemakaian tier gratis (100 event) agar
+    // Organizer tetap dapat memantau sisa kuota pembuatan event.
+    const usage = await getEventQuotaState(req.user.id);
+    return res.json({ success: true, subscription: null, usage });
+  }
+  const subscription = toSubscriptionDto(
+    current.row,
+    current.plan,
+    current.payment,
+    current.pendingPayment
+  );
+  // Paket gratis sebelum migration: `events_used` belum ada, sehingga pemakaian
+  // dihitung dari jumlah event agar angka kuota yang tampil tidak menyesatkan.
+  if (current.plan?.is_free === true) {
+    const capabilities = await getSchemaCapabilities();
+    if (!capabilities.subscriptionEventsUsed) {
+      const usage = await getEventQuotaState(req.user.id);
+      Object.assign(subscription, {
+        billing_mode: usage.billing_mode,
+        events_quota: usage.events_quota,
+        events_used: usage.events_used,
+        events_remaining: usage.events_remaining,
+        time_unlimited: usage.time_unlimited,
+      });
+    }
+  }
   res.json({
     success: true,
-    subscription: toSubscriptionDto(
-      current.row,
-      current.plan,
-      current.payment,
-      current.pendingPayment
-    ),
+    subscription,
   });
 });
 
@@ -223,15 +245,22 @@ const subscribe = asyncHandler(async (req, res) => {
   }
 
   const now = new Date();
+  const billingMode = normalizeBillingMode(plan.billing_mode);
+  const isQuotaPlan = billingMode === 'EVENT_QUOTA';
   const durationValue = Number(plan.duration_value) || 1;
   const durationUnit = String(plan.duration_unit || (interval === 'YEARLY' ? 'YEAR' : 'MONTH')).toUpperCase();
-  const endsAt = addPlanDuration(now, durationValue, durationUnit);
-  const billingInterval = durationUnit === 'MONTH' && durationValue === 1
-    ? 'MONTHLY'
-    : durationUnit === 'YEAR' && durationValue === 1
-      ? 'YEARLY'
-      : null;
+  // Paket berbasis kuota tidak memakai masa aktif: `ends_at` diisi horizon jauh
+  // agar paket tidak pernah "habis" sebelum kuotanya terpakai.
+  const endsAt = resolveSubscriptionEnd(now, plan, interval);
+  const billingInterval = isQuotaPlan
+    ? null
+    : durationUnit === 'MONTH' && durationValue === 1
+      ? 'MONTHLY'
+      : durationUnit === 'YEAR' && durationValue === 1
+        ? 'YEARLY'
+        : null;
   const subscriptionStatus = amount === 0 ? 'ACTIVE' : 'PENDING_PAYMENT';
+  const resetEventsUsedSql = await eventsUsedResetSql();
   const client = await pool.connect();
   let subscriptionId;
   let paymentRow;
@@ -280,7 +309,7 @@ const subscribe = asyncHandler(async (req, res) => {
         const updated = await client.query(
           `UPDATE subscriptions
            SET plan_id = $1, status = 'ACTIVE', billing_interval = $2,
-               starts_at = $3, ends_at = $4, updated_at = NOW()
+               starts_at = $3, ends_at = $4${resetEventsUsedSql}, updated_at = NOW()
            WHERE id = $5
            RETURNING id`,
           [plan.id, billingInterval, now.toISOString(), endsAt.toISOString(), activeSub.id]
@@ -507,6 +536,11 @@ const simulateMySubscriptionPayment = asyncHandler(async (req, res) => {
     throw new Error('ID pembayaran langganan dan status simulasi boolean wajib diisi');
   }
 
+  const capabilities = await getSchemaCapabilities();
+  const planModeColumns = capabilities.eventQuota
+    ? 'pl.billing_mode, pl.events_quota,'
+    : "'DURATION' AS billing_mode, NULL::integer AS events_quota,";
+  const resetEventsUsedSql = await eventsUsedResetSql();
   const client = await pool.connect();
   let paymentRow;
   let planName = 'Paket Langganan';
@@ -517,6 +551,7 @@ const simulateMySubscriptionPayment = asyncHandler(async (req, res) => {
       `SELECT sp.*, s.organizer_id, s.plan_id, s.billing_interval,
               s.starts_at AS subscription_starts_at, s.ends_at AS subscription_ends_at,
               s.status AS subscription_status, pl.name AS plan_name,
+              ${planModeColumns} pl.is_free,
               pl.duration_value, pl.duration_unit
        FROM subscription_payments sp
        JOIN subscriptions s ON s.id = sp.subscription_id
@@ -568,11 +603,9 @@ const simulateMySubscriptionPayment = asyncHandler(async (req, res) => {
       );
       paymentRow = updatedPay.rows[0];
 
-      const durationValue = Number(current.duration_value) || 1;
-      const durationUnit = String(
-        current.duration_unit || (current.billing_interval === 'YEARLY' ? 'YEAR' : 'MONTH')
-      ).toUpperCase();
-      const endsAt = addPlanDuration(now, durationValue, durationUnit);
+      // Paket berbasis kuota memakai horizon jauh (bukan masa aktif) dan
+      // mengulang kuota event dari nol pada periode langganan baru.
+      const endsAt = resolveSubscriptionEnd(now, current, current.billing_interval || 'MONTHLY');
       await client.query(
         `UPDATE subscriptions
          SET status = 'CANCELLED', auto_renew = false, updated_at = NOW()
@@ -581,7 +614,7 @@ const simulateMySubscriptionPayment = asyncHandler(async (req, res) => {
       );
       await client.query(
         `UPDATE subscriptions
-         SET status = 'ACTIVE', starts_at = $1, ends_at = $2, updated_at = NOW()
+         SET status = 'ACTIVE', starts_at = $1, ends_at = $2${resetEventsUsedSql}, updated_at = NOW()
          WHERE id = $3`,
         [now.toISOString(), endsAt.toISOString(), subscriptionId]
       );
@@ -690,10 +723,19 @@ const listAdminSubscriptions = asyncHandler(async (req, res) => {
   const pageLimit = Math.min(Number(limit) || 50, 100);
   const pageOffset = Number(offset) || 0;
 
+  const capabilities = await getSchemaCapabilities();
+  const planModeColumns = capabilities.eventQuota
+    ? 'pl.billing_mode, pl.events_quota, pl.is_free,'
+    : "'DURATION' AS billing_mode, NULL::integer AS events_quota, pl.is_free,";
+  const subscriptionUsageColumns = capabilities.subscriptionEventsUsed
+    ? 's.events_used,'
+    : '0 AS events_used,';
   const rows = await query(
     `SELECT s.*, p.name AS organizer_name, p.email AS organizer_email,
             pl.name AS plan_name, pl.price_monthly, pl.price_yearly,
             pl.price, pl.duration_value, pl.duration_unit,
+            ${planModeColumns}
+            ${subscriptionUsageColumns}
             lp.amount AS last_payment_amount,
             COALESCE(lp.paid_at, lp.created_at) AS last_payment_date
      FROM subscriptions s
@@ -772,7 +814,8 @@ const listAdminSubscriptions = asyncHandler(async (req, res) => {
       price: r.price != null ? Number(r.price) : null,
       duration_value: Number(r.duration_value) || 1,
       duration_unit: String(r.duration_unit || 'MONTH').toLowerCase(),
-      status: String(r.status).toLowerCase(),
+      ...describePlanUsage(r, r.events_used),
+      status: resolveSubscriptionStatus(r, r),
       billing_interval: r.billing_interval ? r.billing_interval.toLowerCase() : null,
       starts_at: r.starts_at,
       ends_at: r.ends_at,

@@ -69,6 +69,44 @@
   Migration ini aditif dan tidak merusak data lama; undangan email lama tetap
   valid dan dapat dimigrasikan lewat tombol "Buat kode baru". Jangan memakai
   `prisma migrate reset` atau `db push` pada database berisi data.
+- **Migration jenis paket langganan SUDAH DITERAPKAN (4 Desember 2026):**
+  `20261204000100_plan_billing_modes` diterapkan bersama
+  `20261203000100_flexible_subscription_plans` lewat
+  `npx prisma migrate deploy`; `prisma migrate status` menyatakan
+  *Database schema is up to date!* (15 migration). Kolom `plans.billing_mode`,
+  `plans.events_quota`, dan `subscriptions.events_used` kini tersedia sehingga
+  **kuota event aktif** (`npm --prefix backend run diagnose:subscription`
+  melaporkan `kuota_event_aktif=true`). Backfill yang dijalankan: paket
+  `is_free = true` menjadi `EVENT_QUOTA` dengan kuota 100; `ends_at` langganan
+  paket kuota diisi horizon jauh; `events_used` dihitung dari event yang sudah
+  dibuat Organizer sejak `starts_at` langganan aktif.
+  **Selama migration belum diterapkan backend tetap berjalan:** modul
+  `src/services/schemaCapabilities.js` mendeteksi keberadaan ketiga kolom sekali
+  per proses, lalu query memakai bentuk lama (`'DURATION' AS billing_mode`,
+  `0 AS events_used`) sehingga pembuatan event, aktivasi paket, simulasi
+  pembayaran, dan daftar langganan Admin tidak gagal `42703`. Setelah migration
+  diterapkan (kondisi saat ini), fitur kuota aktif otomatis tanpa perubahan kode.
+  Status kapabilitas dapat diperiksa dengan
+  `npm --prefix backend run diagnose:subscription`
+  (`scripts/diagnose-subscription-columns.js`, read-only).
+- **Pembersihan data aplikasi (aman & dapat diulang):**
+  `npm --prefix backend run db:cleanup` (dry-run, hanya laporan) dan
+  `node scripts/cleanup-database.js --apply` (eksekusi). Tambahkan `--accounts`
+  untuk ikut menghapus **seluruh akun selain Admin** (peran `admin`
+  dipertahankan; `organizer_profiles` ikut terhapus lewat `ON DELETE CASCADE`).
+  Script `scripts/cleanup-database.js` mengosongkan data yang dihasilkan
+  aplikasi (event, kategori tiket, order, peserta, tiket, check-in, scan log,
+  langganan, transaksi, laporan dukungan, notifikasi, audit log) dan
+  **mempertahankan** `event_categories`, `plans`, `plan_features`,
+  `platform_settings`, `platform_setting_history`, serta `revoked_tokens`
+  (menghapusnya dapat membuat JWT yang sudah logout berlaku kembali).
+  Pengaman: hanya tabel yang tercantum eksplisit yang dikosongkan (tabel tak
+  dikenal membuat script berhenti), urutan hapus mengikuti dependensi FK,
+  seluruh penghapusan dalam satu transaksi dengan rollback saat gagal, jumlah
+  akun admin diverifikasi tidak berubah, dan tidak boleh tersisa
+  `organizer_profiles` tanpa akun induk. Jalankan
+  `node scripts/backup-db-json.js` lebih dulu untuk arsip `backend/backups/`
+  (gitignored).
 - Kredensial DB dan `JWT_SECRET` telah dikonfirmasi dirotasi. Jangan menyalin
   nilainya ke log, issue, atau dokumentasi. Status RLS/grants aktual (verifikasi
   read-only 23 November 2026, lihat arsip `../task/DATABASE_AUDIT_FINAL.md`):
@@ -157,7 +195,7 @@ mengelola `password_hash` dan JWT sendiri. Schema dan migration Prisma berada di
 | `event_orders`, `order_items`, `attendees` | Order boleh guest (`purchaser_id` null); tiap order punya item tiket, tiap item dapat memiliki banyak attendee. `assisted_by_member_id` merekam anggota yang membantu. |
 | `order_payments` | Pembayaran order terpisah dari status order; MVP hanya menamai metode sebagai simulasi VA. |
 | `tickets`, `scan_logs`, `check_ins`, `ticket_email_deliveries` | Tiket terkait event dan opsional attendee untuk transisi dari API lama; scan log menyimpan percobaan, check-in sukses unik per tiket, dan delivery menyimpan retry email. `check_ins.actor_user_id` boleh `NULL` untuk staf undangan tanpa akun; identitasnya dicatat pada `staff_invitation_id` (juga ada di `scan_logs`). |
-| `plans`, `plan_features`, `subscriptions`, `subscription_history`, `subscription_payments` | Paket menyimpan harga (`price`), durasi (`duration_value`, `duration_unit`), batas event/tiket/staf, benefit JSON, masa aktif, histori, dan pembayaran. `subscriptions.starts_at`/`ends_at` menjadi masa aktif yang tercatat; harga transaksi tersimpan pada `subscription_payments.amount`. |
+| `plans`, `plan_features`, `subscriptions`, `subscription_history`, `subscription_payments` | Paket menyimpan harga (`price`), jenis paket (`billing_mode`: `DURATION`/`EVENT_QUOTA`), durasi (`duration_value`, `duration_unit`), kuota event (`events_quota`, hanya untuk `EVENT_QUOTA`), batas tiket/staf per event, benefit JSON, masa aktif, histori, dan pembayaran. `subscriptions.starts_at`/`ends_at` menjadi masa aktif yang tercatat (paket `EVENT_QUOTA` memakai `ends_at` horizon jauh karena batasnya kuota, bukan waktu), sedangkan `subscriptions.events_used` mencatat pemakaian kuota event. Harga transaksi tersimpan pada `subscription_payments.amount`. |
 | `platform_transactions` | Satu sumber payment order atau payment subscription; nilai gross, fee, komisi, revenue dan net merupakan snapshot. Constraint tepat-satu-sumber memerlukan `CHECK` SQL pada migration setelah rekonsiliasi. |
 | `support_reports`, `support_report_activities` | Laporan dengan pelapor guest atau akun, referensi order opsional (termasuk input teks guest), token status disimpan sebagai hash, dan aktivitas publik/internal yang dibedakan oleh visibility. |
 | `platform_settings`, `platform_setting_history`, `audit_logs` | Pengaturan JSON, histori perubahan dan jejak administratif. Pembatasan append-only/RLS tetap perlu disiapkan terpisah. |

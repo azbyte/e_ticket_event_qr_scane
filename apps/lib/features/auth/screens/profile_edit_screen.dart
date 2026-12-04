@@ -14,33 +14,55 @@ class ProfileEditScreen extends StatefulWidget {
 class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _usernameController;
+
+  /// Pola sama dengan validasi server (`backend/src/utils/validators.js`) agar
+  /// pengguna mendapat umpan balik sebelum permintaan dikirim.
+  static final _usernamePattern = RegExp(r'^[a-z0-9._-]{3,40}$');
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(
-      text: context.read<AuthProvider>().user?.name ?? '',
-    );
+    final user = context.read<AuthProvider>().user;
+    _nameController = TextEditingController(text: user?.name ?? '');
+    _usernameController = TextEditingController(text: user?.username ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     super.dispose();
+  }
+
+  String? _validateUsername(String? value) {
+    final username = (value ?? '').trim().toLowerCase();
+    if (username.isEmpty) return 'Username wajib diisi.';
+    if (!_usernamePattern.hasMatch(username)) {
+      return 'Username 3–40 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';
+    }
+    if (RegExp(r'^[0-9]+$').hasMatch(username)) {
+      return 'Username tidak boleh hanya berisi angka.';
+    }
+    return null;
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final success = await context.read<AuthProvider>().updateProfile(
+    final auth = context.read<AuthProvider>();
+    final username = _usernameController.text.trim().toLowerCase();
+    final success = await auth.updateProfile(
       name: _nameController.text,
+      // Kirim username hanya bila berubah, sehingga pengguna yang tidak
+      // menyentuh kolom ini tidak memicu validasi/permintaan tambahan.
+      username: username == (auth.user?.username ?? '') ? null : username,
     );
     if (!mounted) return;
     if (success) {
       Navigator.pop(context);
       return;
     }
-    final error =
-        context.read<AuthProvider>().error ?? 'Gagal memperbarui profil.';
+    final error = auth.error ?? 'Gagal memperbarui profil.';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
@@ -83,6 +105,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   validator: (value) => value == null || value.trim().isEmpty
                       ? 'Nama wajib diisi.'
                       : null,
+                ),
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _usernameController,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: 'Username',
+                    helperText: 'Dipakai untuk masuk selain email.',
+                    prefixIcon: Icon(
+                      Icons.alternate_email,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                  validator: _validateUsername,
                 ),
                 const SizedBox(height: 20),
                 Consumer<AuthProvider>(

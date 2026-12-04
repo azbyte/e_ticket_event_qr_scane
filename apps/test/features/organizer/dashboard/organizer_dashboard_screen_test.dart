@@ -167,6 +167,36 @@ Future<void> _pumpDashboard(
   await tester.pumpAndSettle();
 }
 
+/// Label menu navigasi yang **terlihat** oleh pengguna.
+///
+/// `NavigationBar` dengan [NavigationDestinationLabelBehavior.alwaysHide]
+/// tetap menyisakan widget label di pohon widget demi aksesibilitas, tetapi
+/// membungkusnya dengan `FadeTransition` beropasitas 0 sehingga tidak tampil.
+/// Helper ini memeriksa rantai `FadeTransition` di atas setiap label dan
+/// mengembalikan teks yang opasitas efektifnya masih > 0 (yaitu yang benar-
+/// benar terlihat).
+List<String> _visibleNavLabels(WidgetTester tester) {
+  final finder = find.descendant(
+    of: find.byType(NavigationBar),
+    matching: find.byType(Text),
+  );
+  final visible = <String>[];
+  for (final element in finder.evaluate()) {
+    final text = element.widget as Text;
+    final fades = find
+        .ancestor(
+          of: find.byWidget(text),
+          matching: find.byType(FadeTransition),
+        )
+        .evaluate()
+        .map((ancestor) => (ancestor.widget as FadeTransition).opacity.value);
+    if (fades.every((opacity) => opacity > 0)) {
+      visible.add(text.data ?? '');
+    }
+  }
+  return visible;
+}
+
 void main() {
   final repository = _FakeRepository(
     events: <EventModel>[
@@ -367,10 +397,15 @@ void main() {
     await _pumpDashboard(tester, repository: repository);
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Scan QR'), findsOneWidget);
-    expect(find.text('Profil'), findsOneWidget);
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(nav.selectedIndex, 0);
+    expect(nav.destinations.length, 3);
+    // Hanya ikon yang tampil: label selalu disembunyikan sehingga tidak ada
+    // satu pun teks yang terlihat di dalam navigasi.
+    expect(nav.labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
+    expect(_visibleNavLabels(tester), isEmpty);
+    expect(find.byIcon(Icons.qr_code_scanner_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline), findsOneWidget);
   });
 
   testWidgets('tanpa event menampilkan empty state dan FAB tetap ada', (
@@ -635,8 +670,40 @@ void main() {
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(nav.selectedIndex, 0);
     expect(nav.destinations.length, 3);
-    expect(find.text('Scan QR'), findsOneWidget);
-    expect(find.text('Profil'), findsOneWidget);
+    expect(nav.labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
+    expect(_visibleNavLabels(tester), isEmpty);
+  });
+
+  testWidgets('ikon bottom navigation berada di tengah area navigasi', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, repository: repository);
+
+    final navRect = tester.getRect(find.byType(NavigationBar));
+    // Ikon aktif maupun tidak aktif harus berada tepat di tengah tinggi bar
+    // karena tidak ada ruang label yang menggesernya.
+    for (final icon in <IconData>[
+      Icons.dashboard,
+      Icons.qr_code_scanner_outlined,
+      Icons.person_outline,
+    ]) {
+      final rect = tester.getRect(find.byIcon(icon));
+      expect(
+        rect.center.dy,
+        moreOrLessEquals(navRect.center.dy, epsilon: 0.5),
+        reason: 'ikon $icon harus terpusat secara vertikal',
+      );
+    }
+
+    // Tiga ikon tersebar merata secara horizontal.
+    final x1 = tester.getRect(find.byIcon(Icons.dashboard)).center.dx;
+    final x2 = tester
+        .getRect(find.byIcon(Icons.qr_code_scanner_outlined))
+        .center
+        .dx;
+    final x3 = tester.getRect(find.byIcon(Icons.person_outline)).center.dx;
+    expect(x2 - x1, moreOrLessEquals(x3 - x2, epsilon: 0.5));
+    expect(x2, moreOrLessEquals(navRect.center.dx, epsilon: 0.5));
   });
 
   testWidgets('ornamen latar ada di belakang konten dan tidak interaktif', (
@@ -747,29 +814,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pencarian tanpa hasil menampilkan empty state dan bisa dihapus', (
-    tester,
-  ) async {
-    await _pumpDashboard(tester, repository: repository);
+  testWidgets(
+    'pencarian tanpa hasil menampilkan empty state dan bisa dihapus',
+    (tester) async {
+      await _pumpDashboard(tester, repository: repository);
 
-    await tester.enterText(
-      find.byKey(const Key('dashboard-event-search')),
-      'event yang tidak ada',
-    );
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('dashboard-event-search')),
+        'event yang tidak ada',
+      );
+      await tester.pumpAndSettle();
 
-    // Empty state khusus pencarian (bukan "Belum ada event").
-    expect(find.byKey(const Key('dashboard-search-empty')), findsOneWidget);
-    expect(find.text('Event tidak ditemukan'), findsOneWidget);
-    expect(find.byKey(const Key('dashboard-events-empty')), findsNothing);
+      // Empty state khusus pencarian (bukan "Belum ada event").
+      expect(find.byKey(const Key('dashboard-search-empty')), findsOneWidget);
+      expect(find.text('Event tidak ditemukan'), findsOneWidget);
+      expect(find.byKey(const Key('dashboard-events-empty')), findsNothing);
 
-    // Tombol hapus mengembalikan seluruh event.
-    await tester.tap(find.byKey(const Key('dashboard-search-reset')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('dashboard-search-empty')), findsNothing);
-    expect(find.text('FINIXIX'), findsOneWidget);
-    expect(find.text('Konser Musik'), findsOneWidget);
-  });
+      // Tombol hapus mengembalikan seluruh event.
+      await tester.tap(find.byKey(const Key('dashboard-search-reset')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('dashboard-search-empty')), findsNothing);
+      expect(find.text('FINIXIX'), findsOneWidget);
+      expect(find.text('Konser Musik'), findsOneWidget);
+    },
+  );
 
   testWidgets('ikon hapus pada kolom pencarian mengosongkan kata kunci', (
     tester,
@@ -809,7 +877,9 @@ void main() {
     expect(find.text('Kelola'), findsOneWidget);
     expect(find.text('7 peserta'), findsOneWidget);
     expect(
-      tester.getSize(find.byKey(const Key('dashboard-event-manage-pill'))).height,
+      tester
+          .getSize(find.byKey(const Key('dashboard-event-manage-pill')))
+          .height,
       30,
     );
     expect(tester.takeException(), isNull);
