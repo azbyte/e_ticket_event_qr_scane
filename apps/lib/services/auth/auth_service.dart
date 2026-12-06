@@ -137,18 +137,32 @@ class AuthService {
     return Map<String, dynamic>.from(response['user'] as Map);
   }
 
-  Future<Map<String, dynamic>> updateProfile({required String name}) async {
+  Future<Map<String, dynamic>> updateProfile({
+    required String name,
+    String? username,
+  }) async {
+    final trimmedUsername = username?.trim();
     if (AppConfig.mockMode) {
       final token = await _session.readToken();
       for (final account in _demoAccounts) {
         if (token == 'demo:${account.role.name}') {
           await _session.saveProfileName(name.trim());
-          return _demoUser(account, name: name.trim());
+          return _demoUser(
+            account,
+            name: name.trim(),
+            username: trimmedUsername?.toLowerCase(),
+          );
         }
       }
       throw const FormatException('Sesi demo tidak ditemukan.');
     }
-    final response = await _api.put('/auth/me', body: {'name': name.trim()});
+    final payload = <String, dynamic>{'name': name.trim()};
+    // Username hanya dikirim bila pemanggil menyertakannya, sehingga pemanggil
+    // lama (mis. layar yang belum punya kolom username) tetap kompatibel.
+    if (trimmedUsername != null) {
+      payload['username'] = trimmedUsername.toLowerCase();
+    }
+    final response = await _api.put('/auth/me', body: payload);
     return Map<String, dynamic>.from(response['user'] as Map);
   }
 
@@ -182,9 +196,13 @@ class AuthService {
     }
   }
 
-  Map<String, dynamic> _demoUser(_DemoAccount account, {String? name}) => {
+  Map<String, dynamic> _demoUser(
+    _DemoAccount account, {
+    String? name,
+    String? username,
+  }) => {
     'id': 'demo-${account.role.name}',
-    'username': account.username,
+    'username': username ?? account.username,
     'email': account.email,
     'name': name ?? account.name,
     'role': account.role.name,

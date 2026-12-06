@@ -32,6 +32,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   late final OrganizerPlansService _service;
 
   OrganizerSubscriptionModel? _subscription;
+  OrganizerQuotaUsageModel? _quotaUsage;
   List<OrganizerPlanModel> _plans = [];
   List<PlanTransactionModel> _transactions = [];
   bool _isLoading = true;
@@ -80,9 +81,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       final sub = await _service.getCurrentSubscription();
       final plans = await _service.getAvailablePlans();
       final trxs = await _service.getTransactionHistory();
+      // Sisa kuota event juga ditampilkan saat belum ada langganan (tier gratis).
+      final usage = sub == null ? await _service.getQuotaUsage() : null;
       if (!mounted) return;
       setState(() {
         _subscription = sub;
+        _quotaUsage = usage;
         _plans = plans;
         _transactions = trxs;
       });
@@ -129,6 +133,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Biaya: ${plan.priceDescription}'),
+              const SizedBox(height: 4),
+              Text(
+                plan.limitLabel,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               if (plan.description.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(plan.description),
@@ -313,7 +322,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               const SizedBox(height: 12),
               _buildPendingPaymentCard(_subscription!.pendingPayment!),
             ],
-          ] else
+          ] else if (_quotaUsage != null && _quotaUsage!.isEventQuotaBased)
+            _buildFreeTierQuotaCard(_quotaUsage!)
+          else
             Card(
               color: AppTheme.neutralSoft,
               elevation: 0,
@@ -400,14 +411,39 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
+                    _buildPlanModeBadge(p),
+                    const SizedBox(height: 10),
                     Text(
-                      p.priceDescription,
+                      p.priceLabel,
                       style: TextStyle(
                         fontSize: AppTheme.fontSizeBodyLarge,
                         color: AppTheme.primaryColor,
                         fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          p.isEventQuotaBased
+                              ? Icons.event_available
+                              : Icons.calendar_month,
+                          size: 16,
+                          color: AppTheme.primaryColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            p.limitLabel,
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeLabel,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.offBlack,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (p.description.isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -465,6 +501,119 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           }),
         ],
       ),
+    );
+  }
+
+  /// Kartu pemakaian kuota tier gratis (belum ada langganan aktif).
+  Widget _buildFreeTierQuotaCard(OrganizerQuotaUsageModel usage) {
+    final quota = usage.eventsQuota ?? 0;
+    final used = usage.eventsUsed;
+    final remaining = usage.eventsRemaining ?? (quota - used);
+    final exhausted = remaining <= 0;
+    return Card(
+      key: const Key('subscription-free-tier-quota'),
+      color: AppTheme.neutralSoft,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: AppTheme.subtleGray),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.event_available, size: 18, color: AppTheme.primaryColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Paket ${usage.planName.isEmpty ? 'Gratis' : usage.planName}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Kuota event terpakai: $used dari $quota • sisa '
+              '${remaining < 0 ? 0 : remaining} event',
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeCaption,
+                color: AppTheme.neutralStrong,
+              ),
+            ),
+            if (quota > 0) ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: used / quota,
+                  minHeight: 6,
+                  backgroundColor: AppTheme.warmLightGray,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    exhausted ? AppTheme.errorColor : AppTheme.primaryColor,
+                  ),
+                ),
+              ),
+            ],
+            if (exhausted) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Kuota event gratis habis. Pilih paket di bawah untuk membuat '
+                'event baru.',
+                style: TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.errorColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Badge jenis paket: pembeda visual mekanisme waktu vs kuota event.
+  Widget _buildPlanModeBadge(OrganizerPlanModel plan) {
+    final isQuota = plan.isEventQuotaBased;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: isQuota ? AppTheme.softGreenBg : AppTheme.softTerracottaBg,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isQuota ? Icons.event_available : Icons.calendar_month,
+                size: 12,
+                color: isQuota ? AppTheme.successColor : AppTheme.primaryColor,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  plan.billingModeLabel,
+                  softWrap: true,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeMicro,
+                    fontWeight: FontWeight.w700,
+                    color:
+                        isQuota ? AppTheme.successColor : AppTheme.primaryColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -625,8 +774,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       _ => (sub.status.toUpperCase(), Colors.grey.shade700, 'Status Paket'),
     };
     final remaining = sub.remainingDays;
+    final quotaBased = sub.isEventQuotaBased && sub.quota > 0;
     final remainingText = sub.status == 'pending_payment'
         ? 'Menunggu konfirmasi pembayaran simulasi'
+        : quotaBased
+        ? 'Kuota event terpakai: ${sub.eventsUsed} dari ${sub.quota} • '
+              'sisa ${sub.eventsRemaining} event'
         : remaining >= 0
         ? 'Sisa masa aktif: $remaining hari (hingga ${sub.endDate.day}/${sub.endDate.month}/${sub.endDate.year})'
         : 'Masa aktif berakhir pada ${sub.endDate.day}/${sub.endDate.month}/${sub.endDate.year}';
@@ -721,6 +874,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       color: AppTheme.neutralStrong,
                     ),
                   ),
+                  if (quotaBased) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        key: const Key('subscription-quota-progress'),
+                        value: sub.eventsUsed / sub.quota,
+                        minHeight: 6,
+                        backgroundColor: AppTheme.warmLightGray,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          sub.eventsRemaining == 0
+                              ? AppTheme.errorColor
+                              : AppTheme.primaryColor,
+                        ),
+                      ),
+                    ),
+                    if (sub.eventsRemaining == 0) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Kuota event habis. Pilih paket lain untuk membuat event baru.',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeCaption,
+                          color: AppTheme.errorColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
                 ],
               ),
             ),

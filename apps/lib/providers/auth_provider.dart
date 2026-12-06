@@ -155,12 +155,15 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> updateProfile({required String name}) async {
+  Future<bool> updateProfile({required String name, String? username}) async {
     _setLoading(true);
     _error = null;
     _errorField = null;
     try {
-      final response = await _authService.updateProfile(name: name);
+      final response = await _authService.updateProfile(
+        name: name,
+        username: username,
+      );
       _user = UserModel.fromJson(response);
       notifyListeners();
       return true;
